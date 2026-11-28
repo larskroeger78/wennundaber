@@ -86,6 +86,13 @@ export class Trainer {
         await this._write([0x00]);          // Request Control
         await this._write([0x07]);          // Start/Resume
         this.canControl = true;
+        this.minGrade = null; this.maxGrade = null;
+        try {   // Unterstuetzter Steigungsbereich (optional): zeigt, ob der Trainer Gefaelle (negative Steigung) kann
+          const ir = await (await s.getCharacteristic(U16(0x2ad5))).readValue();
+          const mn = ir.getInt16(0, true) / 10, mx = ir.getInt16(2, true) / 10;
+          if (isFinite(mn) && isFinite(mx) && mx > mn) { this.minGrade = mn; this.maxGrade = mx; }
+          console.info('Trainer Steigungsbereich:', mn, '..', mx, '%');
+        } catch (_) { /* Trainer meldet keinen Bereich */ }
       } catch (e) { this.canControl = false; }
       ok = true;
     } catch (e) { /* kein FTMS -> Fallback */ }
@@ -110,7 +117,7 @@ export class Trainer {
   // Steigung in % (Gelände) + Rollwiderstand-Beiwert; wird gedrosselt gesendet
   setGrade(gradePct, crr = 0.005, force = false) {
     if (!this.connected || !this.canControl) return;
-    const g = Math.max(-10, Math.min(20, gradePct)), now = performance.now();
+    const g = Math.max(this.minGrade != null ? Math.max(-10, this.minGrade) : -10, Math.min(this.maxGrade != null ? Math.min(20, this.maxGrade) : 20, gradePct)), now = performance.now();
     if (!force && this._lastSent !== null && Math.abs(g - this._lastSent) < 0.2 && now - this._lastT < 3000) return;
     if (!force && now - this._lastT < 700) return;
     this._lastSent = g; this._lastT = now;

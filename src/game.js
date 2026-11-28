@@ -208,6 +208,18 @@ if(useDem){
 const iTrail=ROUTE?N+1:SEC.indexOf(5);
 const SURF=new Uint8Array(N+1);
 for(let i=0;i<=N;i++)SURF[i]=ROUTE?SEC[i]:(SEC[i]===5?2:0);
+// Auto-Bremse: Lenken laeuft automatisch, Bremsen auch. Kurvenlimit (m/s) aus dem Streckenverlauf; vor engen Kurven wird rechtzeitig (3 m/s2) heruntergebremst.
+const VLIM=new Float32Array(N+1).fill(40);
+(function(){
+  const k=Math.max(2,Math.round(8/SEG));
+  for(let i=k;i<=N-k;i++){
+    const a1=Math.atan2(PZ[i]-PZ[i-k],PX[i]-PX[i-k]),a2=Math.atan2(PZ[i+k]-PZ[i],PX[i+k]-PX[i]);
+    let d=Math.abs(a2-a1);if(d>Math.PI)d=2*Math.PI-d;
+    const kap=d/(2*k*SEG);
+    if(kap>1e-4)VLIM[i]=Math.max(5.5,Math.min(40,Math.sqrt((SURF[i]===2?4.2:5.5)/kap)));
+  }
+  for(let i=N-1;i>=0;i--)VLIM[i]=Math.min(VLIM[i],Math.sqrt(VLIM[i+1]*VLIM[i+1]+2*3*SEG));
+})();
 function surfRuns(cb){let a=0;for(let i=1;i<=N+1;i++){if(i>N||SURF[i]!==SURF[a]){cb(SURF[a],a,Math.min(N,i));a=i;}}}
 function smoothArr(arr,passes){
   const n=arr.length,t=new Float32Array(n);
@@ -2294,11 +2306,14 @@ function update(dt){
   if(tr)st.power+=(Math.max(trainer.power,up?PMAX:0)-st.power)*Math.min(1,dt*6);else st.power+=((up?PMAX:0)-st.power)*Math.min(1,dt*2.5);
   const gf=gearF();   // Gang x Schwierigkeit: Normal: leichtester Gang x0,25, schwerster x1,3; Leicht: alles x0,4
   const eg=Math.max(0,(GR[i]>0?GR[i]*gf+Math.max(0,gear)*0.25:Math.max(0,gear)*0.25*(GR[i]>-2?1:0))+(GR[i]>-2?(diff===3?0.8:diff===4?0.5:0):0));   // Abfahrten neutral; Hardcore/Eskalation auch auf flachen Stuecken mit etwas Grundlast
-  if(tr)trainer.setGrade(eg,(dirt?0.012:SURF[i]===1?0.009:0.005)*(diff===1?0.5:1));
+  const gmin=trainer.minGrade==null?-2:trainer.minGrade;   // Bereich bekannt: Trainer-Minimum; unbekannt: nur mild (-2 %) probieren. Kann der Trainer kein Gefaelle, bleibt es bei 0 %
+  const egT=(GR[i]<-3&&gmin<0&&(GR[i]>-100))?Math.max(gmin,-Math.min(4,(-GR[i]-3)*0.6)):eg;   // Gefaelle ab 3 %: Widerstand sanft absenken (bis -4 %), damit die Beine das Gefaelle spueren
+  if(tr)trainer.setGrade(egT,(dirt?0.012:SURF[i]===1?0.009:0.005)*(diff===1?0.5:1));
   const climb=eg/100;            // Abfahrten neutral: zählen wie flach
   const v=st.v,vs=Math.max(v,0.55);   // kleine Mindestgeschwindigkeit: auch steile Rampen lassen sich aus dem Stand anfahren
-  const dh=GR[i]<-2?Math.min(10,-GR[i]-2)/100*0.2*(GR[i]<-4?1:(-GR[i]-2)/2):0;   // Gefaelle hilft: bergab sind ~30 km/h mit normaler Trittleistung moeglich (Trainer-Widerstand bleibt neutral)
-  const fres=M*GRAV*((dirt?0.012:SURF[i]===1?0.009:0.005)+climb-dh*1.2)+0.5*RHO*CDA*v*v+(down?BRAKE:0);
+  const dh=GR[i]<-2?0.35*Math.min(13,-GR[i]-1)/100*Math.min(1,(-GR[i]-2)/2)/1.2:0;   // Hangabtrieb ~35 % der echten Kraft (vorher ~20 % bei 12 %, bei sanftem Gefaelle noch weniger); 1/1,2, weil fres den Wert mit 1,2 multipliziert   // Gefaelle hilft: bergab sind ~30 km/h mit normaler Trittleistung moeglich (Trainer-Widerstand bleibt neutral)
+  const vl=Math.min(VLIM[i]*(diff>=3?1.08:1),dirt?11.1:99),ab=v>vl?Math.min(M*3.5,M*(v-vl)*2.5):0;   // Auto-Bremse vor engen Kurven (greift nur, wenn man schneller ist als das Kurvenlimit)
+  const fres=M*GRAV*((dirt?0.012:SURF[i]===1?0.009:0.005)+climb-dh*1.2)+0.5*RHO*CDA*v*v+(down?BRAKE:0)+ab;
   const pf=[1,1.6,1,0.85,0.83,0.64][diff]||1;   // Schwierigkeit wirkt auf jeder Strecke: Leicht 1,6x Wirkung der Watt, Normal 1,0x (realistisch), Hardcore 0,85x, Eskalation 0,83x (20 % haerter)
   const fmot=(EBIKE&&(st.power>15)&&v>=0)?Math.min(380/vs,220)*Math.max(0,Math.min(1,(7.22-v)/0.7)):0;   // Motor: max. 380 W, Hilfe endet bei 26 km/h, in jedem Gang; bergauf begrenzt die Motorleistung das Tempo
   window.__down=GR[i]<-2;   // fuer das Rehkitz-Rufen bergab (Audio)
