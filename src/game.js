@@ -2878,17 +2878,26 @@ function render(dt,now){
     if(fc>0.55&&!WX){_sv.copy(camera.position).addScaledVector(SUN,1000).project(camera);
       const o=clamp((fc-0.55)/0.4,0,1);glowEl.style.opacity=(o*0.85).toFixed(3);
       glowEl.style.background='radial-gradient(circle at '+((_sv.x*0.5+0.5)*100).toFixed(1)+'% '+((-_sv.y*0.5+0.5)*100).toFixed(1)+'%, rgba(255,226,170,.75) 0, rgba(255,190,110,.28) 9%, rgba(255,170,90,.10) 24%, transparent 48%)';
-    }else glowEl.style.opacity=0;
+    }else if(glowOn){glowEl.style.opacity=0;glowOn=false;}
+    if(fc>0.55&&!WX)glowOn=true;
   }
-  const sc=running||st.done?1:3.2;
-  sun.shadow.camera.left=-90*sc;sun.shadow.camera.right=90*sc;sun.shadow.camera.top=90*sc;sun.shadow.camera.bottom=-90*sc;sun.shadow.camera.far=520*sc;sun.shadow.camera.updateProjectionMatrix();
-  sun.position.copy(ctr).addScaledVector(SUN,220*sc);sun.target.position.copy(ctr);sun.target.updateMatrixWorld();
+  // Schattenkarte nur neu rechnen, wenn noetig (Kamera ~1 m bewegt, Sonne/Modus geaendert, oder alle 6. Bild fuer bewegte Schattenwerfer; im Menue/Pause alle 30.).
+  // Die Schattenkamera wird nur gemeinsam mit der Schattenkarte verschoben, sonst wuerden die Schatten zwischen den Updates wandern.
+  const sc=running||st.done?1:3.2,act=running&&!st.done;
+  const shSig=sc+'|'+SUN.x.toFixed(3)+'|'+SUN.y.toFixed(3)+'|'+SUN.z.toFixed(3)+'|'+sun.castShadow;
+  shN++;
+  const needSh=shSig!==shSigOld||Math.hypot(ctr.x-shX,ctr.z-shZ)>(act?1.0:3)||(shN%(act?6:30))===0;
+  if(needSh){
+    shSigOld=shSig;shX=ctr.x;shZ=ctr.z;
+    sun.shadow.camera.left=-90*sc;sun.shadow.camera.right=90*sc;sun.shadow.camera.top=90*sc;sun.shadow.camera.bottom=-90*sc;sun.shadow.camera.far=520*sc;sun.shadow.camera.updateProjectionMatrix();
+    sun.position.copy(ctr).addScaledVector(SUN,220*sc);sun.target.position.copy(ctr);sun.target.updateMatrixWorld();
+  }
   if((tileN++%6)===0)updateTiles(camera.position);
-  renderer.shadowMap.needsUpdate=!(running&&!st.done)||((shN++)&1)===0;
+  renderer.shadowMap.needsUpdate=needSh;
   if(FXon&&composer){FXP.uniforms.exposure.value=renderer.toneMappingExposure;composer.render();}else renderer.render(scene,camera);
-  if(running||st.done)drawHud();
+  if(running||st.done){hudAcc+=dt;if(hudAcc>=0.05){hudAcc=0;drawHud();}}   // Tacho & Co. 20-mal pro Sekunde reichen
 }
-let tileN=0;
+let tileN=0,glowOn=true,shSigOld='',shX=1e9,shZ=1e9,hudAcc=1;
 function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten nur im Nahbereich (Schattenkarte deckt nur +-90 m ab)
   const far=TREE_FAR[QE()],far2=(far+130)*(far+130),sh2=(running||st.done?170:520)*(running||st.done?170:520);
   for(let i=0;i<TILES.length;i++){const T=TILES[i],dx=T.x-cp.x,dz=T.z-cp.z,d2=dx*dx+dz*dz;T.m.visible=d2<far2;if(T.sh)T.m.castShadow=d2<sh2;}
@@ -3577,7 +3586,8 @@ function drsTick(dt){if(!running||paused){drsAcc=drsN=0;return;}
   const slow=FPSCAP===30;   // bei 30-fps-Limit liegt die Frame-Zeit ohnehin bei ~33 ms
   if(ft>(slow?0.042:0.029)&&DRS>0.7){DRS=Math.max(0.7,+(DRS-0.1).toFixed(2));applyQ();}else if(ft<(slow?0.0365:0.0185)&&DRS<1){DRS=Math.min(1,+(DRS+0.05).toFixed(2));applyQ();}}
 function loop(now){
-  if(FPSCAP&&now-last<1000/FPSCAP-3){requestAnimationFrame(loop);return;}   // Bildrate begrenzen (spart Akku und Waerme)
+  const idleCap=(!running||paused||st.done)?20:FPSCAP;   // Menue, Pause, Fahrtende: 20 Bilder/s genuegen (spart viel Energie, wenn die App offen bleibt)
+  if(idleCap&&now-last<1000/idleCap-3){requestAnimationFrame(loop);return;}   // Bildrate begrenzen (spart Akku und Waerme)
   const dt=clamp((now-last)/1000,0,0.05);last=now;
   update(dt);render(dt,now);drsTick(dt);
   requestAnimationFrame(loop);
