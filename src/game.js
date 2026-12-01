@@ -2120,7 +2120,12 @@ let FPSCAP=quality===3?60:0;try{if(+localStorage.getItem('miworu_fps')===30&&(qu
 let EBIKE=false;try{EBIKE=localStorage.getItem('miworu_ebike')==='1';}catch(e){}   // E-Bike: Motor schiebt bis 26 km/h an (nur beim Treten, bergauf begrenzt), bergab darf man schneller sein
 document.body.classList.toggle('ebike',EBIKE);
 function toggleEbike(){EBIKE=!EBIKE;try{localStorage.setItem('miworu_ebike',EBIKE?'1':'0');}catch(e){}document.body.classList.toggle('ebike',EBIKE);if(window.__ensureEbHint)window.__ensureEbHint();toastEl.textContent='E-Bike: '+(EBIKE?'an (Motor bis 26 km/h)':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1400);}
-const gearF=()=>(gear<0?Math.pow(1.26,gear):1+gear*0.09)*(diff===1?0.4:(diff===3?1.5:(diff===4?1.2:1)));   // Faktor auf die Steigung: Gang x Schwierigkeit
+// Uebersetzung (Taste G): rechnet die Steigung am Trainer auf das eigene Ritzelpaket um. Spiel-Tempo kommt weiter aus den Watt, nur der Widerstand/die Trittfrequenz aendert sich.
+const RATN=['MTB','Rennrad kompakt','Rennrad Berg'],RATF=[1,0.6,0.4];let RAT=0;try{const v=+localStorage.getItem('miworu_ratio');if(v>=0&&v<RATF.length)RAT=v;}catch(e){}
+function cycleRat(){RAT=(RAT+1)%RATF.length;try{localStorage.setItem('miworu_ratio',RAT);}catch(e){}
+  toastEl.textContent='Übersetzung: '+RATN[RAT]+(RAT?' (Steigung am Trainer ×'+String(RATF[RAT]).replace('.',',')+')':' (voller Widerstand)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);
+  if(window.__ensureRat)window.__ensureRat();}
+const gearF=()=>(gear<0?Math.pow(1.26,gear):1+gear*0.09)*(diff===1?0.4:(diff===3?1.5:(diff===4?1.2:1)))*RATF[RAT];   // Faktor auf die Steigung: Gang x Schwierigkeit x Uebersetzung
 function setDiff(d){diff=d;try{localStorage.setItem('miworu_diff',d);}catch(e){}gearHud.k=null;hintHud.k=null;toastEl.textContent='Schwierigkeit: '+DIFFN[d];toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
 const gearEl=document.getElementById('gear'),toastEl=document.getElementById('toast'),hintEl=document.getElementById('hint');
 function shift(d){
@@ -2261,6 +2266,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='n'||e.key==='N'){AUDIO.cycleSound();hintHud.k=null;toastEl.textContent='Sound: '+AUDIO.label;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}
   if(e.key==='a'||e.key==='A')cycleWX();
   if(e.key==='e'||e.key==='E')toggleEbike();
+  if((e.key==='g'||e.key==='G')&&!(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))cycleRat();
   if(e.key==='t'||e.key==='T'){todSet((TODM+1)%5);toastMsg('Tageszeit: '+TODN[TODM]);}
   if(e.key==='l'||e.key==='L')toggleNight();
   if(e.key==='f'||e.key==='F'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freilauf: '+(h?h+' Zähne':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
@@ -3632,6 +3638,14 @@ if(!(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacInt
  new MutationObserver(ensure).observe(hintEl,{childList:true,subtree:true,characterData:true});
  hintEl.addEventListener('click',e=>{if(e.target.closest('[data-act="e"]')){toggleEbike();ensure();}else if(e.target.closest('[data-act="t"]')){todSet((TODM+1)%5);toastMsg('Tageszeit: '+TODN[TODM]);ensure();}});
  ensure();window.__ensureEbHint=ensure;setInterval(ensure,1000);}
+
+// Uebersetzung (Taste G) auch in der oberen Leiste: Knopf wird nach jedem Neuaufbau der Leiste ergaenzt
+{const ensureRat=()=>{const src=hintEl.querySelector('[data-act="l"]');if(!src)return;
+   let b=hintEl.querySelector('[data-act="rat"]');
+   if(!b){b=src.cloneNode(false);b.setAttribute('data-act','rat');b.classList.remove('on');b.title='Übersetzung umschalten (G): Rennrad-Ritzelpaket auf Berg umrechnen';(hintEl.querySelector('[data-act="e"]')||src).after(b);}
+   const html='<b>G</b>Übersetzung '+RATN[RAT];if(b.innerHTML!==html)b.innerHTML=html;b.classList.toggle('on',RAT>0);};
+ hintEl.addEventListener('click',e=>{if(e.target.closest('[data-act="rat"]')){e.stopPropagation();e.preventDefault();cycleRat();}},true);
+ new MutationObserver(ensureRat).observe(hintEl,{childList:true});ensureRat();window.__ensureRat=ensureRat;setInterval(ensureRat,1000);}
 
 // Fotomodus: Kamera-Symbol in der oberen Leiste (Taste K, oder Link mit ?foto=1). Blendet die ganze Oberflaeche aus, das Bild laeuft weiter;
 // Screenshot macht man dann selbst (Mac: Cmd+Shift+4, Aufnahme Cmd+Shift+5). Beenden: Esc, K oder kleines Kamera-Symbol unten rechts.
