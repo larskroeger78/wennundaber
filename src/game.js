@@ -2366,7 +2366,8 @@ function update(dt){
   const eg=Math.max(0,(GR[i]>0?GR[i]*gf+Math.max(0,gear)*0.25:Math.max(0,gear)*0.25*(GR[i]>-2?1:0))+(GR[i]>-2?(diff===3?0.8:diff===4?0.5:0):0));   // Abfahrten neutral; Hardcore/Eskalation auch auf flachen Stuecken mit etwas Grundlast
   const gmin=trainer.minGrade==null?-2:trainer.minGrade;   // Bereich bekannt: Trainer-Minimum; unbekannt: nur mild (-2 %) probieren. Kann der Trainer kein Gefaelle, bleibt es bei 0 %
   const egT=(GR[i]<-3&&gmin<0&&(GR[i]>-100))?Math.max(gmin,-Math.min(4,(-GR[i]-3)*0.6)):eg;   // Gefaelle ab 3 %: Widerstand sanft absenken (bis -4 %), damit die Beine das Gefaelle spueren
-  if(tr)trainer.setGrade(egT>0&&click.connected?egT*1.15:egT,(dirt?0.012:SURF[i]===1?0.009:0.005)*(diff===1?0.5:1));   // mit Zwift Click fuehlte es sich zu leicht an: Widerstand am Trainer +15 % (nur das Gefuehl, das Spieltempo bleibt gleich)
+  const gmax=trainer.maxGrade,egB=egT>0&&click.connected?egT*1.15:egT,egG=(egB>0&&gmax!=null&&gmax<15)?gmax*Math.tanh(egB/gmax):egB;   // Trainer mit kleinem Bereich (D100 ~6 %): Widerstand weich anstauen statt hart abzuschneiden, damit Leicht/Normal/Hardcore/Eskalation auch dort verschieden schwer sind
+  if(tr)trainer.setGrade(egG,(dirt?0.012:SURF[i]===1?0.009:0.005)*(diff===1?0.5:1));   // mit Zwift Click fuehlte es sich zu leicht an: Widerstand am Trainer +15 % (nur das Gefuehl, das Spieltempo bleibt gleich)
   const egS=Math.max(0,GR[i]>0?GR[i]*gearF(true)+Math.max(0,gear)*0.25:Math.max(0,gear)*0.25*(GR[i]>-2?1:0));   // Tempo-Physik ohne Schwierigkeit: gleiche Watt + gleiche Steigung = gleiches Tempo (Leicht bis Eskalation, jeder Trainer); die Schwierigkeit wirkt nur auf den Widerstand am Trainer (eg)
   const climb=egS/100;            // Abfahrten neutral: zählen wie flach
   const v=st.v,vs=Math.max(v,0.55);   // kleine Mindestgeschwindigkeit: auch steile Rampen lassen sich aus dem Stand anfahren
