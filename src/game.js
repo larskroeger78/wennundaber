@@ -664,6 +664,7 @@ function horrorSpawn(now){
   AUDIO.scare('whisper',horPan(x,z),0.5);
 }
 function horLogo(show,key){   // Modus-Logos (Scary Mode, Sunny Day): am Start eingeblendet, beim Losfahren weich ausgeblendet
+  return;   // Logos entfernt (passten nicht zum Stil)
   key=key||'scary';horLogo.m=horLogo.m||{};let el=horLogo.m[key];
   if(!el){if(!show)return;el=horLogo.m[key]=document.createElement('img');el.src={sunny:'/assets/ui/sunny-logo.webp',rainy:'/assets/ui/rainy-logo.webp',stormy:'/assets/ui/stormy-logo.webp',horror:'/assets/ui/horror-logo.webp',moon:'/assets/ui/moon-logo.webp',autumn:'/assets/ui/autumn-logo.webp',winter:'/assets/ui/winter-logo.webp',live:'/assets/ui/live-logo.webp',miworu:'/assets/ui/miworu-logo.webp'}[key]||'/assets/ui/scary-logo.webp';el.alt={sunny:'Sunny Day',rainy:'Rainy Day',stormy:'Stormy Weather',horror:'Horror Trip',moon:'Moonlight Ride',autumn:'Golden Summer Ride',winter:'Winter Wonderland',live:'Live Broadcast',miworu:'MIWORU Mittwochsrunde'}[key]||'Scary Mode';el.draggable=false;
     el.style.cssText='position:absolute;left:50%;top:50%;width:min(46vw,480px);max-height:56vh;object-fit:contain;transform:translate(-50%,-50%);pointer-events:none;z-index:6;opacity:0;transition:opacity 1.6s ease;filter:drop-shadow(0 0 18px rgba(0,0,0,.7))';
@@ -2297,12 +2298,10 @@ function setMoonAmb(on){   // Ambiente Mondschein: Licht und Nightride-Look gehe
 }
 let ambLogoT=0;
 function ambLogo(){   // Ambiente gewechselt: statt Text das passende Logo 2 s einblenden
-  const key=NOIR?(Math.random()<0.5?'scary':'horror'):WXMOON?'moon':WXSNOWM?'winter':WXAUTM?'autumn':WXSTORM?'stormy':WXFIX?'rainy':WXLIVE?'live':'sunny';
-  try{if(horLogo.m)for(const k in horLogo.m)if(k!==key)horLogo(false,k);}catch(_){}
-  horLogo(true,key);clearTimeout(ambLogoT);ambLogoT=setTimeout(()=>horLogo(false,key),2000);
-  HOR.slogo=2;HOR.skey=key;if(NOIR){HOR.logo=2;HOR.lk=key;}
+  toastEl.textContent='Ambiente: '+(NOIR?'Schwarzweiß (Licht an, dunkel, hoher Kontrast, Horror)':WXMOON?'Mondschein (Licht an, kühles Mondlicht, Nebelschwaden)':WXSNOWM?'Schnee (leichter Schneefall)':WXAUTM?'Herbst (Laubfarben, fallendes Laub)':WXSTORM?'Gewitter (Sturm, Starkregen, Blitze, Böen mit Laub)':WXFIX?'Regen (leichter Regen)':WXLIVE?'Live (wird geladen …)':'Sonnig (Sonne scheint, je nach Tageszeit)');
+  toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1500);
 }
-function cycleWXFinish(){toastEl.classList.remove('on');ambLogo();}
+function cycleWXFinish(){ambLogo();}
 function cycleWX(){   // Aus -> Live -> Schlecht (leichter, dauerhafter Nieselregen) -> Schnee (Winterlook, leichter Schneefall) -> Aus
   if(NOIR){setMoonAmb(false);cycleWXFinish();return;}   // Schwarzweiss -> Sonnig: Licht aus, Tagesmodus
   if(WXMOON){setNoirAmb();cycleWXFinish();return;}   // Mondschein -> Schwarzweiss
