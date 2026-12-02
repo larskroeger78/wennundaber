@@ -3656,8 +3656,10 @@ function drsTick(dt){if(!running||paused){drsAcc=drsN=0;return;}
 function loop(now){
   const idleCap=(!running||paused||st.done)?20:FPSCAP;   // Menue, Pause, Fahrtende: 20 Bilder/s genuegen (spart viel Energie, wenn die App offen bleibt)
   if(idleCap&&now-last<1000/idleCap-3){requestAnimationFrame(loop);return;}   // Bildrate begrenzen (spart Akku und Waerme)
-  const dt=clamp((now-last)/1000,0,0.05);last=now;
-  update(dt);render(dt,now);drsTick(dt);
+  const el=clamp((now-last)/1000,0,0.25);last=now;   // bis 0,25 s echte Zeit pro Bild: laeuft ein Rechner unter 20 fps, wuerde das Spiel sonst langsamer als die Uhr laufen (Tacho zeigt z. B. 7 km/h, Landschaft bewegt sich wie bei 2)
+  const ns=Math.max(1,Math.ceil(el/0.05)),dt=el/ns;
+  for(let k=0;k<ns;k++)update(dt);
+  render(dt,now);drsTick(el);
   requestAnimationFrame(loop);
 }
 window.__dbg={get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
