@@ -605,7 +605,7 @@ function nightApply(){
   document.body.classList.toggle('moon',NIGHT&&MOON);   // Cockpit/Lenker im blauen Mondlicht (Stil unten)
   applySun(true);hintHud.k=null;
 }
-{const st=document.createElement('style');st.textContent='body.moon #cockpit,body.moon #cockfork,body.moon #ckwrap{filter:sepia(1) hue-rotate(172deg) saturate(1.7) brightness(.62) contrast(1.08)!important}';document.head.appendChild(st);}
+{const st=document.createElement('style');renderer.domElement.classList.add('glcv');st.textContent='body.moon #c.glcv{filter:grayscale(1) sepia(1) hue-rotate(168deg) saturate(3) brightness(1.15) contrast(1.12)!important}body.moon #cockpit,body.moon #cockfork,body.moon #ckwrap,body.moon .ckc,body.moon .ckfx,body.moon img.c2{filter:grayscale(1) sepia(1) hue-rotate(168deg) saturate(2.4) brightness(.7) contrast(1.08)!important}';document.head.appendChild(st);}
 function toggleMoon(){if(!MW)return;setMoonAmb(!WXMOON);cycleWXFinish();}
 const MISTS=[];let MISTON=false;
 function mistFrame(now){   // Nebelschwaden im Mondschein: weiche, langsam driftende Schleier knapp ueber dem Boden, nur in Fahrernaehe sichtbar
