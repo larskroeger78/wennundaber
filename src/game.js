@@ -2307,7 +2307,10 @@ function toggleFS(){
   }catch(e){}
 }
 {const x=document.createElement('button');x.id='fsx';x.textContent='✕';x.setAttribute('aria-label','Vollbild beenden');x.onclick=()=>{try{(document.exitFullscreen||document.webkitExitFullscreen).call(document);}catch(e){}};document.body.appendChild(x);
- const sync=()=>{x.style.display=isFS()?'block':'none';};['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,sync));sync();}
+ const sync=()=>{x.style.display=isFS()?'block':'none';
+   if(isFS()&&navigator.keyboard&&navigator.keyboard.lock){   // Chrome/Edge: Esc im Vollbild gehoert dem Spiel (kurz = Menue/Pause, ohne den Vollbildmodus zu verlassen); Esc ca. 2 s halten beendet das Vollbild weiter
+     navigator.keyboard.lock(['Escape']).then(()=>{if(!sync.hint){sync.hint=1;toastEl.textContent='Vollbild: Esc = Menü · Esc halten = Vollbild beenden';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),3200);}}).catch(()=>{});}};
+ ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,sync));sync();}
 window.addEventListener('keydown',e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key)>=0)e.preventDefault();
   keys[e.key]=true;
@@ -2375,11 +2378,14 @@ function update(dt){
   const vl=Math.min(VLIM[i],dirt?11.1:99),ab=v>vl?Math.min(M*3.5,M*(v-vl)*2.5):0;   // Auto-Bremse vor engen Kurven (greift nur, wenn man schneller ist als das Kurvenlimit)
   const fres=M*GRAV*((dirt?0.012:SURF[i]===1?0.009:0.005)+climb-dh*1.2)+0.5*RHO*CDA*v*v+(down?BRAKE:0)+ab;
   const pe=(egB>0&&egG<egB)?Math.max(0.5,Math.pow(egG/egB,0.8)):1;   // Trainer mit kleinem Bereich (D100): was er an Steigung nicht darstellen kann, tritt man fast widerstandslos, die Watt waeren zu billig. Die Watt fuers Tempo werden um diesen Anteil gekuerzt (KICKR: Faktor 1, nichts aendert sich)
-  const pf=1;   // Watt zaehlen immer voll: gleiche Watt + gleiche Steigung = gleiches Tempo, auf jedem Trainer   // Schwierigkeit wirkt auf jeder Strecke: Leicht 1,6x Wirkung der Watt, Normal 1,0x (realistisch), Hardcore 0,93x (Steigungen 120 %), Eskalation 0,88x (Steigungen 135 %); frueher blieb das Rad bei Hardcore an steilen Rampen fast stehen
+  const pf=1;   // Watt zaehlen immer voll: gleiche Watt + gleiche Steigung = gleiches Tempo, auf jedem Trainer
+  const gcap=(gearUsed||click.devs.length)?(15.2/3.6)*Math.pow(3.6,(gear+6)/11):99;   // Hoechsttempo, das sich im Gang noch treten laesst (ca. 110 U/min, 29-Zoll-Rad): Gang 1 ~15 km/h, 4 ~21, 7 ~30, 10 ~42, 12 ~55; nur wenn die Schaltung benutzt wird (Click oder +/-)
+  const gt=clamp((gcap-v)/1.5,0,1);   // ueber dem Gang-Tempo treibt der Tritt nicht mehr an; Gefaelle und Schwung duerfen schneller sein (Ausrollen)
+  if(gcap<99&&v>gcap-0.4&&st.power>150&&st.t-(update.capT||-9)>8){update.capT=st.t;toastEl.textContent='Gang zu leicht für dieses Tempo · "+" = schwerer';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200);}   // Schwierigkeit wirkt auf jeder Strecke: Leicht 1,6x Wirkung der Watt, Normal 1,0x (realistisch), Hardcore 0,93x (Steigungen 120 %), Eskalation 0,88x (Steigungen 135 %); frueher blieb das Rad bei Hardcore an steilen Rampen fast stehen
   const fmot=(EBIKE&&(st.power>15)&&v>=0)?Math.min(380/vs,220)*Math.max(0,Math.min(1,(7.22-v)/0.7)):0;   // Motor: max. 380 W, Hilfe endet bei 26 km/h, in jedem Gang; bergauf begrenzt die Motorleistung das Tempo
   window.__down=GR[i]<-2;   // fuer das Rehkitz-Rufen bergab (Audio)
   window.__motor=(EBIKE&&(st.power>15||(tr&&trainer.power>15))&&st.v>0.3)?Math.max(0,Math.min(1,(7.6-v)/0.35))*(0.6+0.4*Math.min(1,fmot/90))*(GR[i]>1?1:0.8):0;   // Motor (und Geraeusch) hoeren bei 26 km/h auf   // Motorbrummen beim Treten, bergauf am deutlichsten
-  st.v=Math.max(0,v+(Math.min(st.power*pf/vs,420)+fmot-fres)/M*dt);   // Zugkraft am Hinterrad gedeckelt (Traktion)
+  st.v=Math.max(0,v+(Math.min(st.power*pf*gt/vs,420)+fmot-fres)/M*dt);   // Zugkraft am Hinterrad gedeckelt (Traktion)
   if(st.v<0.3&&eg>7&&st.power>15&&st.t-(update.hintT||-9)>7){update.hintT=st.t;toastEl.textContent='Zu steil für diese Leistung · "−" = leichterer Gang';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600);}
   BRK+=((down&&st.v>1.5?1:0)-BRK)*Math.min(1,dt*5);
   {   // Kurventempo: Spitzkehren und enge Kurven nehmen sanft Tempo raus (Rollentrainer hat keine Bremse). Grenze aus Querbeschleunigung je Untergrund und Nässe
@@ -2875,7 +2881,7 @@ function updateFx(dt,now){
     DUST.sz[i]=0.25+u*0.9;DUST.al[i]=0.4*Math.pow(1-u,1.4);}
   DUST.p.visible=any;if(any){DUST.g.attributes.position.needsUpdate=true;DUST.g.attributes.aSize.needsUpdate=true;DUST.g.attributes.aAlpha.needsUpdate=true;}
   // Tempo: Randunschaerfe und Vignette, Sonnenstrahlen (nur Stufe Hoch)
-  SPD+=((run?sstep(12,22,st.v):0)-SPD)*Math.min(1,dt*2.5);
+  SPD+=((run?sstep(6.9,19,st.v):0)-SPD)*Math.min(1,dt*2.5);   // Tempogefuehl ab ca. 25 km/h (vorher erst ab 43), volle Staerke ab ca. 68 km/h; Rand-Unschaerfe und Vignette liegen schon im Nachbearbeitungs-Shader, kosten nichts extra
   if(FXon&&FXP){const U=FXP.uniforms;U.spd.value=SPD;
     camera.getWorldDirection(_gd);const fc=_gd.dot(SUN);let ray=0;
     if(BK&&fc>0.12&&!NIGHT&&WX!==2){_gs.copy(c).addScaledVector(SUN,1000).project(camera);U.sunUV.value.set(_gs.x*0.5+0.5,_gs.y*0.5+0.5);
@@ -2932,7 +2938,8 @@ function render(dt,now){
       else{let d=yT-yawC;d=Math.atan2(Math.sin(d),Math.cos(d));const mx=2.0*dt;d=clamp(d*(1-Math.exp(-dt*5)),-mx,mx);yawC+=d;
         lookC.x=camera.position.x+Math.sin(yawC)*dist;lookC.z=camera.position.z+Math.cos(yawC)*dist;lookC.y+=(lookT.y-lookC.y)*k;}
     }
-    camera.fov+=((70+Math.min(12,st.v*0.9))-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();
+    camera.fov+=((70+Math.min(12,st.v*0.9)+3*SPD+2.5*STD)-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();   // bergab und schnell: Blickfeld weitet sich bis ca. +5,5 Grad (kostenlos, die Projektion wird ohnehin pro Bild gesetzt)
+    if(SPD>0.02){camera.position.x+=(Math.random()-0.5)*0.004*SPD;camera.position.y+=(Math.random()-0.5)*0.004*SPD;camera.position.z+=(Math.random()-0.5)*0.004*SPD;}   // feines Windflattern der Kamera ab 25 km/h
     ctr.set(bx,by,bz);
   }else{
     const t=now*0.00006+0.6;
