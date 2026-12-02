@@ -1000,18 +1000,18 @@ if(FERN_RAW&&RT.alp){(function(){
 
 // ================= Wege =================
 function ribbon(i0,i1,wScale,mat,vLen,lift){
-  const cnt=i1-i0+1,pos=new Float32Array(cnt*6),uv=new Float32Array(cnt*4),cl=new Float32Array(cnt*6),idx=[];
+  const cnt=i1-i0+1,C5=5,pos=new Float32Array(cnt*C5*3),uv=new Float32Array(cnt*C5*2),cl=new Float32Array(cnt*C5*3),idx=[];
   for(let k=0;k<cnt;k++){
     const i=i0+k,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),w=HW[i]*wScale;
-    pos[k*6]=PX[i]-rx*w;pos[k*6+1]=PY[i]+lift;pos[k*6+2]=PZ[i]-rz*w;
-    pos[k*6+3]=PX[i]+rx*w;pos[k*6+4]=PY[i]+lift;pos[k*6+5]=PZ[i]+rz*w;
-    if(useDem){      // Wegband liegt auf dem Gelände (kein Schweben über Böschungen oder doppelten Wegen)
-      const gl=gnd(pos[k*6],pos[k*6+2])+lift+0.08,gr=gnd(pos[k*6+3],pos[k*6+5])+lift+0.08;
-      pos[k*6+1]=Math.min(PY[i]+lift+0.6,Math.max(PY[i]+lift-0.6,gl));pos[k*6+4]=Math.min(PY[i]+lift+0.6,Math.max(PY[i]+lift-0.6,gr));
+    const sh=1-0.55*STEEP[i];
+    for(let c=0;c<C5;c++){   // quer in 5 Punkten, jeder liegt auf dem Gelaende (die Mitte sank sonst unter den Boden und schaute als eckiger Fleck durch)
+      const t=(c/(C5-1))*2-1,o=k*C5+c,x=PX[i]+rx*w*t,z=PZ[i]+rz*w*t;
+      pos[o*3]=x;pos[o*3+2]=z;pos[o*3+1]=PY[i]+lift;
+      if(useDem){const gg=gnd(x,z)+lift+0.08;pos[o*3+1]=Math.min(PY[i]+lift+0.6,Math.max(PY[i]+lift-0.6,gg));}
+      uv[o*2]=(t+1)/2;uv[o*2+1]=i*SEG/vLen;
+      cl[o*3]=sh;cl[o*3+1]=sh*0.93;cl[o*3+2]=sh*0.86;
     }
-    uv[k*4]=0;uv[k*4+1]=i*SEG/vLen;uv[k*4+2]=1;uv[k*4+3]=i*SEG/vLen;
-    {const sh=1-0.74*STEEP[i];for(let e=0;e<2;e++){cl[k*6+e*3]=sh;cl[k*6+e*3+1]=sh*0.93;cl[k*6+e*3+2]=sh*0.86;}}
-    if(k<cnt-1){const a=k*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+    if(k<cnt-1)for(let c=0;c<C5-1;c++){const a=k*C5+c,b=a+1,d=a+C5,e=d+1;idx.push(a,b,d,b,e,d);}
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -1453,15 +1453,16 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   {
     const hwOf=i=>HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7);
     const pud=[],leaves=[],pudW=[];
+    const pgH=(x,z)=>{let h=gnd(x,z);if(ROUTE){const gx=Math.floor((x-FG.ox)/4)*4+FG.ox,gz=Math.floor((z-FG.oz)/4)*4+FG.oz,u=(x-gx)/4,w=(z-gz)/4;h=Math.max(h,gnd(gx,gz)*(1-u)*(1-w)+gnd(gx+4,gz)*u*(1-w)+gnd(gx,gz+4)*(1-u)*w+gnd(gx+4,gz+4)*u*w);}return h+0.05;};   // Hoehe wie das 4-m-Bodennetz sie zeigt (sonst steckt die Pfuetze auf gewoelbtem Boden darunter und erscheint erst direkt vor dem Rad)
     for(let i=2;i<N-2;i++){
       const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),hw=hwOf(i),dirt=!ROUTE||SURF[i]>0;
       if(dirt&&Math.abs(GR[i])<3&&rnd()<0.06){
         const o=(rnd()*2-1)*hw*0.55,x=PX[i]+rx*o,z=PZ[i]+rz*o,a=0.9+rnd()*1.6;
-        pud.push({x:x,y:gnd(x,z),z:z,a:a,b:a*(0.35+rnd()*0.4),r:-h+(rnd()-0.5)*0.5});
+        pud.push({x:x,y:pgH(x,z),z:z,a:a,b:a*(0.35+rnd()*0.4),r:-h+(rnd()-0.5)*0.5});
       }
       if(rnd()<(dirt?0.24:0.025)){   // Regenpfuetzen: nur bei Regen sichtbar, auf Trails auch bergab und als Matschlachen
         const o=(rnd()*2-1)*hw*0.6,x=PX[i]+rx*o,z=PZ[i]+rz*o,a=(0.8+rnd()*1.8)*(Math.abs(GR[i])>=3?0.75:1);
-        pudW.push({x:x,y:gnd(x,z),z:z,a:a,b:a*(0.4+rnd()*0.4),r:-h+(rnd()-0.5)*0.5,m:dirt&&rnd()<0.7?1:0,w:1});
+        pudW.push({x:x,y:pgH(x,z),z:z,a:a,b:a*(0.4+rnd()*0.4),r:-h+(rnd()-0.5)*0.5,m:dirt&&rnd()<0.7?1:0,w:1});
       }
       const nl=dirt?7:3;
       for(let k=0;k<nl;k++){
