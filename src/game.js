@@ -1301,8 +1301,8 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       for(let a=0;a<SG;a++)for(let b=0;b<RD;b++){const i0=a*(RD+1)+b,i1=i0+RD+1;idx.push(i0,i1,i0+1,i1,i1+1,i0+1);}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
     })();
-    const barkTex=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#7d6648';g.fillRect(0,0,w,h);
-      for(let i=0;i<700;i++){const x=rnd()*w,y=rnd()*h,l=10+rnd()*40;g.strokeStyle='hsl('+(24+rnd()*10)+','+(20+rnd()*18)+'%,'+(14+rnd()*34)+'%)';g.lineWidth=1+rnd()*2.2;g.beginPath();g.moveTo(x,y);g.lineTo(x+l,y+(rnd()-0.5)*4);g.stroke();}   // Laengsrisse der Rinde
+    const barkTex=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#766a58';g.fillRect(0,0,w,h);
+      for(let i=0;i<700;i++){const x=rnd()*w,y=rnd()*h,l=10+rnd()*40;g.strokeStyle='hsl('+(28+rnd()*14)+','+(9+rnd()*14)+'%,'+(14+rnd()*34)+'%)';g.lineWidth=1+rnd()*2.2;g.beginPath();g.moveTo(x,y);g.lineTo(x+l,y+(rnd()-0.5)*4);g.stroke();}   // Laengsrisse der Rinde
       for(let i=0;i<40;i++){g.fillStyle='rgba(70,95,45,'+(0.12+rnd()*0.2)+')';g.fillRect(rnd()*w,rnd()*h,3+rnd()*9,2+rnd()*4);}   // Moos
     },true);
     // Steine: gerundeter, unregelmaessiger Brocken (glatte Normalen, Beulen, abgeflachte Unterseite) mit Gesteinstextur (Koernung, Flecken, Risse, etwas Flechte)
@@ -1319,7 +1319,9 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
         g.lineCap='round';for(let i=0;i<9;i++){let x=rnd()*w,y=rnd()*h,a=rnd()*6.28;g.strokeStyle='rgba(40,38,35,'+(0.35+rnd()*0.3)+')';g.lineWidth=0.7+rnd()*1.1;g.beginPath();g.moveTo(x,y);for(let s=0;s<6;s++){a+=(rnd()-0.5)*1.0;x+=Math.cos(a)*(6+rnd()*12);y+=Math.sin(a)*(6+rnd()*12);g.lineTo(x,y);}g.stroke();}   // Risse
         for(let i=0;i<7;i++){const x=rnd()*w,y=rnd()*h,r=5+rnd()*13,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(120,140,80,0.32)');gr.addColorStop(1,'rgba(120,140,80,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}},true);   // vereinzelt Flechte
       window.__rockTex=rt;}
-    const rockMat=()=>new THREE.MeshStandardMaterial({roughness:0.93,color:0xffffff,map:window.__rockTex,bumpMap:window.__rockTex,bumpScale:2.2});
+    // Kleinteile (Wurzeln, Steine) wachsen mit der Entfernung leicht an: sonst sind sie unter einem Pixel gross und tauchen erst kurz vor dem Rad auf
+    const farGrow=(m,full)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n vec3 ip_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float k_=1.0+clamp((distance(ip_,cameraPosition)-22.0)/60.0,0.0,1.0)*'+(full?'0.9':'1.1')+';\n'+(full?'transformed*=k_;':'transformed.yz*=k_;')+'\n#endif');};m.customProgramCacheKey=()=>'fg'+(full?1:0);return m;};
+    const rockMat=()=>farGrow(new THREE.MeshStandardMaterial({roughness:0.93,color:0xffffff,map:window.__rockTex,bumpMap:window.__rockTex,bumpScale:2.2}),true);
     const roots=[],stones=[],jumps=[],edges=[],hw0=i=>HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7);
     for(let i=(ROUTE?0:iTrail);i<N;i++){
       if(ROUTE&&SURF[i]===0)continue;
@@ -1369,8 +1371,8 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
         if(w>0.11&&rnd()<0.6){for(let q=0;q<1+(rnd()*2|0);q++){const ax=x+(rnd()-0.5)*0.5,az=z+(rnd()-0.5)*0.5,w2=w*(0.3+rnd()*0.4),h2=w2*(0.4+rnd()*0.3);stones.push({x:ax,y:gnd(ax,az)+h2*(-0.4+rnd()*0.3),z:az,w:w2,hh:h2,t:rnd()});}}   // kleine Begleitsteine
       }
     }
-    const rm=new THREE.InstancedMesh(rootG,new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,bumpMap:barkTex,bumpScale:2.5,side:THREE.DoubleSide}),Math.max(1,roots.length));rm.count=roots.length;
-    roots.forEach((r,i)=>{DUM.rotation.set(0,r.a,0);DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.L,r.r*1.3,r.r*1.3);DUM.updateMatrix();rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.36+r.t*0.4,0.32+r.t*0.32,0.28+r.t*0.24));});
+    const rm=new THREE.InstancedMesh(rootG,farGrow(new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,bumpMap:barkTex,bumpScale:2.5,side:THREE.DoubleSide}),false),Math.max(1,roots.length));rm.count=roots.length;
+    roots.forEach((r,i)=>{DUM.rotation.set(0,r.a,0);DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.L,r.r*1.3,r.r*1.3);DUM.updateMatrix();rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.37+r.t*0.36,0.35+r.t*0.33,0.32+r.t*0.29));});   // weniger Rotstich: graubraune Rinde
     rm.castShadow=false;rm.receiveShadow=true;rm.frustumCulled=false;scene.add(rm);
     const sm=new THREE.InstancedMesh(stoneG,rockMat(),Math.max(1,stones.length));sm.count=stones.length;
     stones.forEach((r,i)=>{if(r.k){DUM.rotation.order='YXZ';DUM.rotation.set(r.k.p,r.k.y,r.k.r);}else{DUM.rotation.order='XYZ';DUM.rotation.set((rnd()-0.5)*0.5,rnd()*6.283,(rnd()-0.5)*0.5);}DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.w,r.hh,r.zl||r.w*(0.6+rnd()*0.6));DUM.updateMatrix();sm.setMatrixAt(i,DUM.matrix);const q=(r.t*977)%1,c=0.12+Math.pow(r.t,1.3)*0.34;DUM.rotation.order='XYZ';sm.setColorAt(i,q<0.3?TC.setRGB(c*0.97,c*0.98,c*1.04):q<0.55?TC.setRGB(c*1.03,c*1.0,c*0.96):TC.setRGB(c,c,c));});   // Steine grau, jeder in einem anderen Grauton
@@ -1407,6 +1409,25 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       window.__rs=window.__rs||{};window.__rs.fine={pebbles:pebs.length,needles:ndl.length,twigs:twg.length,cones:cns.length};
     }
     BUMPS.sort((a,b)=>a.s-b.s);FEAT.sort((a,b)=>a.s-b.s);
+    {   // Rinnsale: bei Starkregen und Gewitter laeuft Wasser in duennen, schlaengelnden Rinnen den Weg bergab (nur Erde/Schotter, ab ca. 3,5 % Gefaelle)
+      const P=[],U=[],I=[];let vi=0,v0=0;
+      for(let i=(ROUTE?0:iTrail);i<N-2;){
+        if(!((!ROUTE||SURF[i]>=1)&&-GR[i]>3.5)){i++;continue;}
+        let j=i;while(j<N-2&&(!ROUTE||SURF[j]>=1)&&-GR[j]>3.0)j++;
+        if(j-i>=14){for(let side=-1;side<=1;side+=2){const ph=rnd()*6.28,base=side*(0.25+rnd()*0.45)*HW[i],wd=0.07+rnd()*0.07;v0=0;
+          for(let k=i;k<j;k++){const h=HS[k],rx=-Math.cos(h),rz=Math.sin(h),o=base+Math.sin(k*0.19+ph)*0.28+Math.sin(k*0.07+ph*2)*0.18,w=wd*(0.7+0.5*Math.sin(k*0.31+ph)),ed=Math.min(1,Math.min(k-i,j-k)/5);
+            [-1,1].forEach(q=>{const x=PX[k]+rx*(o+q*w*ed),z=PZ[k]+rz*(o+q*w*ed);P.push(x,gnd(x,z)+0.03,z);U.push((q+1)/2,v0/1.2);});
+            if(k<j-1){const b=vi;I.push(b,b+2,b+1,b+1,b+2,b+3);}
+            vi+=2;v0+=SEG;}
+          vi+=0;}}
+        i=j;}
+      if(P.length){
+        const rt=canvasTex(32,128,(g,w,h)=>{g.clearRect(0,0,w,h);for(let y=0;y<h;y++){const a=0.55+0.25*Math.sin(y*0.31)+0.2*Math.sin(y*0.83);for(let x=0;x<w;x++){const e=1-Math.abs(x/(w-1)*2-1);const al=Math.pow(e,0.6)*a;g.fillStyle='rgba('+(170+e*80|0)+','+(170+e*80|0)+','+(165+e*85|0)+','+Math.min(1,al*1.25).toFixed(3)+')';g.fillRect(x,y,1,1);}}},true);
+        const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));rg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));rg.setIndex(I);rg.computeVertexNormals();
+        const rmat=new THREE.MeshStandardMaterial({map:rt,color:0xc4c2b6,roughness:0.08,metalness:0,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5,side:THREE.DoubleSide});
+        const rv=new THREE.Mesh(rg,rmat);rv.visible=false;rv.frustumCulled=false;rv.renderOrder=3;rv.receiveShadow=false;scene.add(rv);
+        window.__riv={m:rv,mat:rmat,tex:rt,k:0};}
+    }
     if(TABS.length){   // Tables als Erdhuegel mit Rampe, Plateau und Landung
       const P=[],U=[],I=[],S={};let vi=0;
       TABS.forEach(t=>{const n=Math.round((t.L+0.2)/0.4);
@@ -2390,6 +2411,7 @@ function update(dt){
   {   // Regen: zusaetzliche Pfuetzen und Matschlachen (auch bergab) erscheinen langsam und trocknen wieder ab
     const wt=WX===2?(WXFIX?0.7:1):0,wp=(window.__wp||0)+(wt-(window.__wp||0))*Math.min(1,dt*0.15);window.__wp=wp;
     if(window.__wetM)for(const w of window.__wetM){w.m.visible=wp>0.03;w.mt.opacity=w.o*Math.min(1,wp*1.6);}
+    if(window.__riv){const R=window.__riv,tg=WX===2?(STORM()?1:clamp((WXR-1)/0.7,0,1)):0;R.k+=(tg-R.k)*Math.min(1,dt*(tg>R.k?0.12:0.05));R.m.visible=R.k>0.03;R.mat.opacity=0.8*Math.min(1,R.k*1.4);R.tex.offset.y-=dt*(0.5+R.k*0.9);}   // Rinnsale: erst bei Starkregen/Gewitter, bauen sich langsam auf und laufen bergab
     const df=Math.max(wp,WX===1?0.5:0);window.__df=(window.__df==null?df:window.__df)+(df-(window.__df==null?df:window.__df))*Math.min(1,dt*0.15);   // schoenes Wetter: keine Pfuetzen
     if(window.__dryM)for(const w of window.__dryM){w.m.visible=window.__df>0.03;w.mt.opacity=w.o*Math.min(1,window.__df*1.6);}
   }
