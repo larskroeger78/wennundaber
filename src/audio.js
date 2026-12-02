@@ -312,6 +312,7 @@ export const AUDIO = (() => {
       const g = ctx.createGain(); g.gain.value = (kind === 'squeak' ? 0.55 : 0.5) * v; src.connect(g);
       if (kind === 'squeak') g.connect(d); else g.connect(master); src.start(t); return;
     }
+    if (kind === 'stinger') return;   // synthetischer Schockklang klang wie eine reissende Saite: raus
     if (kind === 'squeak') kind = 'crack';   // ohne Datei: Knacken
     if (kind === 'crack') {   // Ast knackt: trockener Impuls, kurzes Echo
       burst(t, 0.07, 'highpass', 1800, 0.9, 0.9, d); burst(t + 0.05, 0.12, 'bandpass', 900, 1.4, 0.5, d); thump(t, 160, 60, 0.12, 0.35 * v); burst(t + 0.33, 0.08, 'highpass', 2200, 0.9, 0.22, d);
@@ -333,11 +334,11 @@ export const AUDIO = (() => {
   function scream(p) {   // ferner Schrei, dumpf und leise; der Wind schwillt an und uebertoent ihn teilweise
     if (!ok || !on || !screamBuf) return false; const t = ctx.currentTime + 0.05;
     const src = ctx.createBufferSource(); src.buffer = screamBuf;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 0.5;
-    const g = ctx.createGain(); g.gain.value = 0.2; let node = g;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; lp.Q.value = 0.5;
+    const g = ctx.createGain(); g.gain.value = 0.55; let node = g;
     if (ctx.createStereoPanner) { const sp = ctx.createStereoPanner(); sp.pan.value = p || 0; g.connect(sp); node = sp; }
     src.connect(lp); lp.connect(g); node.connect(master); src.start(t);
-    if (N.windW) { const wg = N.windW.g.gain; wg.cancelScheduledValues(t); wg.setTargetAtTime(Math.max(0.55, hwL * 2.6), t, 0.7); wg.setTargetAtTime(hwL, t + screamBuf.duration * 0.75, 2.5); }
+    if (N.windW) { const wg = N.windW.g.gain; wg.cancelScheduledValues(t); wg.setTargetAtTime(Math.max(0.3, hwL * 1.6), t, 0.7); wg.setTargetAtTime(hwL, t + screamBuf.duration * 0.75, 2.5); }
     return true;
   }
   function hold(b) { held = !!b; if (ctx && master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(on && !held ? vol : 0, ctx.currentTime, held ? 0.05 : 0.15); } }
