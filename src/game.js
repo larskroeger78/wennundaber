@@ -2354,11 +2354,8 @@ function toggleFS(){
     else{const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){const r=rq.call(el);if(r&&r.catch)r.catch(()=>{});}else{toastEl.textContent='Vollbild: auf dem iPad „Zum Home-Bildschirm“ nutzen';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200);}}
   }catch(e){}
 }
-{const x=document.createElement('button');x.id='fsx';x.textContent='✕';x.setAttribute('aria-label','Vollbild beenden');x.onclick=()=>{try{(document.exitFullscreen||document.webkitExitFullscreen).call(document);}catch(e){}};document.body.appendChild(x);
- const sync=()=>{x.style.display=isFS()?'block':'none';
-   if(isFS()&&navigator.keyboard&&navigator.keyboard.lock){   // Chrome/Edge: Esc im Vollbild gehoert dem Spiel (kurz = Menue/Pause, ohne den Vollbildmodus zu verlassen); Esc ca. 2 s halten beendet das Vollbild weiter
-     navigator.keyboard.lock(['Escape']).then(()=>{if(!sync.hint){sync.hint=1;toastEl.textContent='Vollbild: Esc = Menü · Esc halten = Vollbild beenden';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),3200);}}).catch(()=>{});}};
- ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,sync));sync();}
+// Vollbild: kein Schliessen-Kreuz, Esc beendet das Vollbild wie im Browser ueblich (kein Tastatur-Lock)
+try{if(navigator.keyboard&&navigator.keyboard.unlock)navigator.keyboard.unlock();}catch(e){}
 window.addEventListener('keydown',e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key)>=0)e.preventDefault();
   keys[e.key]=true;
