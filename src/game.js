@@ -2396,7 +2396,7 @@ function update(dt){
     const dn=performance.now();update.dgN=(update.dgN||0)+1;
     if(!update.dgT)update.dgT=dn;
     if(dn-update.dgT>=1000){const el=(dn-update.dgT)/1000;update.dgT=dn;
-      DIAG.add('FAHRT pos '+st.pos.toFixed(0)+' m · Tempo '+(st.v*3.6).toFixed(1)+' km/h · Watt (Spiel) '+Math.round(st.power)+' · Watt (Trainer) '+Math.round(trainer.power)+' · Kadenz '+Math.round(trainer.cadence||0)+' · Trainer-Tempo '+(trainer.speed*3.6).toFixed(1)+' · Steigung '+GR[i].toFixed(1)+' % · Oberflaeche '+SURF[i]+' · Gang '+(gear+7)+' · Schwierigkeit '+DIFFN[diff]+' · Uebersetzung '+RATN[RAT]+' · Widerstand gewollt '+eg.toFixed(1)+' % · gesendet '+(trainer._lastSent==null?'nie':trainer._lastSent.toFixed(1)+' %')+' · Rechenschritte/s '+(update.dgN/el).toFixed(0)+' · Modus '+inputMode+(tr?' (Trainer)':''));
+      DIAG.add('F pos'+st.pos.toFixed(0)+' v'+(st.v*3.6).toFixed(1)+' W'+Math.round(st.power)+'/'+Math.round(trainer.power)+' c'+Math.round(trainer.cadence||0)+' tv'+(trainer.speed*3.6).toFixed(1)+' gr'+GR[i].toFixed(1)+' s'+SURF[i]+' G'+(gear+7)+' d'+diff+' r'+RAT+' eg'+eg.toFixed(1)+' snt'+(trainer._lastSent==null?'-':trainer._lastSent.toFixed(1))+' u'+(update.dgN/el).toFixed(0)+(tr?' T':' K'));
       update.dgN=0;}
   }
   if(MW&&DARK&&!NIGHT&&st.t-(update.darkT===undefined?-99:update.darkT)>40){update.darkT=st.t;toastEl.textContent='Es ist dunkel · Taste L: Nightride einschalten (Licht an)';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),4500);}   // Hinweis, wenn es dunkel ist und das Licht noch aus ist
@@ -2701,6 +2701,11 @@ function menu(title,sub){
     a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='miworu-diagnose-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
     const b=document.getElementById('dgb');if(b)b.textContent='Protokoll gespeichert ✓ ('+DIAG.lines.length+' Zeilen)';
+    {   // Kurzfassung (max. 2000 Zeichen) geht ueber die Problem-Meldung in die Tabelle: Verbindungsereignisse + letzte Fahrtzeilen
+      const ev=DIAG.lines.filter(l=>l.indexOf(' s  F pos')<0&&l.indexOf('Steigung an Trainer')<0).slice(-14).join('\n'),fa=DIAG.lines.filter(l=>l.indexOf(' s  F pos')>=0).slice(-6).join('\n'),sn=DIAG.lines.filter(l=>l.indexOf('Steigung an Trainer')>=0).slice(-3).join('\n');
+      const msg=('DIAGNOSE (F pos=Strecke m, v=km/h, W=Spiel/Trainer, c=Kadenz, tv=Trainer-Tempo, gr=Steigung %, s=Oberfl., G=Gang, d=Stufe, r=Uebers., eg=Widerstand gewollt %, snt=gesendet %, u=Rechenschritte/s, T/K=Trainer/Tastatur)\n'+head.slice(2,6).join('\n')+'\n'+ev+'\n'+sn+'\n'+fa).slice(0,2000);
+      fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cat:'Trainer/Bluetooth',msg,contact:'',hp:'',meta:{route:ROUTE?RT.label:'',pos:(st.pos/1000).toFixed(2)+' km',device:navigator.userAgent.slice(0,110),gfx:QN[quality],trainer:trainer.connected?trainer.name:'nicht verbunden'}})}).then(r=>{const bb=document.getElementById('dgb');if(bb&&r.ok)bb.textContent+=' · gesendet ✓';}).catch(()=>{});
+    }
   };
   document.getElementById('hrb').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await hrm.connect();}catch(e){bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät gewählt.':'Brustgurt: '+(e&&e.message||e);}menu(title,sub);};
   const stv=document.getElementById('stv');if(stv)stv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;stv.textContent=r==='shared'?'Geteilt ✓':'Datei gespeichert ✓';};
