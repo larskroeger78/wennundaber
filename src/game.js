@@ -645,7 +645,7 @@ function horrorSpawn(now){
 function horLogo(show,key){   // Modus-Logos (Scary Mode, Sunny Day): am Start eingeblendet, beim Losfahren weich ausgeblendet
   key=key||'scary';horLogo.m=horLogo.m||{};let el=horLogo.m[key];
   if(!el){if(!show)return;el=horLogo.m[key]=document.createElement('img');el.src={sunny:'/assets/ui/sunny-logo.webp',rainy:'/assets/ui/rainy-logo.webp',stormy:'/assets/ui/stormy-logo.webp',horror:'/assets/ui/horror-logo.webp',moon:'/assets/ui/moon-logo.webp',autumn:'/assets/ui/autumn-logo.webp',winter:'/assets/ui/winter-logo.webp',live:'/assets/ui/live-logo.webp',miworu:'/assets/ui/miworu-logo.webp'}[key]||'/assets/ui/scary-logo.webp';el.alt={sunny:'Sunny Day',rainy:'Rainy Day',stormy:'Stormy Weather',horror:'Horror Trip',moon:'Moonlight Ride',autumn:'Golden Summer Ride',winter:'Winter Wonderland',live:'Live Broadcast',miworu:'MIWORU Mittwochsrunde'}[key]||'Scary Mode';el.draggable=false;
-    el.style.cssText='position:absolute;left:50%;top:9%;width:min(72vw,760px);transform:translateX(-50%);pointer-events:none;z-index:6;opacity:0;transition:opacity 1.6s ease;filter:drop-shadow(0 0 18px rgba(0,0,0,.7))';
+    el.style.cssText='position:absolute;left:50%;top:9%;width:min(46vw,480px);transform:translateX(-50%);pointer-events:none;z-index:6;opacity:0;transition:opacity 1.6s ease;filter:drop-shadow(0 0 18px rgba(0,0,0,.7))';
     document.getElementById('wrap').appendChild(el);void el.offsetWidth;}
   el.style.opacity=show?'1':'0';
 }
@@ -3697,7 +3697,7 @@ function wlUpdateOne(a,dt){
     else if(a.ph==='stand'&&(a.t>1.8+a.stand||dist>110)){a.ph='call';a.ct=0;}
     if(a.ph==='call'){
       a.ct+=dt;
-      if(!a.called&&a.ct>=a.callAt){a.called=true;if(a.willCall&&!a.grp.called){a.grp.called=true;const me=camera.matrixWorld.elements,pn=Math.max(-1,Math.min(1,((a.x-cp.x)*me[0]+(a.z-cp.z)*me[2])/Math.max(8,dist)));AUDIO.call(a.kind,Math.max(0,Math.min(1,1.15-dist/110)),pn);}}   // jedes Tier ruft hoechstens einmal, leise
+      if(!a.called&&a.ct>=a.callAt){a.called=true;if(a.willCall&&!a.grp.called){a.grp.called=true;const me=camera.matrixWorld.elements,pn=Math.max(-1,Math.min(1,((a.x-cp.x)*me[0]+(a.z-cp.z)*me[2])/Math.max(8,dist)));NOIR||AUDIO.call(a.kind,Math.max(0,Math.min(1,1.15-dist/110)),pn);}}   // jedes Tier ruft hoechstens einmal, leise
       if(a.ct>(a.kind==='stag'?2.1:1.7)){a.ph='go';a.gt=0;a.speed=a.boar?4.6:4.2;a.away=Math.atan2(dz,-dx)+(Math.random()-0.5)*0.9;}
     }
   }else{
