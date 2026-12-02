@@ -2,7 +2,7 @@
 // Die Vermittlung (nur das Finden der anderen) laeuft ueber den kostenlosen PeerJS-Dienst, Positionen gehen direkt von Browser zu Browser.
 // Peer-Kennung = wab-<code>-<strecke>-<platz 0..7>: wer zuerst kommt, belegt Platz 0 usw. Gesendet wird die Streckenposition (s, Seitenversatz x, Tempo v).
 export const GROUP_COLORS=['#ff4d4d','#3fa9ff','#ffd23f','#44e08a','#ff8c1a','#c77dff','#25e6e6','#ff6fb5'];
-const SLOTS=8,STALE=15000,DEAD=4000;   // STALE: so lange bleibt ein stiller Mitfahrer sichtbar (iPad im Hintergrund/Ruhezustand drosselt); DEAD: Verbindung ohne Daten gilt als tot
+const SLOTS=8,STALE=15000,DEAD=4000,PENDING=20000;   // STALE: so lange bleibt ein stiller Mitfahrer sichtbar (iPad im Hintergrund/Ruhezustand drosselt); DEAD: Verbindung ohne Daten gilt als tot
 const clean=t=>String(t).toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);
 export function makeGroup(){
   const G={code:'',route:'',slot:-1,status:'aus',riders:new Map(),peer:null,conns:new Map(),sendT:0,retryT:0,gen:0};
@@ -20,8 +20,9 @@ export function makeGroup(){
   function reach(){   // fehlende Plaetze anwaehlen (Nicht-Vorhandene schlagen still fehl)
     if(!G.peer||G.slot<0)return;
     for(let j=0;j<G.slot;j++){const id=pid(j);   // nur zu niedrigeren Plaetzen verbinden: eine Seite waehlt an, die andere nimmt an (vermeidet gegenseitiges Anwaehlen und Handshake-Kollisionen)
-      {const o=G.conns.get(id);if(o&&o.open&&performance.now()-(o._t||0)<DEAD*2)continue;}
-      try{attach(G.peer.connect(id,{reliable:false}));}catch(_){}}
+      {const o=G.conns.get(id);if(o&&o.open&&performance.now()-(o._t||0)<DEAD*2)continue;
+       if(o&&!o.open&&performance.now()-(o._b||0)<PENDING)continue;}   // Verbindungsaufbau laeuft noch (ICE/TURN braucht oft 5-10 s): nicht alle 3 s abbrechen und neu anwaehlen, sonst kommt nie eine Verbindung zustande
+      try{const c=G.peer.connect(id,{reliable:false});c._b=performance.now();attach(c);}catch(_){}}
   }
   function rejoin(gen,ms){const c=G.code,r=G.route;setTimeout(()=>{if(gen===G.gen&&c)G.join(c,r);},ms);}   // Verbindung neu aufbauen statt dauerhaft 'wartet'
   async function open(slot,gen){
@@ -33,7 +34,9 @@ export function makeGroup(){
     p.on('error',e=>{
       if(gen!==G.gen)return;
       if(e&&e.type==='unavailable-id'){try{p.destroy();}catch(_){}open(slot+1,gen);}
-      else if(e&&e.type!=='peer-unavailable'){G.status='offline ('+(e.type||'Fehler')+')';rejoin(gen,3000);}
+      else if(e&&e.type==='peer-unavailable'){   // der Platz ist (noch) leer: wartenden Versuch sofort verwerfen, damit der naechste Takt neu anwaehlen kann
+        const m=/peer\s+(\S+)/.exec(String(e.message||'')),c=m&&G.conns.get(m[1]);if(c&&!c.open){try{c.close();}catch(_){}G.conns.delete(m[1]);}}
+      else if(e){G.status='offline ('+(e.type||'Fehler')+')';rejoin(gen,3000);}
     });
     p.on('disconnected',()=>{if(gen===G.gen){G.status='getrennt';try{p.reconnect();}catch(_){}setTimeout(()=>{if(gen===G.gen&&p.disconnected&&!p.destroyed){try{p.reconnect();}catch(_){}}},2500);}});
     p.on('close',()=>{if(gen===G.gen)rejoin(gen,2000);});
