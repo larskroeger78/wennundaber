@@ -459,7 +459,8 @@ let composer=null,FXon=false,FXP=null;
 function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);}}
 window.addEventListener('resize',resize);resize();
 let HDRTEX=null;const WXB={},PUDH={};
-const WXN=['Klar','Nebel','Nieselregen'];let WX=0;const WXS={rain:0,fog:0,day:1};
+const WXN=['Klar','Nebel','Nieselregen'];let WX=0,WXC=0,WXR=1;   // WXC: Bewoelkung 0..1 (Live), WXR: Regenstaerke (1 = bisheriger Nieselregen, 0.5 leicht, 1.7 stark)
+const WXS={rain:0,fog:0,day:1};
 let NIGHT=false;const NT={emi:[],pools:[],lampPts:[],stars:null,city:null,moon:null,halo:null,lamp:null,lampT:null,flood:null,floodT:null,env:null,bloom:null};   // Nachtfahrt (nur Bergkamen): Taste L
 try{const q=new URLSearchParams(location.search).get('nightride')||new URLSearchParams(location.search).get('nacht');NIGHT=MW&&(q==='1'||(q===null&&localStorage.getItem('miworu_night')==='1'));}catch(e){}
 var AMB_SUNNY=(()=>{try{const g=k=>localStorage.getItem(k)==='1';return !(g('miworu_wxl')||g('miworu_wxfix')||g('miworu_wxstorm')||g('miworu_wxsnow')||g('miworu_wxaut'));}catch(e){return true;}})();   // Ambiente "Sonnig": immer sonnig und hell, die Tageszeit bestimmt nur Sonnenhoehe und Schatten
@@ -516,10 +517,10 @@ fxSetup();
 // ================= Himmel =================
 const sky=new THREE.Mesh(new THREE.SphereGeometry((RT&&RT.alp)?16000:4500,32,16),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{sunDir:{value:SUN},time:{value:0},zenCol:{value:new THREE.Vector3(0.10,0.27,0.60)},horCol:{value:new THREE.Vector3(0.62,0.74,0.86)},sunCol:{value:new THREE.Vector3(1.0,0.85,0.6)},cloudTint:{value:new THREE.Vector3(1,1,1)}},
+  uniforms:{sunDir:{value:SUN},time:{value:0},zenCol:{value:new THREE.Vector3(0.10,0.27,0.60)},horCol:{value:new THREE.Vector3(0.62,0.74,0.86)},sunCol:{value:new THREE.Vector3(1.0,0.85,0.6)},cloudTint:{value:new THREE.Vector3(1,1,1)},ovc:{value:0}},
   vertexShader:'varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:[
-  'uniform vec3 sunDir;uniform float time;uniform vec3 zenCol,horCol,sunCol,cloudTint;varying vec3 vDir;',
+  'uniform vec3 sunDir;uniform float time;uniform vec3 zenCol,horCol,sunCol,cloudTint;uniform float ovc;varying vec3 vDir;',
   'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
   'float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}',
   'float fbm(vec2 p){float a=0.5,s=0.0;for(int i=0;i<5;i++){s+=a*noise(p);p*=2.03;a*=0.5;}return s;}',
@@ -530,7 +531,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry((RT&&RT.alp)?16000:4500,32,16)
   ' float sd=max(dot(d,sunDir),0.0);',
   ' col+=sunCol*(pow(sd,350.0)*6.0+pow(sd,12.0)*0.25+pow(sd,4.0)*0.3*pow(1.0-h,3.0));',
   ' vec2 uv=d.xz/(h+0.12)*0.9+vec2(time*0.004,0.0);',
-  ' float c=fbm(uv*1.2);float cov=smoothstep(0.46,0.72,c);',
+  ' float c=fbm(uv*1.2);float cov=smoothstep(0.46-0.4*ovc,0.72-0.35*ovc,c);',
   ' float sh=fbm(uv*1.2+sunDir.xz*0.15);',
   ' vec3 cc=mix(vec3(0.50,0.56,0.66),vec3(1.25,1.2,1.15),smoothstep(0.3,0.8,1.0-sh*0.9+sd*0.3));',
   ' cc*=cloudTint;col=mix(col,cc,cov*smoothstep(0.0,0.12,d.y)*0.9);',
@@ -653,7 +654,7 @@ function applySun(force){
   scene.fog.color.setRGB(hor[0],hor[1],hor[2]);scene.background=scene.background&&scene.background.isColor?new THREE.Color(hor[0],hor[1],hor[2]):scene.background;
   // Wetter: Nebel/Nieselregen nehmen Sonne und Farbe, Himmel und Dunst werden grau
   WXS.day=tw;WXS.rain=WX===2?1:0;
-  if(WX){const g=WX===1?0.74:(STORM()?0.27:0.5),k=WX===1?0.75:0.85,gr=[g*(0.9+0.1*tw),g*(0.92+0.08*tw),g*(0.96+0.04*tw)];
+  if(WX){const g=WX===1?0.74:(STORM()?0.27:0.5-0.06*clamp(WXR-1,-0.5,0.7)),k=WX===1?0.75:0.85,gr=[g*(0.9+0.1*tw),g*(0.92+0.08*tw),g*(0.96+0.04*tw)];
     const gm=(c)=>[c[0]+(gr[0]-c[0])*k,c[1]+(gr[1]-c[1])*k,c[2]+(gr[2]-c[2])*k];
     const h2=gm(hor),z2=gm(WX===1?[gr[0]*0.95,gr[1]*0.97,gr[2]]:[gr[0]*0.7,gr[1]*0.72,gr[2]*0.78]);
     u.horCol.value.set(h2[0],h2[1],h2[2]);u.zenCol.value.set(z2[0],z2[1],z2[2]);u.cloudTint.value.set(gr[0],gr[1],gr[2]);if(WX===2)u.sunCol.value.set(0,0,0);else u.sunCol.value.set(gr[0],gr[1],gr[2]);   // Regen: keine Sonnenscheibe, kein Himmelsglimmen
@@ -668,6 +669,13 @@ function applySun(force){
     scene.fog.color.setRGB(wh[0],wh[1],wh[2]);scene.background=scene.background&&scene.background.isColor?new THREE.Color(wh[0],wh[1],wh[2]):scene.background;
     sun.intensity*=0.62;hemi.intensity*=1.12;
   }
+  {const ow=(WX===0&&!SEA.win.value)?clamp((WXC-0.2)/0.75,0,1):0;u.ovc.value=ow;   // Live-Bewoelkung: mehr Wolken im Himmel; ab ~50 % dichte Decke = gedaempftes, graues Licht, weiche Schatten
+   const oc=(WX===0)?clamp((WXC-0.5)/0.45,0,1):0;
+   if(oc>0&&!NIGHT){const g=0.64,gr=[g*(0.9+0.1*tw),g*(0.92+0.08*tw),g*(0.96+0.04*tw)],k=0.72*oc,hv=u.horCol.value,zv=u.zenCol.value;
+     const h3=[hv.x+(gr[0]-hv.x)*k,hv.y+(gr[1]-hv.y)*k,hv.z+(gr[2]-hv.z)*k],z3=[zv.x+(gr[0]*0.78-zv.x)*k,zv.y+(gr[1]*0.8-zv.y)*k,zv.z+(gr[2]*0.86-zv.z)*k];
+     u.horCol.value.set(h3[0],h3[1],h3[2]);u.zenCol.value.set(z3[0],z3[1],z3[2]);u.cloudTint.value.set(gr[0]*(0.8+0.2*(1-oc)),gr[1]*(0.8+0.2*(1-oc)),gr[2]*(0.8+0.2*(1-oc)));u.sunCol.value.multiplyScalar(1-0.85*oc);
+     scene.fog.color.setRGB(h3[0],h3[1],h3[2]);scene.background=scene.background&&scene.background.isColor?new THREE.Color(h3[0],h3[1],h3[2]):scene.background;
+     sun.intensity*=1-0.62*oc;hemi.intensity*=1+0.16*oc;if(oc>0.6)sun.castShadow=false;}}
   if(MW)nightSky(u);
   scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?1.35:1)*((RT&&RT.alp)?0.32:1)*(1+SEA.win.value*0.7);
   {let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}GF.value.y=mn+(mx-mn)*0.35+5;GF.value.z=20;
@@ -2072,7 +2080,9 @@ function applyWXOther(){   // Strecken ohne Sonnenstand-Modell: Himmel/Dunst gra
   if(WXB.sun===undefined){WXB.sun=sun.intensity;WXB.hemi=hemi.intensity;WXB.fog=scene.fog.color.clone();}
   WXS.rain=WX===2?(WXFIX?0.35:1):0;
   if(WX){const g=WX===1?0.72:0.5,c=new THREE.Color(g,g*1.01,g*1.04);scene.background=c;scene.fog.color.copy(c);sky.visible=false;sun.intensity=WX===2?0.1:WXB.sun*0.42;hemi.intensity=WX===2?WXB.hemi*1.18+0.1:WXB.hemi*1.15;sun.castShadow=false;}
-  else{scene.background=HDRTEX||HORIZON;scene.fog.color.copy(WXB.fog);sky.visible=!HDRTEX;sun.intensity=WXB.sun;hemi.intensity=WXB.hemi;sun.castShadow=quality>1&&!NIGHT;}
+  else{const oc=clamp((WXC-0.5)/0.45,0,1);
+    if(oc>0.3&&!NIGHT){const g=0.72-0.1*oc,c=new THREE.Color(g,g*1.01,g*1.04);scene.background=c;scene.fog.color.copy(c);sky.visible=false;sun.intensity=WXB.sun*(1-0.6*oc);hemi.intensity=WXB.hemi*(1+0.14*oc);sun.castShadow=oc<0.6&&quality>1;}   // Live: dichte Wolkendecke
+    else{scene.background=HDRTEX||HORIZON;scene.fog.color.copy(WXB.fog);sky.visible=!HDRTEX;sun.intensity=WXB.sun;hemi.intensity=WXB.hemi;sun.castShadow=quality>1&&!NIGHT;}}
   scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX];
 }
 const WXPOS={miworu:[51.62,7.62],hagen:[51.34,7.45],buellberg:[51.38,7.32],dortmund:[51.42,7.47],hemer:[51.36,7.79],iserlohn:[51.36,7.69],hagen2:[51.33,7.46],iserlohn2:[51.36,7.71],ibenstein:[52.17,8.04],deikamm:[52.26,9.47],wuppertal:[51.22,7.11]};
@@ -2080,32 +2090,35 @@ var WXFIX=(()=>{try{return localStorage.getItem('miworu_wxfix')==='1';}catch(_){
 var WXSTORM=(()=>{try{return localStorage.getItem('miworu_wxstorm')==='1';}catch(_){return false;}})(),WXLSTORM=false,STORMFX=false;   // Gewitter: Sturm, Starkregen, Blitze, Boeen mit fliegendem Laub (WXLSTORM: Live-Wetter meldet Gewitter)
 function STORM(){return !!(WXSTORM||WXLSTORM)&&WX===2;}   // "Schlecht": fester, leichter Nieselregen
 let WXSNOWM=false,WXLSNOW=false,WXAUTM=false;try{WXSNOWM=localStorage.getItem('miworu_wxsnow')==='1';WXAUTM=localStorage.getItem('miworu_wxaut')==='1';}catch(_){}   // Wetter "Schnee": Winterlook mit leichtem Schneefall; WXLSNOW: Live-Wetter meldet gerade Schnee
-const WXL=()=>WXSNOWM?'Schnee':WXAUTM?'Herbst':WXSTORM?'Gewitter':WXFIX?'Regen':WXLIVE?'Live'+(WXLIVEOK?(WXLSNOW?' · Schnee':WXLSTORM&&WX===2?' · Gewitter':' · '+WXN[WX]):' …'):'Sonnig';
+function WXLBL(){if(WX===2)return WXR<0.8?'Leichter Regen':WXR>1.3?'Starkregen':'Regen';if(WX===0)return WXC>0.8?'Bedeckt':WXC>0.5?'Wolkig':WXC>0.2?'Heiter':'Klar';return WXN[WX];}
+const WXL=()=>WXSNOWM?'Schnee':WXAUTM?'Herbst':WXSTORM?'Gewitter':WXFIX?'Regen':WXLIVE?'Live'+(WXLIVEOK?(WXLSNOW?' · Schnee':WXLSTORM&&WX===2?' · Gewitter':' · '+WXLBL()):' …'):'Sonnig';
 function wxApply(){if(BK)applySun(true);else applyWXOther();applyQ();stormSync();}
 async function wxFetch(){
   if(!WXLIVE)return;
   const pos=WXPOS[RT&&RT.dem]||[51.5,7.5];
-  try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+pos[0]+'&longitude='+pos[1]+'&current=weather_code,precipitation',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json(),c=j.current||{},wc=c.weather_code|0,pr=+c.precipitation||0;
+  try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+pos[0]+'&longitude='+pos[1]+'&current=weather_code,precipitation,cloud_cover',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json(),c=j.current||{},wc=c.weather_code|0,pr=+c.precipitation||0,cl=clamp((+c.cloud_cover||0)/100,0,1);
     // WMO-Code: 45/48 Nebel; 51-67 Niesel/Regen; 80-82 Schauer; 95-99 Gewitter; 71-77 Schnee (als Nebel/Dunst); sonst klar
     const snow=(wc>=71&&wc<=77)||wc===85||wc===86;
     let w=0;if(wc===45||wc===48)w=1;if(!snow&&((wc>=51&&wc<=67)||(wc>=80&&wc<=82)||wc>=95||pr>=0.1))w=2;
-    if(!WXLIVE)return;WX=w;WXLIVEOK=true;WXLSTORM=!snow&&wc>=95;
+    // Regenstaerke: Code (leicht/maessig/stark) bzw. Niederschlagsmenge; 0.5 leicht, 1 maessig (bisheriger Look), 1.7 stark
+    let rr=1;if(w===2){const byCode=[51,56,61,66,80].includes(wc)?0.5:[55,57,65,67,82].includes(wc)||wc>=95?1.7:[53,63,81].includes(wc)?1:0,byPr=pr<0.3?0.5:pr<2?1:1.7;rr=byCode||byPr;}
+    if(!WXLIVE)return;WX=w;WXC=snow?0:cl;WXR=rr;WXLIVEOK=true;WXLSTORM=!snow&&wc>=95;
     if(snow!==WXLSNOW){WXLSNOW=snow;if(snow)seasonSet(2);else if(SEAS===2)seasonSet(0);}   // echter Schneefall: Winterlook, danach wieder zurueck
     wxApply();hintHud.k=null;}
-  catch(e){if(WXLIVE){WX=0;WXLIVEOK=false;wxApply();hintHud.k=null;}}
+  catch(e){if(WXLIVE){WX=0;WXC=0;WXR=1;WXLIVEOK=false;wxApply();hintHud.k=null;}}
 }
 setInterval(()=>{if(WXLIVE)wxFetch();},15*60*1000);
 function cycleWX(){   // Aus -> Live -> Schlecht (leichter, dauerhafter Nieselregen) -> Schnee (Winterlook, leichter Schneefall) -> Aus
   const wasSeason=WXSNOWM||WXAUTM||WXLSNOW,hadNight=NIGHT;
   if(WXSNOWM){WXSNOWM=false;}else if(WXAUTM){WXAUTM=false;WXSNOWM=true;}else if(!WXLIVE&&!WXFIX&&!WXSTORM){WXLIVE=true;}else if(WXLIVE){WXLIVE=false;WXFIX=true;}else if(WXFIX){WXFIX=false;WXSTORM=true;}else{WXSTORM=false;WXAUTM=true;}
-  WXLSNOW=false;WXLSTORM=false;
+  WXLSNOW=false;WXLSTORM=false;WXC=0;WXR=1;
   try{localStorage.setItem('miworu_wxl',WXLIVE?'1':'0');localStorage.setItem('miworu_wxfix',WXFIX?'1':'0');localStorage.setItem('miworu_wxstorm',WXSTORM?'1':'0');localStorage.setItem('miworu_wxsnow',WXSNOWM?'1':'0');localStorage.setItem('miworu_wxaut',WXAUTM?'1':'0');}catch(_){}
   AMB_SUNNY=!(WXLIVE||WXFIX||WXSTORM||WXSNOWM||WXAUTM);
   if(WXSNOWM){WX=0;WXLIVEOK=false;seasonSet(2);wxApply();}else if(WXAUTM){WX=0;WXLIVEOK=false;seasonSet(1);wxApply();}else if(wasSeason&&SEAS!==0)seasonSet(0);
   if(WXSNOWM||WXAUTM){}else if(WXLIVE){WXLIVEOK=false;wxFetch();}else if(WXFIX||WXSTORM){WX=2;WXLIVEOK=false;wxApply();}else{WX=0;WXLIVEOK=false;wxApply();}
   if(hadNight&&!NIGHT&&MW)setTimeout(()=>{if(window.confirm('Ambiente gewechselt: Nightride läuft nicht mehr.\n\nOK = Nightride wieder anschalten\nAbbrechen = ohne Nightride weiterfahren')){NIGHT_MAN=true;NIGHT_SUP=false;NIGHT=true;try{localStorage.setItem('miworu_night','1');}catch(_){}nightApply();}},60);   // beim Wechsel aus der Nacht heraus: nachfragen, ob Nightride bleiben soll
   hintHud.k=null;toastEl.textContent='Ambiente: '+(WXSNOWM?'Schnee (leichter Schneefall)':WXAUTM?'Herbst (Laubfarben, fallendes Laub)':WXSTORM?'Gewitter (Sturm, Starkregen, Blitze, Böen mit Laub)':WXFIX?'Regen (leichter Regen)':WXLIVE?'Live (wird geladen …)':'Sonnig (Sonne scheint, je nach Tageszeit)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1400);
-  if(WXLIVE)setTimeout(()=>{if(WXLIVEOK){toastEl.textContent='Wetter live: '+WXN[WX];toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);}},1500);}
+  if(WXLIVE)setTimeout(()=>{if(WXLIVEOK){toastEl.textContent='Wetter live: '+WXLBL();toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);}},1500);}
 if(WXLIVE)setTimeout(wxFetch,600);else if(WXFIX||WXSTORM){WX=2;setTimeout(wxApply,600);}
 
 // ================= Zustand, Eingabe, Physik =================
@@ -2666,10 +2679,10 @@ for(let k=0;k<RAIN_N;k++){rainS[k*3]=(Math.random()-0.5)*26;rainS[k*3+1]=Math.ra
 rainG.setAttribute('position',new THREE.BufferAttribute(rainP,3));
 const rainM=new THREE.LineSegments(rainG,new THREE.LineBasicMaterial({color:0xcfd8e0,transparent:true,opacity:0.28,depthWrite:false,fog:false}));rainM.frustumCulled=false;rainM.visible=false;scene.add(rainM);
 function updateRain(dt){
-  rainM.visible=WX===2;if(WX!==2)return;rainM.material.opacity=STORMFX?0.42:0.28;
+  rainM.visible=WX===2;if(WX!==2)return;const wr=STORMFX?1:WXR;rainM.material.opacity=Math.min(0.5,(STORMFX?0.42:0.28)*(0.62+0.38*wr));rainG.setDrawRange(0,Math.round(RAIN_N*clamp(0.3+0.7*wr,0.3,1))*2);   // Regenstaerke: weniger/mehr und kraeftigere Striche
   const cx=camera.position.x,cy=camera.position.y-2,cz=camera.position.z,vv=(running?st.v:0);
   for(let k=0;k<RAIN_N;k++){
-    rainS[k*3+1]-=dt*(STORMFX?13:9);let y=rainS[k*3+1];
+    rainS[k*3+1]-=dt*(STORMFX?13:9*(0.85+0.15*wr));let y=rainS[k*3+1];
     if(y<0){rainS[k*3+1]=y+14;rainS[k*3]=(Math.random()-0.5)*26;rainS[k*3+2]=(Math.random()-0.5)*26;y=rainS[k*3+1];}
     const x=cx+rainS[k*3],z=cz+rainS[k*3+2],yy=cy+y;
     rainP.set([x,yy,z,x+0.012*vv+WIND.x*0.05,yy+0.45,z+0.02*vv+WIND.z*0.05],k*6);
@@ -2685,7 +2698,7 @@ function splashDrops(v){
 }
 function drawDrops(dt){
   const W=window.innerWidth,H=window.innerHeight;if(dropC.width!==W||dropC.height!==H){dropC.width=W;dropC.height=H;}
-  if(WX===2&&running&&Math.random()<dt*2.2)DROPS.push({x:W*Math.random(),y:H*(0.1+Math.random()*0.8),r:(0.003+Math.random()*0.007)*Math.min(W,H),life:2.5+Math.random()*3,age:0,vy:(1+Math.random()*4)*H/700});
+  if(WX===2&&running&&Math.random()<dt*2.2*WXR)DROPS.push({x:W*Math.random(),y:H*(0.1+Math.random()*0.8),r:(0.003+Math.random()*0.007)*Math.min(W,H),life:2.5+Math.random()*3,age:0,vy:(1+Math.random()*4)*H/700});
   dropX.clearRect(0,0,W,H);if(!running)return;
   for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i];d.age+=dt;if(d.age<0)continue;const u=d.age/d.life;if(u>=1){DROPS.splice(i,1);continue;}
     const fin=Math.min(1,u/0.12),fout=u<0.55?1:1-(u-0.55)/0.45,al=fin*fout;if(u>0.35)d.y+=d.vy*dt*(u-0.2);
