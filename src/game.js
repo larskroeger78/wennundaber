@@ -1414,17 +1414,23 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       for(let i=(ROUTE?0:iTrail);i<N-2;){
         if(!((!ROUTE||SURF[i]>=1)&&-GR[i]>3.5)){i++;continue;}
         let j=i;while(j<N-2&&(!ROUTE||SURF[j]>=1)&&-GR[j]>3.0)j++;
-        if(j-i>=14){for(let side=-1;side<=1;side+=2){const ph=rnd()*6.28,base=side*(0.25+rnd()*0.45)*HW[i],wd=0.07+rnd()*0.07;v0=0;
-          for(let k=i;k<j;k++){const h=HS[k],rx=-Math.cos(h),rz=Math.sin(h),o=base+Math.sin(k*0.19+ph)*0.28+Math.sin(k*0.07+ph*2)*0.18,w=wd*(0.7+0.5*Math.sin(k*0.31+ph)),ed=Math.min(1,Math.min(k-i,j-k)/5);
-            [-1,1].forEach(q=>{const x=PX[k]+rx*(o+q*w*ed),z=PZ[k]+rz*(o+q*w*ed);P.push(x,gnd(x,z)+0.03,z);U.push((q+1)/2,v0/1.2);});
-            if(k<j-1){const b=vi;I.push(b,b+2,b+1,b+1,b+2,b+3);}
-            vi+=2;v0+=SEG;}
-          vi+=0;}}
+        // selten: nur wenige lange Gefaelleabschnitte bekommen ueberhaupt ein Rinnsal, dort 1-2 kurze, unregelmaessige Stuecke mit Luecken
+        if(j-i>=20&&rnd()<0.3&&P.length<7*2*30*3){for(let pc=0,np=1+(rnd()<0.4?1:0);pc<np;pc++){
+          const L=10+Math.floor(rnd()*17),i0=i+Math.floor(rnd()*Math.max(1,j-i-L)),i1=Math.min(j-1,i0+L);if(i1-i0<6)continue;
+          const ph=rnd()*6.28,ph2=rnd()*6.28,ph3=rnd()*6.28,base=(rnd()<0.5?-1:1)*(0.1+rnd()*0.5)*HW[i0],wd=0.05+rnd()*0.07;v0=rnd()*10;
+          for(let k=i0;k<=i1;k++){const h=HS[k],rx=-Math.cos(h),rz=Math.sin(h),t=(k-i0)/(i1-i0),
+              o=base+Math.sin(k*0.11+ph)*0.42+Math.sin(k*0.29+ph2)*0.2+Math.sin(k*0.83+ph3)*0.07,   // schlaengelt und sucht sich seinen Weg
+              ed=Math.pow(Math.sin(Math.PI*t),0.7),w=wd*ed*(0.45+0.75*Math.abs(Math.sin(k*0.23+ph2))+0.25*Math.sin(k*0.9+ph));   // laeuft duenn aus, mal breiter, mal schmal
+            [-1,1].forEach(q=>{const x=PX[k]+rx*(o+q*w),z=PZ[k]+rz*(o+q*w);P.push(x,gnd(x,z)+0.025,z);U.push((q+1)/2,v0/1.5);});
+            if(k<i1){const b=vi;I.push(b,b+2,b+1,b+1,b+2,b+3);}
+            vi+=2;v0+=SEG;}}}
         i=j;}
       if(P.length){
-        const rt=canvasTex(32,128,(g,w,h)=>{g.clearRect(0,0,w,h);for(let y=0;y<h;y++){const a=0.55+0.25*Math.sin(y*0.31)+0.2*Math.sin(y*0.83);for(let x=0;x<w;x++){const e=1-Math.abs(x/(w-1)*2-1);const al=Math.pow(e,0.6)*a;g.fillStyle='rgba('+(170+e*80|0)+','+(170+e*80|0)+','+(165+e*85|0)+','+Math.min(1,al*1.25).toFixed(3)+')';g.fillRect(x,y,1,1);}}},true);
+        // Wasser auf Erde: dunkler, nasser Rand mit weichem Auslaufen, in der Mitte ein schmaler, himmelsgrauer Schimmer mit wandernden Glanzlichtern
+        const rt=canvasTex(64,256,(g,w,h)=>{g.clearRect(0,0,w,h);for(let y=0;y<h;y++){const n=0.5+0.5*Math.sin(y*0.17)*Math.sin(y*0.071+1.3),gl=Math.pow(Math.max(0,Math.sin(y*0.43)*Math.sin(y*0.19+0.7)),3);for(let x=0;x<w;x++){const u=Math.abs(x/(w-1)*2-1),e=Math.exp(-u*u*3.2),core=Math.exp(-u*u*14)*(0.35+0.65*n);
+              const r=64+core*95+gl*core*70,gg=56+core*104+gl*core*70,bb=46+core*112+gl*core*75,al=Math.min(0.85,e*(0.55+0.3*n));g.fillStyle='rgba('+(r|0)+','+(gg|0)+','+(bb|0)+','+al.toFixed(3)+')';g.fillRect(x,y,1,1);}}},true);
         const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));rg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));rg.setIndex(I);rg.computeVertexNormals();
-        const rmat=new THREE.MeshStandardMaterial({map:rt,color:0xc4c2b6,roughness:0.08,metalness:0,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5,side:THREE.DoubleSide});
+        const rmat=new THREE.MeshStandardMaterial({map:rt,color:0xffffff,roughness:0.06,metalness:0,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5,side:THREE.DoubleSide});
         const rv=new THREE.Mesh(rg,rmat);rv.visible=false;rv.frustumCulled=false;rv.renderOrder=3;rv.receiveShadow=false;scene.add(rv);
         window.__riv={m:rv,mat:rmat,tex:rt,k:0};}
     }
@@ -2411,7 +2417,7 @@ function update(dt){
   {   // Regen: zusaetzliche Pfuetzen und Matschlachen (auch bergab) erscheinen langsam und trocknen wieder ab
     const wt=WX===2?(WXFIX?0.7:1):0,wp=(window.__wp||0)+(wt-(window.__wp||0))*Math.min(1,dt*0.15);window.__wp=wp;
     if(window.__wetM)for(const w of window.__wetM){w.m.visible=wp>0.03;w.mt.opacity=w.o*Math.min(1,wp*1.6);}
-    if(window.__riv){const R=window.__riv,tg=WX===2?(STORM()?1:clamp((WXR-1)/0.7,0,1)):0;R.k+=(tg-R.k)*Math.min(1,dt*(tg>R.k?0.12:0.05));R.m.visible=R.k>0.03;R.mat.opacity=0.8*Math.min(1,R.k*1.4);R.tex.offset.y-=dt*(0.5+R.k*0.9);}   // Rinnsale: erst bei Starkregen/Gewitter, bauen sich langsam auf und laufen bergab
+    if(window.__riv){const R=window.__riv,tg=WX===2?(STORM()?0.9:clamp((WXR-1.25)/0.4,0,1)):0;R.k+=(tg-R.k)*Math.min(1,dt*(tg>R.k?0.06:0.03));R.m.visible=R.k>0.03;R.mat.opacity=0.9*Math.min(1,R.k*1.3);R.tex.offset.y-=dt*(0.25+R.k*0.35);}   // Rinnsale: erst bei Starkregen/Gewitter, bauen sich langsam auf und laufen bergab
     const df=Math.max(wp,WX===1?0.5:0);window.__df=(window.__df==null?df:window.__df)+(df-(window.__df==null?df:window.__df))*Math.min(1,dt*0.15);   // schoenes Wetter: keine Pfuetzen
     if(window.__dryM)for(const w of window.__dryM){w.m.visible=window.__df>0.03;w.mt.opacity=w.o*Math.min(1,window.__df*1.6);}
   }
