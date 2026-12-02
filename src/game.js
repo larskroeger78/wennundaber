@@ -605,7 +605,9 @@ function nightApply(){
   document.body.classList.toggle('moon',NIGHT&&MOON);   // Cockpit/Lenker im blauen Mondlicht (Stil unten)
   applySun(true);hintHud.k=null;
 }
-{const st=document.createElement('style');renderer.domElement.classList.add('glcv');st.textContent='body.moon #c.glcv{filter:grayscale(1) sepia(1) hue-rotate(168deg) saturate(3) brightness(1.15) contrast(1.12)!important}body.moon #cockpit,body.moon #cockfork,body.moon #ckwrap,body.moon .ckc,body.moon .ckfx,body.moon img.c2{filter:grayscale(1) sepia(1) hue-rotate(168deg) saturate(2.4) brightness(.7) contrast(1.08)!important}';document.head.appendChild(st);}
+{const st=document.createElement('style');renderer.domElement.classList.add('glcv');st.textContent='body.moon #c.glcv{filter:url(#moonf) brightness(.95) contrast(1.12)!important}body.moon #cockpit,body.moon #cockfork,body.moon #ckwrap,body.moon .ckc,body.moon .ckfx,body.moon img.c2{filter:url(#moonf) brightness(.7) contrast(1.08)!important}';document.head.appendChild(st);
+ const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width','0');sv.setAttribute('height','0');sv.style.position='absolute';   // Farbmatrix: Haelfte Originalfarbe, Haelfte Helligkeit als kuehles Blau (Gruen bleibt als dunkles Blaugruen erkennbar)
+ sv.innerHTML='<filter id="moonf" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.46 0.18 0.03 0 0  0.09 0.64 0.05 0 0  0.27 0.52 0.66 0 0  0 0 0 1 0"/></filter>';document.body.appendChild(sv);}
 function toggleMoon(){if(!MW)return;setMoonAmb(!WXMOON);cycleWXFinish();}
 const MISTS=[];let MISTON=false;
 function mistFrame(now){   // Nebelschwaden im Mondschein: weiche, langsam driftende Schleier knapp ueber dem Boden, nur in Fahrernaehe sichtbar
@@ -615,9 +617,9 @@ function mistFrame(now){   // Nebelschwaden im Mondschein: weiche, langsam drift
     const tex=radTex('rgba(150,172,222,0.6)'),r=(()=>{let s=77;return()=>(s=(s*16807)%2147483647)/2147483647;})();
     for(let i=4;i<N-4;i+=14){   // etwa alle 28 m ein Schleier
       const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),o=(r()*2-1)*16,x=PX[i]+rx*o,z=PZ[i]+rz*o;
-      const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0,color:0xb4c6ee});
-      const sp=new THREE.Sprite(mat);const sz=22+r()*38;sp.scale.set(sz,sz*(0.22+r()*0.14),1);sp.position.set(x,gnd(x,z)+0.9+r()*1.8,z);sp.visible=false;sp.renderOrder=4;scene.add(sp);
-      MISTS.push({sp:sp,i:i,s:i*SEG,x0:x,z0:z,y0:sp.position.y,ph:r()*6.283,sp2:0.06+r()*0.08,a:0.16+r()*0.2});
+      const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0,color:0xc8d8ff,fog:false});
+      const sp=new THREE.Sprite(mat);const sz=30+r()*48;sp.scale.set(sz,sz*(0.26+r()*0.16),1);sp.position.set(x,gnd(x,z)+0.9+r()*1.8,z);sp.visible=false;sp.renderOrder=4;scene.add(sp);
+      MISTS.push({sp:sp,i:i,s:i*SEG,x0:x,z0:z,y0:sp.position.y,ph:r()*6.283,sp2:0.06+r()*0.08,a:0.3+r()*0.3});
     }
   }
   MISTON=true;const t=now/1000,p=st.pos;
@@ -714,7 +716,7 @@ function applySun(force){
   if(MW)nightSky(u);
   scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?1.35:1)*((RT&&RT.alp)?0.32:1)*(1+SEA.win.value*0.7);
   {let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}GF.value.y=mn+(mx-mn)*0.35+5;GF.value.z=20;
-   GF.value.x=((NIGHT?(MOON?0.42:0.2):(H<0?0.85:0.3)*(1-sstep(2,22,deg)))*(TODM===2?0:1))*(WX===1?0.4:1)+SEA.win.value*0.12;}
+   GF.value.x=((NIGHT?(MOON?0.6:0.2):(H<0?0.85:0.3)*(1-sstep(2,22,deg)))*(TODM===2?0:1))*(WX===1?0.4:1)+SEA.win.value*0.12;}
   window.__sun={alt:deg,az:A*180/Math.PI,utc:utc};
   {let h=document.getElementById('lampHint');
    if(!h){h=document.createElement('div');h.id='lampHint';h.style.cssText='position:absolute;left:50%;bottom:18%;transform:translateX(-50%);z-index:5;padding:10px 18px;border-radius:10px;background:rgba(10,14,28,.78);color:#dfe6ff;font:600 15px system-ui,sans-serif;letter-spacing:.3px;text-align:center;cursor:pointer;display:none;pointer-events:auto;border:1px solid rgba(160,180,255,.35)';
