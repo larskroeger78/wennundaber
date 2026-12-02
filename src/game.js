@@ -611,8 +611,23 @@ function nightApply(){
 function toggleMoon(){if(!MW)return;setMoonAmb(!WXMOON);cycleWXFinish();}
 // ---- Schwarzweiss = Horror-Modus: dunkle Gestalt, die sich hinter Baeumen versteckt, kurz auf dem Weg aufblitzt oder direkt am Rand auftaucht; dazu Knacken, Fluestern, Dröhnen, Herzschlag ----
 const HOR={fig:null,mode:0,next:0,end:0,sound:0,drone:0,beat:0,close:11,vanish:'crack',init:0};   // mode: 0 keine, 1 hinter Baum, 2 im Blitz auf dem Weg, 3 Schreck am Rand
+function horrorGirl(){   // zweite Figur: kleines Maedchen (Tripo-Modell, reduziert), wird erst bei Bedarf geladen
+  if(HOR.girl)return HOR.girl;
+  const g=new THREE.Group();g.visible=false;scene.add(g);HOR.girl=g;g.userData.h=1.15;
+  new GLTFLoader().load(ASSETS+'models/scarygirl.glb',gl=>{const m=gl.scene;const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
+    const sc=1.15/Math.max(0.3,bb.max.y-bb.min.y);m.scale.setScalar(sc);m.position.y*=sc;
+    m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const old=o.material;o.material=new THREE.MeshBasicMaterial({map:old.map||null,color:0x8a8a8a,fog:true});g.userData.mat=o.material;}});g.add(m);},undefined,()=>{});
+  return g;
+}
+function horrorPick(){   // pro Auftritt: Mann oder Maedchen; das Maedchen manchmal nur als dunkler Schemen
+  const girl=Math.random()<0.45,f=girl?horrorGirl():horrorFig(),o=girl?HOR.fig0:HOR.girl;
+  if(HOR.fig&&HOR.fig!==f)HOR.fig.visible=false;
+  HOR.fig=f;
+  if(girl&&f.userData.mat)f.userData.mat.color.setHex(Math.random()<0.5?0x2a2a2a:0x8a8a8a);   // schemenhaft oder sichtbar
+  return f;
+}
 function horrorFig(){
-  if(HOR.fig)return HOR.fig;
+  if(HOR.fig0)return HOR.fig0;
   const g=new THREE.Group(),bm=new THREE.MeshBasicMaterial({color:0x020202}),em=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});
   const add=(geo,m,x,y,z,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rz)o.rotation.z=rz;g.add(o);};
   add(new THREE.BoxGeometry(0.11,0.85,0.11),bm,-0.09,0.425,0);add(new THREE.BoxGeometry(0.11,0.85,0.11),bm,0.09,0.425,0);
@@ -620,19 +635,25 @@ function horrorFig(){
   add(new THREE.BoxGeometry(0.07,0.82,0.07),bm,-0.25,1.08,0,0.1);add(new THREE.BoxGeometry(0.07,0.82,0.07),bm,0.25,1.08,0,-0.1);
   add(new THREE.SphereGeometry(0.12,10,8),bm,0,1.68,0);
   add(new THREE.SphereGeometry(0.045,8,8),em,-0.05,1.7,0.1);add(new THREE.SphereGeometry(0.045,8,8),em,0.05,1.7,0.1);
-  g.scale.setScalar(1.3);g.visible=false;scene.add(g);HOR.fig=g;return g;
+  g.scale.setScalar(1.3);g.visible=false;scene.add(g);HOR.fig0=g;
+  const blk=g.children.slice();   // Platzhalter (Kasten-Figur), bis das echte Modell geladen ist
+  new GLTFLoader().load(ASSETS+'models/scaryman.glb',gl=>{const m=gl.scene;   // Scary Man (Tripo-Modell, auf ~12k Dreiecke reduziert), Fuesse bei y=0
+    const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
+    m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const old=o.material;o.material=new THREE.MeshBasicMaterial({map:old.map||null,color:0x8a8a8a,fog:true});}});
+    blk.forEach(o=>g.remove(o));g.add(m);g.scale.setScalar(1.0);},undefined,()=>{});
+  return g;
 }
 function horPan(x,z){const me=camera.matrixWorld.elements,cp=camera.position;return Math.max(-1,Math.min(1,((x-cp.x)*me[0]+(z-cp.z)*me[2])/Math.max(8,Math.hypot(x-cp.x,z-cp.z))));}
 function horrorPath(){   // im Blitz steht kurz eine Gestalt mitten auf dem Weg, danach ist sie weg
   if(!(NIGHT&&MOON&&NOIR)||HOR.mode!==0||typeof st==='undefined'||!st)return;
-  const i=Math.min(N-3,Math.floor(st.pos/SEG)+Math.round((19+Math.random()*10)/SEG)),fig=horrorFig(),x=PX[i]+(Math.random()-0.5)*1.4,z=PZ[i]+(Math.random()-0.5)*1.4;
+  const i=Math.min(N-3,Math.floor(st.pos/SEG)+Math.round((19+Math.random()*10)/SEG)),fig=horrorPick(),h=HS[i],sd=(Math.random()<0.5?-1:1)*(3.6+Math.random()*1.2),x=PX[i]-Math.cos(h)*sd,z=PZ[i]+Math.sin(h)*sd;   // nie auf dem Weg: immer neben der Strecke
   fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=2;HOR.end=performance.now()+430;HOR.next=performance.now()+(30+Math.random()*30)*1000;
   if(Math.random()<0.3)AUDIO.scare('stinger',horPan(x,z),0.3);
 }
 function horrorSpawn(now){
-  const i0=Math.floor(st.pos/SEG),fig=horrorFig(),r=Math.random();
+  const i0=Math.floor(st.pos/SEG),fig=horrorPick(),r=Math.random();
   if(r<0.14){   // Schreck: taucht ploetzlich dicht am Wegrand auf
-    const i=Math.min(N-3,i0+Math.round((8+Math.random()*3)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,x=PX[i]-Math.cos(h)*side*3.3,z=PZ[i]+Math.sin(h)*side*3.3;
+    const i=Math.min(N-3,i0+Math.round((8+Math.random()*3)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,x=PX[i]-Math.cos(h)*side*4.0,z=PZ[i]+Math.sin(h)*side*4.0;
     fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=3;HOR.end=now+1100;HOR.next=now+(35+Math.random()*30)*1000;AUDIO.scare('stinger',horPan(x,z),1);return;}
   const list=window.__treeList||[],i=Math.min(N-3,i0+Math.round((20+Math.random()*22)/SEG)),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),side=Math.random()<0.5?-1:1;
   const tx=PX[i]+rx*side*5.5,tz=PZ[i]+rz*side*5.5;let best=null,bd=49;
@@ -645,7 +666,7 @@ function horrorSpawn(now){
 function horLogo(show,key){   // Modus-Logos (Scary Mode, Sunny Day): am Start eingeblendet, beim Losfahren weich ausgeblendet
   key=key||'scary';horLogo.m=horLogo.m||{};let el=horLogo.m[key];
   if(!el){if(!show)return;el=horLogo.m[key]=document.createElement('img');el.src={sunny:'/assets/ui/sunny-logo.webp',rainy:'/assets/ui/rainy-logo.webp',stormy:'/assets/ui/stormy-logo.webp',horror:'/assets/ui/horror-logo.webp',moon:'/assets/ui/moon-logo.webp',autumn:'/assets/ui/autumn-logo.webp',winter:'/assets/ui/winter-logo.webp',live:'/assets/ui/live-logo.webp',miworu:'/assets/ui/miworu-logo.webp'}[key]||'/assets/ui/scary-logo.webp';el.alt={sunny:'Sunny Day',rainy:'Rainy Day',stormy:'Stormy Weather',horror:'Horror Trip',moon:'Moonlight Ride',autumn:'Golden Summer Ride',winter:'Winter Wonderland',live:'Live Broadcast',miworu:'MIWORU Mittwochsrunde'}[key]||'Scary Mode';el.draggable=false;
-    el.style.cssText='position:absolute;left:50%;top:9%;width:min(46vw,480px);transform:translateX(-50%);pointer-events:none;z-index:6;opacity:0;transition:opacity 1.6s ease;filter:drop-shadow(0 0 18px rgba(0,0,0,.7))';
+    el.style.cssText='position:absolute;left:50%;top:50%;width:min(46vw,480px);max-height:56vh;object-fit:contain;transform:translate(-50%,-50%);pointer-events:none;z-index:6;opacity:0;transition:opacity 1.6s ease;filter:drop-shadow(0 0 18px rgba(0,0,0,.7))';
     document.getElementById('wrap').appendChild(el);void el.offsetWidth;}
   el.style.opacity=show?'1':'0';
 }
