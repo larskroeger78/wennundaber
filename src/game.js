@@ -616,14 +616,14 @@ function horrorGirl(){   // zweite Figur: kleines Maedchen (Tripo-Modell, reduzi
   const g=new THREE.Group();g.visible=false;scene.add(g);HOR.girl=g;g.userData.h=1.15;
   new GLTFLoader().load(ASSETS+'models/scarygirl.glb',gl=>{const m=gl.scene;const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
     const sc=1.15/Math.max(0.3,bb.max.y-bb.min.y);m.scale.setScalar(sc);m.position.y*=sc;
-    m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const old=o.material;o.material=new THREE.MeshBasicMaterial({map:old.map||null,color:0x8a8a8a,fog:true});g.userData.mat=o.material;}});g.add(m);},undefined,()=>{});
+    m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const old=o.material;o.material=new THREE.MeshBasicMaterial({map:old.map||null,color:0xa8a8a8,fog:false});g.userData.mat=o.material;}});g.add(m);},undefined,()=>{});
   return g;
 }
 function horrorPick(){   // pro Auftritt: Mann oder Maedchen; das Maedchen manchmal nur als dunkler Schemen
   const girl=Math.random()<0.45,f=girl?horrorGirl():horrorFig(),o=girl?HOR.fig0:HOR.girl;
   if(HOR.fig&&HOR.fig!==f)HOR.fig.visible=false;
   HOR.fig=f;
-  if(girl&&f.userData.mat)f.userData.mat.color.setHex(Math.random()<0.5?0x2a2a2a:0x8a8a8a);   // schemenhaft oder sichtbar
+  if(girl&&f.userData.mat)f.userData.mat.color.setHex(Math.random()<0.4?0x303030:0xa8a8a8);   // schemenhaft oder sichtbar
   return f;
 }
 function horrorFig(){
@@ -639,7 +639,7 @@ function horrorFig(){
   const blk=g.children.slice();   // Platzhalter (Kasten-Figur), bis das echte Modell geladen ist
   new GLTFLoader().load(ASSETS+'models/scaryman.glb',gl=>{const m=gl.scene;   // Scary Man (Tripo-Modell, auf ~12k Dreiecke reduziert), Fuesse bei y=0
     const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
-    m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const old=o.material;o.material=new THREE.MeshBasicMaterial({map:old.map||null,color:0x8a8a8a,fog:true});}});
+    m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const old=o.material;o.material=new THREE.MeshBasicMaterial({map:old.map||null,color:0xa8a8a8,fog:false});}});
     blk.forEach(o=>g.remove(o));g.add(m);g.scale.setScalar(1.0);},undefined,()=>{});
   return g;
 }
@@ -655,12 +655,12 @@ function horrorSpawn(now){
   if(r<0.14){   // Schreck: taucht ploetzlich dicht am Wegrand auf
     const i=Math.min(N-3,i0+Math.round((8+Math.random()*3)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,x=PX[i]-Math.cos(h)*side*4.0,z=PZ[i]+Math.sin(h)*side*4.0;
     fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=3;HOR.end=now+1100;HOR.next=now+(35+Math.random()*30)*1000;AUDIO.scare('stinger',horPan(x,z),1);return;}
-  const list=window.__treeList||[],i=Math.min(N-3,i0+Math.round((20+Math.random()*22)/SEG)),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),side=Math.random()<0.5?-1:1;
+  const list=window.__treeList||[],i=Math.min(N-3,i0+Math.round((14+Math.random()*16)/SEG)),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),side=Math.random()<0.5?-1:1;
   const tx=PX[i]+rx*side*5.5,tz=PZ[i]+rz*side*5.5;let best=null,bd=49;
   for(let k=0;k<list.length;k++){const t=list[k],dx=t.x-tx,dz=t.z-tz,d=dx*dx+dz*dz;if(d<bd){bd=d;best=t;}}
   if(!best){HOR.next=now+8000;return;}
   const ax=best.x-PX[i],az=best.z-PZ[i],al=Math.hypot(ax,az)||1,off=best.rad+0.2,x=best.x+ax/al*off+Math.sin(h)*(best.rad+0.04)*side,z=best.z+az/al*off+Math.cos(h)*(best.rad+0.04)*side;
-  fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+16000;HOR.close=9+Math.random()*5;HOR.vanish=Math.random()<0.3?'stinger':'crack';HOR.beat=now+1500;
+  fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+16000;HOR.close=7+Math.random()*4;HOR.vanish=Math.random()<0.3?'stinger':'crack';HOR.beat=now+1500;
   AUDIO.scare('whisper',horPan(x,z),0.5);
 }
 function horLogo(show,key){   // Modus-Logos (Scary Mode, Sunny Day): am Start eingeblendet, beim Losfahren weich ausgeblendet
@@ -684,10 +684,10 @@ function horrorFrame(now){
   if(!on){if(HOR.fig&&HOR.fig.visible)HOR.fig.visible=false;HOR.mode=0;HOR.init=0;if(HOR.wind){HOR.wind=0;AUDIO.horrorWind(0);}return;}
   if(!HOR.logo&&st.pos<6&&(st.v||0)<0.5){HOR.logo=1;HOR.lk=Math.random()<0.5?'scary':'horror';horLogo(true,HOR.lk);}   // Start: Logo einblenden (pro Fahrt zufaellig Scary Mode oder Horror Trip)
   else if(HOR.logo===1&&((st.v||0)>0.6||st.pos>=6)){HOR.logo=2;horLogo(false,HOR.lk);}   // sobald man faehrt: ausblenden
-  if(!HOR.init){HOR.init=1;HOR.next=now+12000;HOR.sound=now+20000;HOR.drone=now+55000;}
+  if(!HOR.init){HOR.init=1;HOR.next=now+6000;HOR.sound=now+20000;HOR.drone=now+55000;}
   if(!HOR.wind){HOR.wind=1;AUDIO.horrorWind(0.2);}   // Windbett
   {const L=N*SEG,pos=st.pos;   // dreimal pro Strecke: ferner Schrei, vom Wind uebertoent
-   if(!HOR.scr||pos<(HOR.lastPos||0)-40){const r=()=>Math.random();HOR.scr=[(0.12+0.13*r())*L,(0.42+0.13*r())*L,(0.72+0.14*r())*L];HOR.scrDone=[0,0,0];}
+   if(!HOR.scr||pos<(HOR.lastPos||0)-40){const r=()=>Math.random();HOR.scr=[pos+150+r()*250,Math.max(pos+600,(0.42+0.13*r())*L),Math.max(pos+1200,(0.75+0.12*r())*L)];HOR.scrDone=[0,0,0];}   // erster Schrei schon nach 150-400 m, die beiden anderen spaeter
    HOR.lastPos=pos;
    for(let k=0;k<3;k++)if(!HOR.scrDone[k]&&pos>=HOR.scr[k]){HOR.scrDone[k]=1;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5));}}
   const cp=camera.position;
@@ -697,7 +697,7 @@ function horrorFrame(now){
   const fig=HOR.fig,fx=fig.position.x,fz=fig.position.z,d=Math.hypot(cp.x-fx,cp.z-fz);
   fig.rotation.y=Math.atan2(cp.x-fx,cp.z-fz);
   const hide=(snd)=>{if(snd==='crack'&&Math.random()<0.5)snd='squeak';   // nicht immer: oft huscht es mit Quieken weg, sonst knackt es
-    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.next=now+(25+Math.random()*30)*1000;};
+    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.next=now+(14+Math.random()*20)*1000;};
   if(HOR.mode===1){
     if(now>HOR.beat&&d<45){HOR.beat=now+5200;AUDIO.scare('heart',0,0.6*(1-d/50));}
     if(d<HOR.close)hide(HOR.vanish);else if(now>HOR.end)hide(null);   // wird man zu nah, ist sie weg (Knacken oder Schockklang)
