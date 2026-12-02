@@ -2177,7 +2177,7 @@ const RATN=['MTB','Rennrad kompakt','Rennrad Berg'],RATF=[1,0.6,0.4];let RAT=0;t
 function cycleRat(){RAT=(RAT+1)%RATF.length;try{localStorage.setItem('miworu_ratio',RAT);}catch(e){}
   toastEl.textContent='Übersetzung: '+RATN[RAT]+(RAT?' (Steigung am Trainer ×'+String(RATF[RAT]).replace('.',',')+')':' (voller Widerstand)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);
   if(window.__ensureRat)window.__ensureRat();}
-const gearF=()=>(gear<0?Math.pow(1.26,gear):1+gear*0.09)*(diff===1?0.4:(diff===3?1.2:(diff===4?1.35:1)))*RATF[RAT];   // Faktor auf die Steigung: Gang x Schwierigkeit x Uebersetzung
+const gearF=(neutral)=>(gear<0?Math.pow(1.26,gear):1+gear*0.09)*(neutral?1:(diff===1?0.4:(diff===3?1.2:(diff===4?1.35:1))))*RATF[RAT];   // Faktor auf die Steigung: Gang x Schwierigkeit x Uebersetzung
 function setDiff(d){diff=d;try{localStorage.setItem('miworu_diff',d);}catch(e){}gearHud.k=null;hintHud.k=null;toastEl.textContent='Schwierigkeit: '+DIFFN[d];toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
 const gearEl=document.getElementById('gear'),toastEl=document.getElementById('toast'),hintEl=document.getElementById('hint');
 function shift(d){
@@ -2367,12 +2367,13 @@ function update(dt){
   const gmin=trainer.minGrade==null?-2:trainer.minGrade;   // Bereich bekannt: Trainer-Minimum; unbekannt: nur mild (-2 %) probieren. Kann der Trainer kein Gefaelle, bleibt es bei 0 %
   const egT=(GR[i]<-3&&gmin<0&&(GR[i]>-100))?Math.max(gmin,-Math.min(4,(-GR[i]-3)*0.6)):eg;   // Gefaelle ab 3 %: Widerstand sanft absenken (bis -4 %), damit die Beine das Gefaelle spueren
   if(tr)trainer.setGrade(egT>0&&click.connected?egT*1.15:egT,(dirt?0.012:SURF[i]===1?0.009:0.005)*(diff===1?0.5:1));   // mit Zwift Click fuehlte es sich zu leicht an: Widerstand am Trainer +15 % (nur das Gefuehl, das Spieltempo bleibt gleich)
-  const climb=eg/100;            // Abfahrten neutral: zählen wie flach
+  const egS=Math.max(0,GR[i]>0?GR[i]*gearF(true)+Math.max(0,gear)*0.25:Math.max(0,gear)*0.25*(GR[i]>-2?1:0));   // Tempo-Physik ohne Schwierigkeit: gleiche Watt + gleiche Steigung = gleiches Tempo (Leicht bis Eskalation, jeder Trainer); die Schwierigkeit wirkt nur auf den Widerstand am Trainer (eg)
+  const climb=egS/100;            // Abfahrten neutral: zählen wie flach
   const v=st.v,vs=Math.max(v,0.55);   // kleine Mindestgeschwindigkeit: auch steile Rampen lassen sich aus dem Stand anfahren
   const dh=GR[i]<-2?0.35*Math.min(13,-GR[i]-1)/100*Math.min(1,(-GR[i]-2)/2)/1.2:0;   // Hangabtrieb ~35 % der echten Kraft (vorher ~20 % bei 12 %, bei sanftem Gefaelle noch weniger); 1/1,2, weil fres den Wert mit 1,2 multipliziert   // Gefaelle hilft: bergab sind ~30 km/h mit normaler Trittleistung moeglich (Trainer-Widerstand bleibt neutral)
-  const vl=Math.min(VLIM[i]*(diff>=3?1.08:1),dirt?11.1:99),ab=v>vl?Math.min(M*3.5,M*(v-vl)*2.5):0;   // Auto-Bremse vor engen Kurven (greift nur, wenn man schneller ist als das Kurvenlimit)
+  const vl=Math.min(VLIM[i],dirt?11.1:99),ab=v>vl?Math.min(M*3.5,M*(v-vl)*2.5):0;   // Auto-Bremse vor engen Kurven (greift nur, wenn man schneller ist als das Kurvenlimit)
   const fres=M*GRAV*((dirt?0.012:SURF[i]===1?0.009:0.005)+climb-dh*1.2)+0.5*RHO*CDA*v*v+(down?BRAKE:0)+ab;
-  const pf=[1,1.6,1,0.93,0.88,0.64][diff]||1;   // Schwierigkeit wirkt auf jeder Strecke: Leicht 1,6x Wirkung der Watt, Normal 1,0x (realistisch), Hardcore 0,93x (Steigungen 120 %), Eskalation 0,88x (Steigungen 135 %); frueher blieb das Rad bei Hardcore an steilen Rampen fast stehen
+  const pf=1;   // Schwierigkeit wirkt auf jeder Strecke: Leicht 1,6x Wirkung der Watt, Normal 1,0x (realistisch), Hardcore 0,93x (Steigungen 120 %), Eskalation 0,88x (Steigungen 135 %); frueher blieb das Rad bei Hardcore an steilen Rampen fast stehen
   const fmot=(EBIKE&&(st.power>15)&&v>=0)?Math.min(380/vs,220)*Math.max(0,Math.min(1,(7.22-v)/0.7)):0;   // Motor: max. 380 W, Hilfe endet bei 26 km/h, in jedem Gang; bergauf begrenzt die Motorleistung das Tempo
   window.__down=GR[i]<-2;   // fuer das Rehkitz-Rufen bergab (Audio)
   window.__motor=(EBIKE&&(st.power>15||(tr&&trainer.power>15))&&st.v>0.3)?Math.max(0,Math.min(1,(7.6-v)/0.35))*(0.6+0.4*Math.min(1,fmot/90))*(GR[i]>1?1:0.8):0;   // Motor (und Geraeusch) hoeren bei 26 km/h auf   // Motorbrummen beim Treten, bergauf am deutlichsten
