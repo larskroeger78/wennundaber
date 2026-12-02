@@ -1288,21 +1288,21 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   // Bergab: Untergrund wird wurzelig und steinig (je steiler, desto mehr), Wurzeln queren den Weg, Steine liegen drauf und daneben
   {
     const rootG=(function(){   // knorrige Wurzel: taucht an beiden Enden in den Boden, in der Mitte gewoelbt, unregelmaessig dick
-      const SG=10,RD=7,pos=[],uv=[],idx=[];
+      const SG=22,RD=12,pos=[],uv=[],idx=[];   // feiner aufgeloest: runde, knorrige Wurzel statt eckiger Platte
       for(let a=0;a<=SG;a++){
         const t=a/SG,x=t-0.5,pr=Math.pow(Math.sin(Math.PI*Math.min(0.99,Math.max(0.01,t))),0.95)*(1.15-0.45*t);   // laeuft zu den Enden spitz zu, am Stammende dicker
         const cy=-0.8+1.15*Math.pow(Math.sin(Math.PI*t),0.9)+0.12*Math.sin(t*13),cz=0.35*Math.sin(t*5.3+1.3)+0.25*Math.sin(t*2.3);
         const bulge=1+0.18*Math.sin(t*17+0.7)+0.12*Math.sin(t*5);
         for(let b=0;b<=RD;b++){
-          const ang=b/RD*6.2832,rr=pr*bulge*(0.85+0.3*Math.sin(ang*3+t*9));
-          pos.push(x,cy+Math.sin(ang)*rr*0.5,cz+Math.cos(ang)*rr*1.1);uv.push(t*3,b/RD);   // flacher Querschnitt: Wurzelkamm statt Wurst
+          const ang=b/RD*6.2832,rr=pr*bulge*(0.88+0.2*Math.sin(ang*3+t*9)+0.06*Math.sin(ang*5+t*31));
+          pos.push(x,cy+Math.sin(ang)*rr*0.72,cz+Math.cos(ang)*rr*1.0);uv.push(t*3,b/RD*2);   // rundlicher Querschnitt, leicht oval
         }
       }
       for(let a=0;a<SG;a++)for(let b=0;b<RD;b++){const i0=a*(RD+1)+b,i1=i0+RD+1;idx.push(i0,i1,i0+1,i1,i1+1,i0+1);}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
     })();
-    const barkTex=canvasTex(128,64,(g,w,h)=>{g.fillStyle='#5a4631';g.fillRect(0,0,w,h);
-      for(let i=0;i<260;i++){const x=rnd()*w,y=rnd()*h,l=8+rnd()*26;g.strokeStyle='hsl('+(24+rnd()*10)+','+(22+rnd()*18)+'%,'+(10+rnd()*24)+'%)';g.lineWidth=1+rnd()*1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+l,y+(rnd()-0.5)*3);g.stroke();}
+    const barkTex=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#7d6648';g.fillRect(0,0,w,h);
+      for(let i=0;i<700;i++){const x=rnd()*w,y=rnd()*h,l=10+rnd()*40;g.strokeStyle='hsl('+(24+rnd()*10)+','+(20+rnd()*18)+'%,'+(14+rnd()*34)+'%)';g.lineWidth=1+rnd()*2.2;g.beginPath();g.moveTo(x,y);g.lineTo(x+l,y+(rnd()-0.5)*4);g.stroke();}   // Laengsrisse der Rinde
       for(let i=0;i<40;i++){g.fillStyle='rgba(70,95,45,'+(0.12+rnd()*0.2)+')';g.fillRect(rnd()*w,rnd()*h,3+rnd()*9,2+rnd()*4);}   // Moos
     },true);
     // Steine: gerundeter, unregelmaessiger Brocken (glatte Normalen, Beulen, abgeflachte Unterseite) mit Gesteinstextur (Koernung, Flecken, Risse, etwas Flechte)
@@ -1369,7 +1369,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
         if(w>0.11&&rnd()<0.6){for(let q=0;q<1+(rnd()*2|0);q++){const ax=x+(rnd()-0.5)*0.5,az=z+(rnd()-0.5)*0.5,w2=w*(0.3+rnd()*0.4),h2=w2*(0.4+rnd()*0.3);stones.push({x:ax,y:gnd(ax,az)+h2*(-0.4+rnd()*0.3),z:az,w:w2,hh:h2,t:rnd()});}}   // kleine Begleitsteine
       }
     }
-    const rm=new THREE.InstancedMesh(rootG,new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,side:THREE.DoubleSide}),Math.max(1,roots.length));rm.count=roots.length;
+    const rm=new THREE.InstancedMesh(rootG,new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,bumpMap:barkTex,bumpScale:2.5,side:THREE.DoubleSide}),Math.max(1,roots.length));rm.count=roots.length;
     roots.forEach((r,i)=>{DUM.rotation.set(0,r.a,0);DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.L,r.r*1.3,r.r*1.3);DUM.updateMatrix();rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.36+r.t*0.4,0.32+r.t*0.32,0.28+r.t*0.24));});
     rm.castShadow=false;rm.receiveShadow=true;rm.frustumCulled=false;scene.add(rm);
     const sm=new THREE.InstancedMesh(stoneG,rockMat(),Math.max(1,stones.length));sm.count=stones.length;
