@@ -2359,6 +2359,7 @@ function update(dt){
     const b=BUMPS[SHK.i++];
     if(b.s>=p0-0.01&&st.x>b.o0&&st.x<b.o1&&st.v>0.8&&Math.random()<(b.a>0.6?0.7:0.45)){const f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=b.a*f*0.75*(rnd()<0.5?1:0.7);if(b.a>0.04)AUDIO.bump(b.a*f,SURF[i]);SHK.vr+=(rnd()-0.5)*b.a*f*4;}   // nur etwa jeder zweite Stein/jede zweite Wurzel gibt einen spuerbaren Stoss, das Fahrwerk schluckt den Rest
   }
+  if(ROUTE&&SURF[i]===1&&st.v>2&&Math.random()<dt*st.v*0.22){const a=0.05+Math.pow(Math.random(),2)*0.13,f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=a*f*0.75;SHK.vr+=(Math.random()-0.5)*a*f*3;}   // Schotter: kleine Steinstoesse auch auf Flachstuecken und bergauf (Steine/Wurzeln gibt es sonst nur bergab)
   while(SHK.fi<FEAT.length&&FEAT[SHK.fi].s<st.pos){   // Kanten, Drops und Sprung
     const f=FEAT[SHK.fi++];if(!(f.s>=p0-0.01&&st.v>1.8))continue;
     if(f.k==='e'){const a=f.a*(0.55+0.45*Math.min(1,st.v/9));AUDIO.edge(a);SHK.vy+=a;SHK.vr+=(rnd()-0.5)*a*9;SHK.wv+=(rnd()<0.5?-1:1)*a*110;}
@@ -2368,7 +2369,7 @@ function update(dt){
   SHK.wv+=(-900*SHK.w-9*SHK.wv)*dt;SHK.w+=SHK.wv*dt;   // Lenker flattert nach Stoessen
   SHK.w=clamp(SHK.w,-8,8);SHK.wv=clamp(SHK.wv,-140,140);SHK.r=clamp(SHK.r,-0.3,0.3);SHK.vr=clamp(SHK.vr,-5,5);   // Grenzen: der Lenker dreht nie durch
   SHK.vy+=(-420*SHK.y-17*SHK.vy)*dt;SHK.y+=SHK.vy*dt;SHK.vr+=(-380*SHK.r-16*SHK.vr)*dt;SHK.r+=SHK.vr*dt;
-  const rough=(ROUTE?[0,0.4,1][SURF[i]]:(i>=iTrail?1:0.2))*(1+Math.max(0,-GR[i])*0.08)*Math.min(1,st.v/6);
+  const rough=(ROUTE?[0,0.65,1][SURF[i]]:(i>=iTrail?1:0.2))*(1+Math.max(0,-GR[i])*0.08)*Math.min(1,st.v/6);
   SHK.buzz=rough*(Math.sin(st.pos*9.3)+Math.sin(st.pos*17.9+1.3)*0.7+Math.sin(st.pos*31.7)*0.4);
   if(typeof sun!=='undefined'&&sun){   // Bei Regen scheint keine Sonne: direktes Licht und Schatten werden stark gedaempft
     if(WX!==2)window.__sunRef=sun.intensity;
