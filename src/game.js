@@ -463,8 +463,8 @@ window.addEventListener('resize',resize);resize();
 let HDRTEX=null;const WXB={},PUDH={};
 const WXN=['Klar','Nebel','Nieselregen'];let WX=0,WXC=0,WXR=1;   // WXC: Bewoelkung 0..1 (Live), WXR: Regenstaerke (1 = bisheriger Nieselregen, 0.5 leicht, 1.7 stark)
 const WXS={rain:0,fog:0,day:1};
-let NIGHT=false;const NT={emi:[],pools:[],lampPts:[],stars:null,city:null,moon:null,halo:null,lamp:null,lampT:null,flood:null,floodT:null,env:null,bloom:null};   // Nachtfahrt (nur Bergkamen): Taste L
-try{const q=new URLSearchParams(location.search).get('nightride')||new URLSearchParams(location.search).get('nacht');NIGHT=MW&&(q==='1'||(q===null&&localStorage.getItem('miworu_night')==='1'));}catch(e){}
+let NIGHT=false,MOON=false;const NT={emi:[],pools:[],lampPts:[],stars:null,city:null,moon:null,halo:null,lamp:null,lampT:null,flood:null,floodT:null,env:null,bloom:null};   // Nachtfahrt (nur Bergkamen): Taste L
+try{const q=new URLSearchParams(location.search).get('nightride')||new URLSearchParams(location.search).get('nacht');NIGHT=MW&&(q==='1'||(q===null&&localStorage.getItem('miworu_night')==='1'));MOON=MW&&(new URLSearchParams(location.search).get('mond')==='1'||localStorage.getItem('miworu_moon')==='1');if(MOON&&MW&&q===null)NIGHT=NIGHT||localStorage.getItem('miworu_night')==='1';}catch(e){}
 var AMB_SUNNY=(()=>{try{const g=k=>localStorage.getItem(k)==='1';return !(g('miworu_wxl')||g('miworu_wxfix')||g('miworu_wxstorm')||g('miworu_wxsnow')||g('miworu_wxaut'));}catch(e){return true;}})();   // Ambiente "Sonnig": immer sonnig und hell, die Tageszeit bestimmt nur Sonnenhoehe und Schatten
 let WXLIVE=false,WXLIVEOK=false;   // Wetter: nur Aus oder Live (Open-Meteo zur Strecken-Position); ?wetter=0|1|2 erzwingt festen Zustand (Entwicklung)
 try{const q=new URLSearchParams(location.search).get('wetter');if(q!==null&&!isNaN(+q))WX=clamp(+q|0,0,2);else WXLIVE=localStorage.getItem('miworu_wxl')==='1';}catch(e){}
@@ -577,6 +577,13 @@ function nightSky(u){   // wird am Ende von applySun aufgerufen: Nacht ueberschr
     scene.environment=null;WXS.day=0.12;return;}
   if(!NIGHT){if(NT.env&&scene.environment!==NT.env)scene.environment=NT.env;return;}
   SUN.set(-0.3,0.78,0.6).normalize();
+  if(MOON){   // Mondschein: fahles, bläuliches Licht, die Landschaft ist als kühle Silhouette gut zu erkennen, die Stirnlampe kommt dazu
+    sun.color.setRGB(0.55,0.68,1.0);sun.intensity=0.75;
+    hemi.color.setRGB(0.2,0.3,0.55);hemi.groundColor.setRGB(0.06,0.08,0.14);hemi.intensity=0.9;
+    renderer.toneMappingExposure=1.25;
+    u.horCol.value.set(0.09,0.14,0.27);u.zenCol.value.set(0.012,0.03,0.1);u.sunCol.value.set(0.7,0.78,1.0);u.cloudTint.value.set(0.13,0.17,0.3);
+    scene.fog.color.setRGB(0.07,0.1,0.19);if(scene.background&&scene.background.isColor)scene.background=new THREE.Color(0.07,0.1,0.19);
+    scene.environment=null;WXS.day=0.2;return;}
   sun.color.setRGB(0.5,0.6,0.95);sun.intensity=0.2;
   hemi.color.setRGB(0.1,0.13,0.26);hemi.groundColor.setRGB(0.035,0.04,0.06);hemi.intensity=0.55;
   renderer.toneMappingExposure=1.15;
@@ -594,17 +601,43 @@ function nightApply(){
   if(window.__pudM){const w=window.__pudM;   // Pfuetzen nachts: leicht aufgerauht, damit die Stirnlampe ein breites Glanzlicht erzeugt, und mit schwachem Himmelsschimmer
     w.roughness=NIGHT?0.1:0.015;w.color.setHex(NIGHT?0x2c3340:0x1f1c18);w.emissive.setHex(NIGHT?0x101a2c:0x000000);w.envMapIntensity=NIGHT?4.2:2.4;w.opacity=NIGHT?0.97:0.93;}
   if(NT.bloom){NT.bloom.strength=NIGHT?0.45:0.14;NT.bloom.threshold=NIGHT?0.85:0.93;NT.bloom.radius=NIGHT?0.7:0.55;}
-  sun.castShadow=quality>1&&!NIGHT;
+  sun.castShadow=quality>1&&(!NIGHT||MOON);
+  document.body.classList.toggle('moon',NIGHT&&MOON);   // Cockpit/Lenker im blauen Mondlicht (Stil unten)
   applySun(true);hintHud.k=null;
+}
+{const st=document.createElement('style');st.textContent='body.moon #cockpit,body.moon #cockfork,body.moon #ckwrap{filter:sepia(1) hue-rotate(172deg) saturate(1.7) brightness(.62) contrast(1.08)!important}';document.head.appendChild(st);}
+function toggleMoon(){if(!MW)return;setMoonAmb(!WXMOON);cycleWXFinish();}
+const MISTS=[];let MISTON=false;
+function mistFrame(now){   // Nebelschwaden im Mondschein: weiche, langsam driftende Schleier knapp ueber dem Boden, nur in Fahrernaehe sichtbar
+  const on=NIGHT&&MOON&&quality>0&&typeof st!=='undefined'&&st&&st.pos!==undefined;
+  if(!on){if(MISTON){MISTS.forEach(m=>{m.sp.visible=false;});MISTON=false;}return;}
+  if(!MISTS.length){
+    const tex=radTex('rgba(150,172,222,0.6)'),r=(()=>{let s=77;return()=>(s=(s*16807)%2147483647)/2147483647;})();
+    for(let i=4;i<N-4;i+=14){   // etwa alle 28 m ein Schleier
+      const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),o=(r()*2-1)*16,x=PX[i]+rx*o,z=PZ[i]+rz*o;
+      const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0,color:0xb4c6ee});
+      const sp=new THREE.Sprite(mat);const sz=22+r()*38;sp.scale.set(sz,sz*(0.22+r()*0.14),1);sp.position.set(x,gnd(x,z)+0.9+r()*1.8,z);sp.visible=false;sp.renderOrder=4;scene.add(sp);
+      MISTS.push({sp:sp,i:i,s:i*SEG,x0:x,z0:z,y0:sp.position.y,ph:r()*6.283,sp2:0.06+r()*0.08,a:0.16+r()*0.2});
+    }
+  }
+  MISTON=true;const t=now/1000,p=st.pos;
+  for(let k=0;k<MISTS.length;k++){const m=MISTS[k],d=m.s-p,sp=m.sp;
+    if(d<-30||d>300){if(sp.visible)sp.visible=false;continue;}
+    sp.visible=true;
+    sp.position.x=m.x0+Math.sin(t*m.sp2+m.ph)*5;sp.position.z=m.z0+Math.cos(t*m.sp2*0.8+m.ph)*5;sp.position.y=m.y0+Math.sin(t*0.13+m.ph)*0.25;
+    const fade=Math.min(1,(d+30)/40)*(1-Math.min(1,Math.max(0,(d-220)/80)));
+    sp.material.opacity=m.a*fade*(0.75+0.25*Math.sin(t*0.2+m.ph*2));}
 }
 const _nd=new THREE.Vector3();
 function nightFrame(){
+  mistFrame(performance.now());
   if(!NT.lamp)return;
   const cp=camera.position;
   if(NIGHT){   // im Wald deutlich dunkler (Kronendach), in der Stadt heller (Streulicht von Laternen und Fenstern)
     const fd=forestD(cp.x,cp.z),ur=NT.houseNear&&NT.houseNear(cp.x,cp.z,50)?1:0;NT.fd=(NT.fd===undefined?fd:NT.fd+(fd-NT.fd)*0.04);NT.ur=(NT.ur===undefined?ur:NT.ur+(ur-NT.ur)*0.04);
-    hemi.intensity=0.16+0.34*(1-NT.fd)+0.24*NT.ur*(1-0.6*NT.fd);sun.intensity=0.06+0.18*(1-NT.fd);
-    renderer.toneMappingExposure=1.15+0.1*NT.ur;
+    if(MOON){hemi.intensity=0.5+0.4*(1-NT.fd)+0.2*NT.ur*(1-0.6*NT.fd);sun.intensity=0.25+0.5*(1-NT.fd);renderer.toneMappingExposure=1.25+0.08*NT.ur;}   // Mondschein: Wald etwas dunkler, Lichtungen und Wege blau beleuchtet
+    else{hemi.intensity=0.16+0.34*(1-NT.fd)+0.24*NT.ur*(1-0.6*NT.fd);sun.intensity=0.06+0.18*(1-NT.fd);
+    renderer.toneMappingExposure=1.15+0.1*NT.ur;}
     NT.lamp.intensity=7.5*(1+0.15*NT.fd);NT.flood.intensity=1.3;}
   NT.stars.position.copy(cp);NT.city.position.copy(cp);
   NT.moon.position.copy(cp).addScaledVector(SUN,4200);NT.moon.lookAt(cp);NT.halo.position.copy(cp).addScaledVector(SUN,4150);NT.halo.lookAt(cp);
@@ -681,7 +714,7 @@ function applySun(force){
   if(MW)nightSky(u);
   scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?1.35:1)*((RT&&RT.alp)?0.32:1)*(1+SEA.win.value*0.7);
   {let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}GF.value.y=mn+(mx-mn)*0.35+5;GF.value.z=20;
-   GF.value.x=((NIGHT?0.2:(H<0?0.85:0.3)*(1-sstep(2,22,deg)))*(TODM===2?0:1))*(WX===1?0.4:1)+SEA.win.value*0.12;}
+   GF.value.x=((NIGHT?(MOON?0.42:0.2):(H<0?0.85:0.3)*(1-sstep(2,22,deg)))*(TODM===2?0:1))*(WX===1?0.4:1)+SEA.win.value*0.12;}
   window.__sun={alt:deg,az:A*180/Math.PI,utc:utc};
   {let h=document.getElementById('lampHint');
    if(!h){h=document.createElement('div');h.id='lampHint';h.style.cssText='position:absolute;left:50%;bottom:18%;transform:translateX(-50%);z-index:5;padding:10px 18px;border-radius:10px;background:rgba(10,14,28,.78);color:#dfe6ff;font:600 15px system-ui,sans-serif;letter-spacing:.3px;text-align:center;cursor:pointer;display:none;pointer-events:auto;border:1px solid rgba(160,180,255,.35)';
@@ -2131,9 +2164,9 @@ const WXPOS={miworu:[51.62,7.62],hagen:[51.34,7.45],buellberg:[51.38,7.32],dortm
 var WXFIX=(()=>{try{return localStorage.getItem('miworu_wxfix')==='1';}catch(_){return false;}})();
 var WXSTORM=(()=>{try{return localStorage.getItem('miworu_wxstorm')==='1';}catch(_){return false;}})(),WXLSTORM=false,STORMFX=false;   // Gewitter: Sturm, Starkregen, Blitze, Boeen mit fliegendem Laub (WXLSTORM: Live-Wetter meldet Gewitter)
 function STORM(){return !!(WXSTORM||WXLSTORM)&&WX===2;}   // "Schlecht": fester, leichter Nieselregen
-let WXSNOWM=false,WXLSNOW=false,WXAUTM=false;try{WXSNOWM=localStorage.getItem('miworu_wxsnow')==='1';WXAUTM=localStorage.getItem('miworu_wxaut')==='1';}catch(_){}   // Wetter "Schnee": Winterlook mit leichtem Schneefall; WXLSNOW: Live-Wetter meldet gerade Schnee
+let WXSNOWM=false,WXLSNOW=false,WXAUTM=false,WXMOON=MOON;try{WXSNOWM=localStorage.getItem('miworu_wxsnow')==='1';WXAUTM=localStorage.getItem('miworu_wxaut')==='1';}catch(_){}   // Wetter "Schnee": Winterlook mit leichtem Schneefall; WXLSNOW: Live-Wetter meldet gerade Schnee
 function WXLBL(){if(WX===2)return WXR<0.8?'Leichter Regen':WXR>1.3?'Starkregen':'Regen';if(WX===0)return WXC>0.8?'Bedeckt':WXC>0.5?'Wolkig':WXC>0.2?'Heiter':'Klar';return WXN[WX];}
-const WXL=()=>WXSNOWM?'Schnee':WXAUTM?'Herbst':WXSTORM?'Gewitter':WXFIX?'Regen':WXLIVE?'Live'+(WXLIVEOK?(WXLSNOW?' · Schnee':WXLSTORM&&WX===2?' · Gewitter':' · '+WXLBL()):' …'):'Sonnig';
+const WXL=()=>WXMOON?'Mondschein':WXSNOWM?'Schnee':WXAUTM?'Herbst':WXSTORM?'Gewitter':WXFIX?'Regen':WXLIVE?'Live'+(WXLIVEOK?(WXLSNOW?' · Schnee':WXLSTORM&&WX===2?' · Gewitter':' · '+WXLBL()):' …'):'Sonnig';
 function wxApply(){if(BK)applySun(true);else applyWXOther();applyQ();stormSync();}
 async function wxFetch(){
   if(!WXLIVE)return;
@@ -2150,7 +2183,19 @@ async function wxFetch(){
   catch(e){if(WXLIVE){WX=0;WXC=0;WXR=1;WXLIVEOK=false;wxApply();hintHud.k=null;}}
 }
 setInterval(()=>{if(WXLIVE)wxFetch();},15*60*1000);
+function wxSaveFlags(){try{localStorage.setItem('miworu_wxl',WXLIVE?'1':'0');localStorage.setItem('miworu_wxfix',WXFIX?'1':'0');localStorage.setItem('miworu_wxstorm',WXSTORM?'1':'0');localStorage.setItem('miworu_wxsnow',WXSNOWM?'1':'0');localStorage.setItem('miworu_wxaut',WXAUTM?'1':'0');localStorage.setItem('miworu_moon',MOON?'1':'0');}catch(_){}}
+function setMoonAmb(on){   // Ambiente Mondschein: Licht und Nightride-Look gehen an, beim Wechsel zurueck in einen Tagesmodus wieder aus
+  if(!MW)return;
+  WXMOON=on;MOON=on;
+  if(on){WXLIVE=false;WXFIX=false;WXSTORM=false;WXSNOWM=false;WXAUTM=false;WXLSNOW=false;WXLSTORM=false;WXC=0;WXR=1;WX=0;WXLIVEOK=false;if(SEAS!==0)seasonSet(0);
+    NIGHT_MAN=true;NIGHT_SUP=false;NIGHT=true;try{localStorage.setItem('miworu_night','1');}catch(_){}}
+  else{NIGHT_MAN=false;NIGHT=NIGHT_AUTO&&!NIGHT_SUP;try{localStorage.setItem('miworu_night','0');}catch(_){}}
+  AMB_SUNNY=!on;wxSaveFlags();wxApply();nightApply();hintHud.k=null;
+}
+function cycleWXFinish(){toastEl.textContent='Ambiente: '+(WXMOON?'Mondschein (Licht an, kühles Mondlicht, Nebelschwaden)':'Sonnig (Sonne scheint, je nach Tageszeit)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);}
 function cycleWX(){   // Aus -> Live -> Schlecht (leichter, dauerhafter Nieselregen) -> Schnee (Winterlook, leichter Schneefall) -> Aus
+  if(WXMOON){setMoonAmb(false);cycleWXFinish();return;}   // Mondschein -> Sonnig: Licht aus, Tagesmodus
+  if(WXSNOWM&&MW){WXSNOWM=false;if(SEAS!==0)seasonSet(0);setMoonAmb(true);cycleWXFinish();return;}   // Schnee -> Mondschein (nur Bergkamen): Licht an
   const wasSeason=WXSNOWM||WXAUTM||WXLSNOW,hadNight=NIGHT;
   if(WXSNOWM){WXSNOWM=false;}else if(WXAUTM){WXAUTM=false;WXSNOWM=true;}else if(!WXLIVE&&!WXFIX&&!WXSTORM){WXLIVE=true;}else if(WXLIVE){WXLIVE=false;WXFIX=true;}else if(WXFIX){WXFIX=false;WXSTORM=true;}else{WXSTORM=false;WXAUTM=true;}
   WXLSNOW=false;WXLSTORM=false;WXC=0;WXR=1;
@@ -2191,7 +2236,7 @@ function shift(d){
   toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),900);
 }
 function hintHud(){
-  const key=diff+'|'+quality+'|'+FPSCAP+'|'+WX+'|'+WXLIVE+'|'+WXLIVEOK+'|'+AUDIO.label+'|'+AUDIO.hub+'|'+NIGHT+'|'+SEAS+'|'+WXSNOWM+'|'+WXLSNOW;if(hintHud.k===key)return;hintHud.k=key;
+  const key=diff+'|'+quality+'|'+FPSCAP+'|'+WX+'|'+WXLIVE+'|'+WXLIVEOK+'|'+AUDIO.label+'|'+AUDIO.hub+'|'+NIGHT+'|'+SEAS+'|'+WXSNOWM+'|'+WXLSNOW+'|'+WXMOON;if(hintHud.k===key)return;hintHud.k=key;
   hintEl.innerHTML=[1,2,3,4].map(n=>'<button type="button" data-act="d'+n+'"'+(diff===n?' class="on"':'')+'><b>'+n+'</b>'+DIFFN[n]+'</button>').join('')+'<button type="button" data-act="q"><b>Q</b>Grafik '+qLabel()+'</button><button type="button" data-act="n"><b>N</b>Sound '+AUDIO.label+'</button><button type="button" data-act="w"><b>A</b>Ambiente '+WXL()+'</button><button type="button" data-act="v"><b>V</b>Vollbild</button><button type="button" data-act="f"><b>F</b>Freilauf '+(AUDIO.hub?AUDIO.hub:'aus')+'</button>'+(MW?'<button type="button" data-act="l"'+(NIGHT?' class="on"':'')+'><b>L</b>Nightride'+(NIGHT?' an':'')+'</button>':'');
 }
 function gearHud(){
@@ -2327,6 +2372,7 @@ window.addEventListener('keydown',e=>{
   if((e.key==='g'||e.key==='G')&&!(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))cycleRat();
   if(e.key==='t'||e.key==='T'){todSet((TODM+1)%5);toastMsg('Tageszeit: '+TODN[TODM]);}
   if(e.key==='l'||e.key==='L')toggleNight();
+  if((e.key==='m'||e.key==='M')&&!(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))toggleMoon();
   if(e.key==='f'||e.key==='F'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freilauf: '+(h?h+' Zähne':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
   if(e.key==='s'||e.key==='S')setDiff(diff%4+1);
   if(e.key==='+'||e.key==='PageUp')shift(1);
