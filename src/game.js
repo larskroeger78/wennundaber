@@ -1305,9 +1305,21 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       for(let i=0;i<260;i++){const x=rnd()*w,y=rnd()*h,l=8+rnd()*26;g.strokeStyle='hsl('+(24+rnd()*10)+','+(22+rnd()*18)+'%,'+(10+rnd()*24)+'%)';g.lineWidth=1+rnd()*1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+l,y+(rnd()-0.5)*3);g.stroke();}
       for(let i=0;i<40;i++){g.fillStyle='rgba(70,95,45,'+(0.12+rnd()*0.2)+')';g.fillRect(rnd()*w,rnd()*h,3+rnd()*9,2+rnd()*4);}   // Moos
     },true);
-    const stoneG=(function(){const g=new THREE.DodecahedronGeometry(1,0),p=g.attributes.position;
-      for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),h=Math.sin(Math.round(x*7)*12.9898+Math.round(y*7)*78.233+Math.round(z*7)*37.719)*43758.5453,f=0.82+0.36*(h-Math.floor(h));p.setXYZ(i,x*f,y*f*0.85,z*f);}
-      g.computeVertexNormals();return g;})();
+    // Steine: gerundeter, unregelmaessiger Brocken (glatte Normalen, Beulen, abgeflachte Unterseite) mit Gesteinstextur (Koernung, Flecken, Risse, etwas Flechte)
+    const mkRock=(ws,hs)=>{const g=new THREE.SphereGeometry(1,ws,hs),p=g.attributes.position;
+      for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+        const n1=Math.sin(x*2.9+y*1.7+0.5)*Math.sin(z*2.3+x*1.3+1.1),n2=Math.sin(y*5.3+z*4.1+2.0)*Math.sin(x*4.7-z*3.3),n3=Math.sin(x*9.1+z*8.3+y*7.7);
+        let f=1+0.20*n1+0.09*n2+0.035*n3;const fy=y<-0.35?0.72+0.28*(y+1)/0.65:1;
+        p.setXYZ(i,x*f*(1+0.10*n2),y*f*fy*0.9,z*f*(1-0.08*n1));}
+      g.computeVertexNormals();return g;};
+    const stoneG=mkRock(14,10),pebG=mkRock(7,5);
+    if(!window.__rockTex){const rt=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d6d2cb';g.fillRect(0,0,w,h);
+        for(let i=0;i<70;i++){const x=rnd()*w,y=rnd()*h,r=14+rnd()*40,l=rnd()<0.5?-1:1,a=0.05+rnd()*0.11,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+(l>0?255:70)+','+(l>0?252:66)+','+(l>0?245:62)+','+a+')');gr.addColorStop(1,'rgba(128,128,128,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}   // grosse Flecken, Schichtung
+        for(let i=0;i<2600;i++){const k=rnd(),v=k<0.5?170+rnd()*70:90+rnd()*60;g.fillStyle='rgba('+v+','+(v-2)+','+(v-6)+','+(0.25+rnd()*0.4)+')';const s=0.8+rnd()*2.2;g.fillRect(rnd()*w,rnd()*h,s,s);}   // Koernung
+        g.lineCap='round';for(let i=0;i<9;i++){let x=rnd()*w,y=rnd()*h,a=rnd()*6.28;g.strokeStyle='rgba(40,38,35,'+(0.35+rnd()*0.3)+')';g.lineWidth=0.7+rnd()*1.1;g.beginPath();g.moveTo(x,y);for(let s=0;s<6;s++){a+=(rnd()-0.5)*1.0;x+=Math.cos(a)*(6+rnd()*12);y+=Math.sin(a)*(6+rnd()*12);g.lineTo(x,y);}g.stroke();}   // Risse
+        for(let i=0;i<7;i++){const x=rnd()*w,y=rnd()*h,r=5+rnd()*13,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(120,140,80,0.32)');gr.addColorStop(1,'rgba(120,140,80,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}},true);   // vereinzelt Flechte
+      window.__rockTex=rt;}
+    const rockMat=()=>new THREE.MeshStandardMaterial({roughness:0.93,color:0xffffff,map:window.__rockTex,bumpMap:window.__rockTex,bumpScale:2.2});
     const roots=[],stones=[],jumps=[],edges=[],hw0=i=>HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7);
     for(let i=(ROUTE?0:iTrail);i<N;i++){
       if(ROUTE&&SURF[i]===0)continue;
@@ -1360,7 +1372,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     const rm=new THREE.InstancedMesh(rootG,new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,side:THREE.DoubleSide}),Math.max(1,roots.length));rm.count=roots.length;
     roots.forEach((r,i)=>{DUM.rotation.set(0,r.a,0);DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.L,r.r*1.3,r.r*1.3);DUM.updateMatrix();rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.36+r.t*0.4,0.32+r.t*0.32,0.28+r.t*0.24));});
     rm.castShadow=false;rm.receiveShadow=true;rm.frustumCulled=false;scene.add(rm);
-    const sm=new THREE.InstancedMesh(stoneG,new THREE.MeshStandardMaterial({roughness:0.95,color:0xffffff,flatShading:true}),Math.max(1,stones.length));sm.count=stones.length;
+    const sm=new THREE.InstancedMesh(stoneG,rockMat(),Math.max(1,stones.length));sm.count=stones.length;
     stones.forEach((r,i)=>{if(r.k){DUM.rotation.order='YXZ';DUM.rotation.set(r.k.p,r.k.y,r.k.r);}else{DUM.rotation.order='XYZ';DUM.rotation.set((rnd()-0.5)*0.5,rnd()*6.283,(rnd()-0.5)*0.5);}DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.w,r.hh,r.zl||r.w*(0.6+rnd()*0.6));DUM.updateMatrix();sm.setMatrixAt(i,DUM.matrix);const q=(r.t*977)%1,c=0.12+Math.pow(r.t,1.3)*0.34;DUM.rotation.order='XYZ';sm.setColorAt(i,q<0.3?TC.setRGB(c*0.97,c*0.98,c*1.04):q<0.55?TC.setRGB(c*1.03,c*1.0,c*0.96):TC.setRGB(c,c,c));});   // Steine grau, jeder in einem anderen Grauton
     sm.castShadow=true;sm.receiveShadow=true;sm.frustumCulled=false;scene.add(sm);
     {   // Feingut auf und neben dem Weg: kleine Steine, Tannennadeln, Zweige, Zapfen (ueberall, wo der Untergrund Erde/Waldweg ist)
@@ -1376,7 +1388,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
           if(rnd()<(conifer?0.35:0.08)){const q=at();cns.push({x:q[0],z:q[1],s:0.035+rnd()*0.03,a:rnd()*6.283});}
         }
       }
-      const pm=new THREE.InstancedMesh(stoneG,new THREE.MeshStandardMaterial({roughness:0.95,color:0xffffff,flatShading:true}),Math.max(1,pebs.length));pm.count=pebs.length;
+      const pm=new THREE.InstancedMesh(pebG,rockMat(),Math.max(1,pebs.length));pm.count=pebs.length;
       pebs.forEach((r,i)=>{DUM.rotation.set(rnd()*6.283,rnd()*6.283,rnd()*6.283);DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.w,r.w*(0.55+rnd()*0.3),r.w*(0.8+rnd()*0.4));DUM.updateMatrix();pm.setMatrixAt(i,DUM.matrix);const c=0.13+r.t*0.3,q=(r.t*613)%1;pm.setColorAt(i,q<0.35?TC.setRGB(c*1.03,c*1.0,c*0.96):TC.setRGB(c,c,c*1.02));});
       pm.receiveShadow=true;pm.frustumCulled=false;scene.add(pm);
       const nt=canvasTex(64,64,(g,w,h)=>{g.clearRect(0,0,w,h);for(let i=0;i<150;i++){const x=rnd()*w,y=rnd()*h,a=rnd()*3.14,l=5+rnd()*8;g.strokeStyle='hsl('+(22+rnd()*14)+','+(35+rnd()*25)+'%,'+(22+rnd()*22)+'%)';g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();}},true);
