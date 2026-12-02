@@ -2736,7 +2736,7 @@ function mkPts(n,tex,additive){
   const p=new THREE.Points(g,m);p.frustumCulled=false;p.visible=false;scene.add(p);
   return {p,g,pos,sz,al,col,n,m};}
 const T_LEAF=softTex('leaf'),T_SOFT=softTex('soft');
-const FALL=mkPts(1500,T_LEAF,false),FALL_PH=new Float32Array(1500).map(()=>Math.random()*6.283);
+const FALL=mkPts(1500,T_LEAF,false),FALL_PH=new Float32Array(1500).map(()=>Math.random()*6.283),FALL_REST=new Float32Array(1500);   // FALL_REST: Herbstlaub bleibt nach der Landung einige Sekunden auf dem Boden liegen
 const DUST=mkPts(110,T_SOFT,false),DUST_V=new Float32Array(110*3),DUST_L=new Float32Array(110),DUST_A=new Float32Array(110);let dustI=0,dustAcc=0;
 let SEAS=0,SPD=0;const SEAN=['Standard','Herbst','Winter'];
 // ---- Gewitter: Boeen (Wind), Blitz-Flash, Laub im Sturm ----
@@ -2772,7 +2772,7 @@ function seasonSet(m){
   let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}
   SEA.snowY.value=(RT&&RT.alp)?mn+(mx-mn)*0.3:-1e5;SEA.snowK.value=(RT&&RT.alp)?1:0.56;   // ausserhalb der Alpen liegt nur leichter Schnee
   FALL.p.visible=m===2||(m===1&&SPEC!=='fir'&&!(RT&&RT.alp));   // Nadelwald (Tannen) und Alpen: kein Laubfall im Herbst
-  FALL.m.uniforms.map.value=m===1?T_LEAF:T_SOFT;
+  FALL.m.uniforms.map.value=m===1?T_LEAF:T_SOFT;FALL_REST.fill(0);
   const c=camera.position;for(let i=0;i<FALL.n;i++){FALL.pos[i*3]=c.x+(Math.random()-0.5)*32;FALL.pos[i*3+1]=c.y-4+Math.random()*16;FALL.pos[i*3+2]=c.z+(Math.random()-0.5)*32;
     const k=Math.random();if(m===1){const a=k<0.3?[1,.62,.14]:k<0.58?[.95,.42,.08]:k<0.8?[.72,.17,.07]:[.86,.78,.22];FALL.col.set(a,i*3);}else FALL.col.set([.95,.97,1],i*3);FALL.al[i]=m===1?(i<380?0.92:0):0.85;FALL.sz[i]=m===1?0.15:0.07+Math.random()*0.05;}   // Winter: viel mehr Flocken (1500), Herbst weiter 380 Blaetter
   FALL.g.attributes.aCol.needsUpdate=true;FALL.g.attributes.aAlpha.needsUpdate=true;FALL.g.attributes.aSize.needsUpdate=true;
@@ -2797,12 +2797,18 @@ function updateFx(dt,now){
   PTS_U.uScale.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
   const hl=NIGHT?0.12:clamp(0.3+sun.intensity*0.3+hemi.intensity*0.2,0.3,1.0);PTS_U.uLit.value=hl;
   const c=camera.position,t=now*0.001,run=running&&!st.done;windFx(dt,t);
-  if(FALL.p.visible){const sp=STORMFX?0.8:SEAS===1?1.0:1.3,p=FALL.pos;
-    for(let i=0;i<FALL.n;i++){const ph=FALL_PH[i],j=i*3;
+  if(FALL.p.visible){const sp=STORMFX?0.8:SEAS===1?1.0:1.3,p=FALL.pos,aut=SEAS===1&&!STORMFX;
+    for(let i=0;i<FALL.n;i++){const ph=FALL_PH[i],j=i*3,al=aut&&i<380,rest=al&&FALL_REST[i]>0;
+      if(rest){   // gelandetes Laub: liegt am Boden (folgt dem Gelaende), nach einigen Sekunden faellt ein neues Blatt von oben nach
+        FALL_REST[i]-=dt;
+        if(FALL_REST[i]<=0){FALL_REST[i]=0;p[j]=c.x+(Math.random()-0.5)*28;p[j+2]=c.z+(Math.random()-0.5)*28;p[j+1]=Math.max(c.y,gnd(p[j],p[j+2]))+3+Math.random()*7;}
+        else{let dx=p[j]-c.x,dz=p[j+2]-c.z;if(dx>16)p[j]-=32;else if(dx<-16)p[j]+=32;if(dz>16)p[j+2]-=32;else if(dz<-16)p[j+2]+=32;p[j+1]=gnd(p[j],p[j+2])+0.03;FALL.sz[i]=0.12;}
+        continue;}
       p[j]+=(Math.sin(t*1.3+ph)*(SEAS===1?0.7:0.3)+0.25)*dt;p[j+1]-=sp*dt*(0.7+0.3*Math.sin(ph*3));p[j+2]+=Math.cos(t*1.1+ph*1.7)*(SEAS===1?0.5:0.2)*dt;
       if(STORMFX){const lm=0.5+0.9*Math.abs(Math.sin(ph*5));p[j]+=WIND.x*lm*dt;p[j+2]+=WIND.z*lm*dt;p[j+1]+=WIND.g*dt*(1.2+2.8*Math.sin(ph*3+t*3.1));}   // Boeen wirbeln das Laub durch die Luft
       let dx=p[j]-c.x,dz=p[j+2]-c.z;const bw=STORMFX?9:16;if(dx>bw)p[j]-=bw*2;else if(dx<-bw)p[j]+=bw*2;if(dz>bw)p[j+2]-=bw*2;else if(dz<-bw)p[j+2]+=bw*2;   // Sturm: dichtere Wolke aus Laub um den Fahrer
-      if(p[j+1]<c.y-4)p[j+1]+=16;else if(p[j+1]>c.y+12)p[j+1]-=16;
+      if(al){const gy=gnd(p[j],p[j+2])+0.03;if(p[j+1]<=gy){p[j+1]=gy;FALL_REST[i]=6+Math.random()*12;}else if(p[j+1]>c.y+12)p[j+1]-=16;}   // Herbstlaub landet auf dem Gelaende statt unter dem Rad weiterzufallen
+      else if(p[j+1]<c.y-4)p[j+1]+=16;else if(p[j+1]>c.y+12)p[j+1]-=16;
       if(SEAS===1||STORMFX)FALL.sz[i]=(STORMFX?0.5:0.15)*(0.5+0.5*Math.abs(Math.sin(t*2.4+ph*7)));}
     FALL.g.attributes.position.needsUpdate=true;if(SEAS===1||STORMFX)FALL.g.attributes.aSize.needsUpdate=true;}
   // Staub und Spritzer auf Schotter/Trail
