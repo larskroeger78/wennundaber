@@ -609,17 +609,94 @@ function nightApply(){
  const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width','0');sv.setAttribute('height','0');sv.style.position='absolute';   // Farbmatrix: Haelfte Originalfarbe, Haelfte Helligkeit als kuehles Blau (Gruen bleibt als dunkles Blaugruen erkennbar)
  sv.innerHTML='<filter id="moonf" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.46 0.18 0.03 0 0  0.09 0.64 0.05 0 0  0.27 0.52 0.66 0 0  0 0 0 1 0"/></filter>';document.body.appendChild(sv);}
 function toggleMoon(){if(!MW)return;setMoonAmb(!WXMOON);cycleWXFinish();}
+// ---- Schwarzweiss = Horror-Modus: dunkle Gestalt, die sich hinter Baeumen versteckt, kurz auf dem Weg aufblitzt oder direkt am Rand auftaucht; dazu Knacken, Fluestern, Dröhnen, Herzschlag ----
+const HOR={fig:null,mode:0,next:0,end:0,sound:0,drone:0,beat:0,close:11,vanish:'crack',init:0};   // mode: 0 keine, 1 hinter Baum, 2 im Blitz auf dem Weg, 3 Schreck am Rand
+function horrorFig(){
+  if(HOR.fig)return HOR.fig;
+  const g=new THREE.Group(),bm=new THREE.MeshBasicMaterial({color:0x020202}),em=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});
+  const add=(geo,m,x,y,z,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rz)o.rotation.z=rz;g.add(o);};
+  add(new THREE.BoxGeometry(0.11,0.85,0.11),bm,-0.09,0.425,0);add(new THREE.BoxGeometry(0.11,0.85,0.11),bm,0.09,0.425,0);
+  add(new THREE.BoxGeometry(0.48,0.7,0.26),bm,0,1.2,0);
+  add(new THREE.BoxGeometry(0.07,0.82,0.07),bm,-0.25,1.08,0,0.1);add(new THREE.BoxGeometry(0.07,0.82,0.07),bm,0.25,1.08,0,-0.1);
+  add(new THREE.SphereGeometry(0.12,10,8),bm,0,1.68,0);
+  add(new THREE.SphereGeometry(0.045,8,8),em,-0.05,1.7,0.1);add(new THREE.SphereGeometry(0.045,8,8),em,0.05,1.7,0.1);
+  g.scale.setScalar(1.3);g.visible=false;scene.add(g);HOR.fig=g;return g;
+}
+function horPan(x,z){const me=camera.matrixWorld.elements,cp=camera.position;return Math.max(-1,Math.min(1,((x-cp.x)*me[0]+(z-cp.z)*me[2])/Math.max(8,Math.hypot(x-cp.x,z-cp.z))));}
+function horrorPath(){   // im Blitz steht kurz eine Gestalt mitten auf dem Weg, danach ist sie weg
+  if(!(NIGHT&&MOON&&NOIR)||HOR.mode!==0||typeof st==='undefined'||!st)return;
+  const i=Math.min(N-3,Math.floor(st.pos/SEG)+Math.round((19+Math.random()*10)/SEG)),fig=horrorFig(),x=PX[i]+(Math.random()-0.5)*1.4,z=PZ[i]+(Math.random()-0.5)*1.4;
+  fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=2;HOR.end=performance.now()+430;HOR.next=performance.now()+(30+Math.random()*30)*1000;
+  if(Math.random()<0.3)AUDIO.scare('stinger',horPan(x,z),0.3);
+}
+function horrorSpawn(now){
+  const i0=Math.floor(st.pos/SEG),fig=horrorFig(),r=Math.random();
+  if(r<0.14){   // Schreck: taucht ploetzlich dicht am Wegrand auf
+    const i=Math.min(N-3,i0+Math.round((8+Math.random()*3)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,x=PX[i]-Math.cos(h)*side*3.3,z=PZ[i]+Math.sin(h)*side*3.3;
+    fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=3;HOR.end=now+1100;HOR.next=now+(35+Math.random()*30)*1000;AUDIO.scare('stinger',horPan(x,z),1);return;}
+  const list=window.__treeList||[],i=Math.min(N-3,i0+Math.round((20+Math.random()*22)/SEG)),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),side=Math.random()<0.5?-1:1;
+  const tx=PX[i]+rx*side*5.5,tz=PZ[i]+rz*side*5.5;let best=null,bd=49;
+  for(let k=0;k<list.length;k++){const t=list[k],dx=t.x-tx,dz=t.z-tz,d=dx*dx+dz*dz;if(d<bd){bd=d;best=t;}}
+  if(!best){HOR.next=now+8000;return;}
+  const ax=best.x-PX[i],az=best.z-PZ[i],al=Math.hypot(ax,az)||1,off=best.rad+0.2,x=best.x+ax/al*off+Math.sin(h)*(best.rad+0.04)*side,z=best.z+az/al*off+Math.cos(h)*(best.rad+0.04)*side;
+  fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+16000;HOR.close=9+Math.random()*5;HOR.vanish=Math.random()<0.3?'stinger':'crack';HOR.beat=now+1500;
+  AUDIO.scare('whisper',horPan(x,z),0.5);
+}
+function horLogo(show,key){   // Modus-Logos (Scary Mode, Sunny Day): am Start eingeblendet, beim Losfahren weich ausgeblendet
+  key=key||'scary';horLogo.m=horLogo.m||{};let el=horLogo.m[key];
+  if(!el){if(!show)return;el=horLogo.m[key]=document.createElement('img');el.src={sunny:'/assets/ui/sunny-logo.webp',rainy:'/assets/ui/rainy-logo.webp',stormy:'/assets/ui/stormy-logo.webp',horror:'/assets/ui/horror-logo.webp',moon:'/assets/ui/moon-logo.webp',autumn:'/assets/ui/autumn-logo.webp',winter:'/assets/ui/winter-logo.webp',live:'/assets/ui/live-logo.webp',miworu:'/assets/ui/miworu-logo.webp'}[key]||'/assets/ui/scary-logo.webp';el.alt={sunny:'Sunny Day',rainy:'Rainy Day',stormy:'Stormy Weather',horror:'Horror Trip',moon:'Moonlight Ride',autumn:'Golden Summer Ride',winter:'Winter Wonderland',live:'Live Broadcast',miworu:'MIWORU Mittwochsrunde'}[key]||'Scary Mode';el.draggable=false;
+    el.style.cssText='position:absolute;left:50%;top:9%;width:min(72vw,760px);transform:translateX(-50%);pointer-events:none;z-index:6;opacity:0;transition:opacity 1.6s ease;filter:drop-shadow(0 0 18px rgba(0,0,0,.7))';
+    document.getElementById('wrap').appendChild(el);void el.offsetWidth;}
+  el.style.opacity=show?'1':'0';
+}
+function horrorFrame(now){
+  {const ok=typeof st!=='undefined'&&st&&st.pos!==undefined,v=ok?(st.v||0):0,   // Ambiente Sonnig: Sunny-Day-Logo, Ambiente Regen (leichter Regen): Rainy-Day-Logo, jeweils am Start
+     want=(ok&&running&&!paused)?(MOON&&NIGHT?(NOIR?null:'moon'):(AMB_SUNNY&&WX===0?'sunny':(WXSTORM&&WX===2?'stormy':(WXFIX&&WX===2?'rainy':(WXAUTM?'autumn':(WXSNOWM?'winter':(WXLIVE?'live':'miworu'))))))):null;   // Mondschein: Moonlight Ride; Scary Mode hat eigene Logik
+   if(!want){if(HOR.slogo){horLogo(false,HOR.skey);HOR.slogo=0;}}
+   else{
+     if(HOR.slogo===1&&HOR.skey!==want){horLogo(false,HOR.skey);HOR.slogo=0;}
+     if(!HOR.slogo&&st.pos<6&&v<0.5){HOR.slogo=1;HOR.skey=want;horLogo(true,want);}
+     else if(HOR.slogo===1&&(v>0.6||st.pos>=6)){HOR.slogo=2;horLogo(false,HOR.skey);}}}
+  const on=NIGHT&&MOON&&NOIR&&running&&!paused&&typeof st!=='undefined'&&st&&st.pos!==undefined;
+  if(!NIGHT||!MOON||!NOIR){if(HOR.logo){HOR.logo=0;horLogo(false,HOR.lk);horLogo(false,'horror');}}
+  if(!on){if(HOR.fig&&HOR.fig.visible)HOR.fig.visible=false;HOR.mode=0;HOR.init=0;if(HOR.wind){HOR.wind=0;AUDIO.horrorWind(0);}return;}
+  if(!HOR.logo&&st.pos<6&&(st.v||0)<0.5){HOR.logo=1;HOR.lk=Math.random()<0.5?'scary':'horror';horLogo(true,HOR.lk);}   // Start: Logo einblenden (pro Fahrt zufaellig Scary Mode oder Horror Trip)
+  else if(HOR.logo===1&&((st.v||0)>0.6||st.pos>=6)){HOR.logo=2;horLogo(false,HOR.lk);}   // sobald man faehrt: ausblenden
+  if(!HOR.init){HOR.init=1;HOR.next=now+12000;HOR.sound=now+20000;HOR.drone=now+55000;}
+  if(!HOR.wind){HOR.wind=1;AUDIO.horrorWind(0.2);}   // Windbett
+  {const L=N*SEG,pos=st.pos;   // dreimal pro Strecke: ferner Schrei, vom Wind uebertoent
+   if(!HOR.scr||pos<(HOR.lastPos||0)-40){const r=()=>Math.random();HOR.scr=[(0.12+0.13*r())*L,(0.42+0.13*r())*L,(0.72+0.14*r())*L];HOR.scrDone=[0,0,0];}
+   HOR.lastPos=pos;
+   for(let k=0;k<3;k++)if(!HOR.scrDone[k]&&pos>=HOR.scr[k]){HOR.scrDone[k]=1;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5));}}
+  const cp=camera.position;
+  if(now>HOR.sound){HOR.sound=now+(18+Math.random()*30)*1000;AUDIO.scare(Math.random()<0.5?'crack':'whisper',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.5+Math.random()*0.35);}
+  if(now>HOR.drone){HOR.drone=now+(80+Math.random()*60)*1000;AUDIO.scare('drone',0,0.7);}
+  if(HOR.mode===0){if(now>HOR.next)horrorSpawn(now);return;}
+  const fig=HOR.fig,fx=fig.position.x,fz=fig.position.z,d=Math.hypot(cp.x-fx,cp.z-fz);
+  fig.rotation.y=Math.atan2(cp.x-fx,cp.z-fz);
+  const hide=(snd)=>{if(snd==='crack'&&Math.random()<0.5)snd='squeak';   // nicht immer: oft huscht es mit Quieken weg, sonst knackt es
+    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.next=now+(25+Math.random()*30)*1000;};
+  if(HOR.mode===1){
+    if(now>HOR.beat&&d<45){HOR.beat=now+5200;AUDIO.scare('heart',0,0.6*(1-d/50));}
+    if(d<HOR.close)hide(HOR.vanish);else if(now>HOR.end)hide(null);   // wird man zu nah, ist sie weg (Knacken oder Schockklang)
+  }else if(now>HOR.end)hide(null);
+}
+window.__hor={HOR,horrorSpawn,horrorPath,W:()=>[WX,WXFIX,WXSTORM,AMB_SUNNY,NIGHT,running,paused]};
 const MISTS=[];let MISTON=false;
-function mistFrame(now){   // Nebelschwaden im Mondschein: weiche, langsam driftende Schleier knapp ueber dem Boden, nur in Fahrernaehe sichtbar
-  const on=NIGHT&&MOON&&quality>0&&typeof st!=='undefined'&&st&&st.pos!==undefined;
+function mistFrame(now){
+  horrorFrame(now);   // Nebelschwaden im Mondschein: weiche, langsam driftende Schleier knapp ueber dem Boden, nur in Fahrernaehe sichtbar
+  if(NIGHT&&MOON&&NOIR&&running&&!paused){   // Schwarzweiss: keine Nebelschwaden, dafuer ab und zu ein leichtes, fernes Wetterleuchten
+    if(!mistFrame.nf)mistFrame.nf=now+18000;
+    if(now>mistFrame.nf){mistFrame.nf=now+(35+Math.random()*45)*1000;noirFlash();}}
+  const on=NIGHT&&MOON&&!NOIR&&quality>0&&typeof st!=='undefined'&&st&&st.pos!==undefined;
   if(!on){if(MISTON){MISTS.forEach(m=>{m.sp.visible=false;});MISTON=false;}return;}
   if(!MISTS.length){
     const tex=radTex('rgba(150,172,222,0.6)'),r=(()=>{let s=77;return()=>(s=(s*16807)%2147483647)/2147483647;})();
     for(let i=4;i<N-4;i+=14){   // etwa alle 28 m ein Schleier
       const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),o=(r()*2-1)*16,x=PX[i]+rx*o,z=PZ[i]+rz*o;
-      const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0,color:0xc8d8ff,fog:false});
+      const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0,color:0x8296be,fog:false,depthTest:false});
       const sp=new THREE.Sprite(mat);const sz=30+r()*48;sp.scale.set(sz,sz*(0.26+r()*0.16),1);sp.position.set(x,gnd(x,z)+0.9+r()*1.8,z);sp.visible=false;sp.renderOrder=4;scene.add(sp);
-      MISTS.push({sp:sp,i:i,s:i*SEG,x0:x,z0:z,y0:sp.position.y,ph:r()*6.283,sp2:0.06+r()*0.08,a:0.3+r()*0.3});
+      MISTS.push({sp:sp,i:i,s:i*SEG,x0:x,z0:z,y0:sp.position.y,ph:r()*6.283,sp2:0.06+r()*0.08,a:0.16+r()*0.16});
     }
   }
   MISTON=true;const t=now/1000,p=st.pos;
@@ -628,7 +705,8 @@ function mistFrame(now){   // Nebelschwaden im Mondschein: weiche, langsam drift
     sp.visible=true;
     sp.position.x=m.x0+Math.sin(t*m.sp2+m.ph)*5;sp.position.z=m.z0+Math.cos(t*m.sp2*0.8+m.ph)*5;sp.position.y=m.y0+Math.sin(t*0.13+m.ph)*0.25;
     const fade=Math.min(1,(d+30)/40)*(1-Math.min(1,Math.max(0,(d-220)/80)));
-    sp.material.opacity=m.a*fade*(0.75+0.25*Math.sin(t*0.2+m.ph*2));}
+    const cd=camera.position.distanceTo(sp.position),near=Math.min(1,Math.max(0,(cd-14)/36));   // nahe an der Kamera ganz weich ausgeblendet (keine harten Flaechen vorm Rad)
+    sp.material.opacity=m.a*fade*near*near*(3-2*near)*(0.75+0.25*Math.sin(t*0.2+m.ph*2));}
 }
 const _nd=new THREE.Vector3();
 function nightFrame(){
@@ -716,7 +794,7 @@ function applySun(force){
   if(MW)nightSky(u);
   scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?1.35:1)*((RT&&RT.alp)?0.32:1)*(1+SEA.win.value*0.7);
   {let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}GF.value.y=mn+(mx-mn)*0.35+5;GF.value.z=20;
-   GF.value.x=((NIGHT?(MOON?0.6:0.2):(H<0?0.85:0.3)*(1-sstep(2,22,deg)))*(TODM===2?0:1))*(WX===1?0.4:1)+SEA.win.value*0.12;}
+   GF.value.x=((NIGHT?(MOON?(NOIR?0.25:0.6):0.2):(H<0?0.85:0.3)*(1-sstep(2,22,deg)))*(TODM===2?0:1))*(WX===1?0.4:1)+SEA.win.value*0.12;}
   window.__sun={alt:deg,az:A*180/Math.PI,utc:utc};
   {let h=document.getElementById('lampHint');
    if(!h){h=document.createElement('div');h.id='lampHint';h.style.cssText='position:absolute;left:50%;bottom:18%;transform:translateX(-50%);z-index:5;padding:10px 18px;border-radius:10px;background:rgba(10,14,28,.78);color:#dfe6ff;font:600 15px system-ui,sans-serif;letter-spacing:.3px;text-align:center;cursor:pointer;display:none;pointer-events:auto;border:1px solid rgba(160,180,255,.35)';
@@ -1560,6 +1638,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     lm.receiveShadow=true;lm.frustumCulled=false;scene.add(lm);
     window.__fx={puddles:pud.length,leaves:leaves.length,at:pud.slice(0,40).map(p=>[p.x,p.z])};
   }
+  window.__treeList=trees;   // fuer den Horror-Modus (Gestalt versteckt sich hinter Baeumen)
   window.__counts={trees:trees.length,bushes:bushes.length,tufts:tufts.length};
 })();
 
@@ -2195,7 +2274,14 @@ function setMoonAmb(on){   // Ambiente Mondschein: Licht und Nightride-Look gehe
   else{NIGHT_MAN=false;NIGHT=NIGHT_AUTO&&!NIGHT_SUP;try{localStorage.setItem('miworu_night','0');}catch(_){}}
   AMB_SUNNY=!on;wxSaveFlags();wxApply();nightApply();hintHud.k=null;
 }
-function cycleWXFinish(){toastEl.textContent='Ambiente: '+(NOIR?'Schwarzweiß (Licht an, dunkel, hoher Kontrast, Nebelschwaden)':WXMOON?'Mondschein (Licht an, kühles Mondlicht, Nebelschwaden)':'Sonnig (Sonne scheint, je nach Tageszeit)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);}
+let ambLogoT=0;
+function ambLogo(){   // Ambiente gewechselt: statt Text das passende Logo 2 s einblenden
+  const key=NOIR?(Math.random()<0.5?'scary':'horror'):WXMOON?'moon':WXSNOWM?'winter':WXAUTM?'autumn':WXSTORM?'stormy':WXFIX?'rainy':WXLIVE?'live':'sunny';
+  try{if(horLogo.m)for(const k in horLogo.m)if(k!==key)horLogo(false,k);}catch(_){}
+  horLogo(true,key);clearTimeout(ambLogoT);ambLogoT=setTimeout(()=>horLogo(false,key),2000);
+  HOR.slogo=2;HOR.skey=key;if(NOIR){HOR.logo=2;HOR.lk=key;}
+}
+function cycleWXFinish(){toastEl.classList.remove('on');ambLogo();}
 function cycleWX(){   // Aus -> Live -> Schlecht (leichter, dauerhafter Nieselregen) -> Schnee (Winterlook, leichter Schneefall) -> Aus
   if(NOIR){setMoonAmb(false);cycleWXFinish();return;}   // Schwarzweiss -> Sonnig: Licht aus, Tagesmodus
   if(WXMOON){setNoirAmb();cycleWXFinish();return;}   // Mondschein -> Schwarzweiss
@@ -2208,7 +2294,7 @@ function cycleWX(){   // Aus -> Live -> Schlecht (leichter, dauerhafter Nieselre
   if(WXSNOWM){WX=0;WXLIVEOK=false;seasonSet(2);wxApply();}else if(WXAUTM){WX=0;WXLIVEOK=false;seasonSet(1);wxApply();}else if(wasSeason&&SEAS!==0)seasonSet(0);
   if(WXSNOWM||WXAUTM){}else if(WXLIVE){WXLIVEOK=false;wxFetch();}else if(WXFIX||WXSTORM){WX=2;WXLIVEOK=false;wxApply();}else{WX=0;WXLIVEOK=false;wxApply();}
   if(hadNight&&!NIGHT&&MW)setTimeout(()=>{if(window.confirm('Ambiente gewechselt: Nightride läuft nicht mehr.\n\nOK = Nightride wieder anschalten\nAbbrechen = ohne Nightride weiterfahren')){NIGHT_MAN=true;NIGHT_SUP=false;NIGHT=true;try{localStorage.setItem('miworu_night','1');}catch(_){}nightApply();}},60);   // beim Wechsel aus der Nacht heraus: nachfragen, ob Nightride bleiben soll
-  hintHud.k=null;toastEl.textContent='Ambiente: '+(WXSNOWM?'Schnee (leichter Schneefall)':WXAUTM?'Herbst (Laubfarben, fallendes Laub)':WXSTORM?'Gewitter (Sturm, Starkregen, Blitze, Böen mit Laub)':WXFIX?'Regen (leichter Regen)':WXLIVE?'Live (wird geladen …)':'Sonnig (Sonne scheint, je nach Tageszeit)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1400);
+  hintHud.k=null;toastEl.classList.remove('on');ambLogo();
   if(WXLIVE)setTimeout(()=>{if(WXLIVEOK){toastEl.textContent='Wetter live: '+WXLBL();toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);}},1500);}
 if(WXLIVE)setTimeout(wxFetch,600);else if(WXFIX||WXSTORM){WX=2;setTimeout(wxApply,600);}
 
@@ -2861,6 +2947,11 @@ function lightning(){   // Blitz: mehrfaches Aufflackern, Donner kommt je nach E
   const seq=heavy?[[0,1],[70,0.3],[140,1],[230,0.4],[310,0.9],[400,0.25],[520,0.6],[700,0]]:[[0,0.8],[90,0.2],[170,0.65],[330,0]];
   seq.forEach(([d,o])=>setTimeout(()=>{FLASH.style.opacity=(o*(1-dist*0.45)).toFixed(2);},d));
   setTimeout(()=>{AUDIO.thunder(dist,heavy);if(heavy){SHK.vy+=0.6;SHK.vr+=(Math.random()-0.5)*2.5;SHK.wv+=(Math.random()<0.5?-1:1)*90;}else if(dist<0.35){SHK.vy+=0.22;SHK.vr+=(Math.random()-0.5)*0.8;}},heavy?120+dist*800:300+dist*3200);}
+function noirFlash(){   // leichter Blitz: kurzes, schwaches Aufflackern, ferner Donner, kein Wackeln
+  if(Math.random()<0.4)horrorPath();   // manchmal steht im Blitz kurz jemand auf dem Weg
+  const dist=0.55+Math.random()*0.45,seq=Math.random()<0.4?[[0,0.34],[80,0.08],[160,0.28],[300,0]]:[[0,0.3],[110,0]];
+  seq.forEach(([d,o])=>setTimeout(()=>{FLASH.style.opacity=(o*(1-dist*0.4)).toFixed(2);},d));
+  setTimeout(()=>{try{AUDIO.thunder(dist,false);}catch(e){}},500+dist*3200);}
 function windFx(dt,t){
   if(!STORMFX){if(WIND.k||WIND.g){WIND.k=WIND.g=WIND.x=WIND.z=0;AUDIO.setWind(0,false);}return;}
   WIND.next-=dt;
