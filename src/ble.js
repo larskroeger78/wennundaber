@@ -3,6 +3,9 @@
 //  - Zwift Click: experimentell (proprietäres, teils verschlüsseltes Protokoll), siehe ClickPad
 const U16 = n => '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
 export const BLE_OK = typeof navigator !== 'undefined' && !!navigator.bluetooth;
+// Diagnose-Protokoll (nur im Speicher, wird nirgendwohin gesendet): Menue -> "Diagnose-Protokoll speichern"
+export const DIAG = { lines: [], t0: typeof performance !== 'undefined' ? performance.now() : 0, add(s) { const t = ((performance.now() - this.t0) / 1000).toFixed(1); this.lines.push(t + ' s  ' + s); if (this.lines.length > 6000) this.lines.splice(0, 1000); } };
+const hex = dv => { try { return Array.from(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)).map(b => b.toString(16).padStart(2, '0')).join(' '); } catch (_) { return '?'; } };
 
 // ---------- Parser (rein, testbar) ----------
 // FTMS Indoor Bike Data (0x2AD2): Flags uint16, danach Felder in fester Reihenfolge, je nach Flag-Bit
@@ -66,7 +69,8 @@ export class Trainer {
     });
     try { localStorage.setItem('miworu_trn_id', dev.id); } catch (_) {}
     this.name = dev.name || 'Trainer';
-    dev.addEventListener('gattserverdisconnected', () => { this.connected = false; this.canControl = false; this.power = 0; this.cadence = 0; this.status = 'Verbindung verloren'; this.onChange(); });
+    DIAG.add('TRAINER verbinden: ' + this.name + (devArg ? ' (automatisch, gemerktes Geraet)' : ' (Auswahlfenster)'));
+    dev.addEventListener('gattserverdisconnected', () => { DIAG.add('TRAINER getrennt'); this.connected = false; this.canControl = false; this.power = 0; this.cadence = 0; this.status = 'Verbindung verloren'; this.onChange(); });
     const srv = await dev.gatt.connect();
     this.dev = dev; this.srv = srv;
     let ok = false;
@@ -81,8 +85,10 @@ export class Trainer {
       });
       await bd.startNotifications();
       try {
+        DIAG.add('FTMS-Dienst (0x1826) gefunden');
         this.ctrl = await s.getCharacteristic(U16(0x2ad9));
-        await this.ctrl.startNotifications().catch(() => {});
+        this.ctrl.addEventListener('characteristicvaluechanged', e => DIAG.add('Control-Point-Antwort: ' + hex(e.target.value) + '  (80 <Befehl> 01 = ok, 02 = nicht unterstuetzt, 03 = ungueltig, 04 = fehlgeschlagen, 05 = keine Kontrolle)'));
+        await this.ctrl.startNotifications().catch(e => DIAG.add('Control-Point startNotifications FEHLER: ' + (e && e.message || e)));
         await this._write([0x00]);          // Request Control
         await this._write([0x07]);          // Start/Resume
         this.canControl = true;
@@ -92,11 +98,14 @@ export class Trainer {
           const mn = ir.getInt16(0, true) / 10, mx = ir.getInt16(2, true) / 10;
           if (isFinite(mn) && isFinite(mx) && mx > mn) { this.minGrade = mn; this.maxGrade = mx; }
           console.info('Trainer Steigungsbereich:', mn, '..', mx, '%');
-        } catch (_) { /* Trainer meldet keinen Bereich */ }
-      } catch (e) { this.canControl = false; }
+          DIAG.add('Steigungsbereich des Trainers: ' + mn + ' .. ' + mx + ' %');
+        } catch (e) { DIAG.add('Steigungsbereich nicht lesbar: ' + (e && e.message || e)); /* Trainer meldet keinen Bereich */ }
+        DIAG.add('Widerstand steuerbar: ja (Request Control gesendet)');
+      } catch (e) { this.canControl = false; DIAG.add('FTMS-Steuerung FEHLER, Widerstand nicht steuerbar: ' + (e && e.name || '') + ' ' + (e && e.message || e)); }
       ok = true;
-    } catch (e) { /* kein FTMS -> Fallback */ }
+    } catch (e) { DIAG.add('Kein FTMS: ' + (e && e.name || '') + ' ' + (e && e.message || e) + ' -> Fallback Leistungsmesser'); /* kein FTMS -> Fallback */ }
     if (!ok) {
+      DIAG.add('Fallback: nur Leistung (0x1818), Widerstand NICHT steuerbar');
       const s = await srv.getPrimaryService(U16(0x1818));
       const pm = await s.getCharacteristic(U16(0x2a63));
       pm.addEventListener('characteristicvaluechanged', e => {
@@ -111,7 +120,8 @@ export class Trainer {
   }
   _write(bytes) {
     const buf = new Uint8Array(bytes);
-    this._q = this._q.then(() => this.ctrl.writeValueWithResponse(buf)).catch(() => {});
+    DIAG.add('Senden: ' + hex({ buffer: buf.buffer, byteOffset: 0, byteLength: buf.length }));
+    this._q = this._q.then(() => this.ctrl.writeValueWithResponse(buf)).catch(e => DIAG.add('Schreiben FEHLER: ' + (e && e.name || '') + ' ' + (e && e.message || e)));
     return this._q;
   }
   // Steigung in % (Gelände) + Rollwiderstand-Beiwert; wird gedrosselt gesendet
@@ -121,9 +131,10 @@ export class Trainer {
     if (!force && this._lastSent !== null && Math.abs(g - this._lastSent) < 0.2 && now - this._lastT < 3000) return;
     if (!force && now - this._lastT < 700) return;
     this._lastSent = g; this._lastT = now;
+    DIAG.add('Steigung an Trainer: ' + g.toFixed(1) + ' % (gewuenscht ' + gradePct.toFixed(1) + ' %)');
     const b = new Uint8Array(7), dv = new DataView(b.buffer);
     b[0] = 0x11; dv.setInt16(1, 0, true); dv.setInt16(3, Math.round(g * 100), true); b[5] = Math.round(crr / 0.0001); b[6] = Math.round(0.38 / 0.01 * 0.84);   // Wind 0, Steigung 0,01 %, Crr 0,0001, Cw 0,01 kg/m
-    this._q = this._q.then(() => this.ctrl.writeValueWithResponse(b)).catch(() => {});
+    this._q = this._q.then(() => this.ctrl.writeValueWithResponse(b)).catch(e => DIAG.add('Steigung schreiben FEHLER: ' + (e && e.name || '') + ' ' + (e && e.message || e)));
   }
   stop() { if (this.connected && this.canControl) this._write([0x08, 0x01]); }
 }
