@@ -385,6 +385,8 @@ if(!ROUTE)(function(){
 })();
 const allHash=makeHash(0,N);
 const gnd=(x,z)=>ground(allHash,x,z);
+// Hoehe wie sie das 4-m-Bodennetz tatsaechlich zeigt (Streuobjekte sitzen darauf; in Spitzkehren weicht das feine Hoehenmodell sonst ab und Steine/Blaetter/Wurzeln schweben)
+const gndM=(x,z)=>{if(!ROUTE)return gnd(x,z);const gx=Math.floor((x-FG.ox)/4)*4+FG.ox,gz=Math.floor((z-FG.oz)/4)*4+FG.oz,u=(x-gx)/4,w=(z-gz)/4;return gnd(gx,gz)*(1-u)*(1-w)+gnd(gx+4,gz)*u*(1-w)+gnd(gx,gz+4)*(1-u)*w+gnd(gx+4,gz+4)*u*w;};
 
 const HS=new Float32Array(N+1),GR=new Float32Array(N+1),KV=new Float32Array(N+1);
 for(let i=0;i<N;i++){HS[i]=Math.atan2(PX[i+1]-PX[i],PZ[i+1]-PZ[i]);GR[i]=(PY[i+1]-PY[i])/SEG*100;}
@@ -1073,12 +1075,12 @@ const DUM=new THREE.Object3D(),TC=new THREE.Color();
 // Baumart je Strecke: Wuppertal/Hagen/Iserlohn dichte Fichten (Nadelwald), Bergkamen Birken; andere Strecken wie bisher
 const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?'fir':(RT===ROUTES.tour2?'birch':null);
 const firGeo=(function(){   // dichte Tanne: 8 ueberlappende, unten ausgefranste Aststockwerke plus geschlossener Kern, keine Luecken zwischen den Stockwerken
-  const pos=[],nrm=[],uv=[],S=9,T=8;
+  const pos=[],nrm=[],uv=[],S=14,T=8,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
   const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0],U[q][1]);const l=Math.hypot(N[q][0],N[q][1],N[q][2]);nrm.push(N[q][0]/l,N[q][1]/l,N[q][2]/l);}};
   for(let i=0;i<T;i++){
     const yb=i*0.1,hh=0.3,r=0.54*(1-i*0.105),ph=i*0.7;
     for(let k=0;k<S;k++){
-      const a0=ph+k/S*6.2832,a1=ph+(k+1)/S*6.2832,am=(a0+a1)/2,j0=(k%2?0.8:1),j1=((k+1)%2?0.8:1);
+      const a0=ph+k/S*6.2832,a1=ph+(k+1)/S*6.2832,am=(a0+a1)/2,j0=jt(k%S,i),j1=jt((k+1)%S,i);
       const P=[[Math.cos(a0)*r*j0,yb-(k%2?0.03:0),Math.sin(a0)*r*j0],[Math.cos(a1)*r*j1,yb-((k+1)%2?0.03:0),Math.sin(a1)*r*j1],[Math.cos(am)*r*0.05,yb+hh,Math.sin(am)*r*0.05]];
       tri(P,[[k/S*2,i*0.12],[(k+1)/S*2,i*0.12],[(k+0.5)/S*2,i*0.12+0.35]],[[Math.cos(a0),0.55,Math.sin(a0)],[Math.cos(a1),0.55,Math.sin(a1)],[Math.cos(am),0.9,Math.sin(am)]]);
     }
@@ -1329,46 +1331,46 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       const stp=STEEP[i],pr=clamp((dn-2)/7,0,1)*(ROUTE&&SURF[i]===1?0.85:1),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
       if(WILD==='root'&&rnd()<Math.min(1,pr*(0.35+0.5*stp))){   // Laengswurzel: zieht sich ein paar Meter am/auf dem Weg entlang
         const hw=hw0(i),o=(rnd()*2-1)*hw*0.8,x=PX[i]+rx*o,z=PZ[i]+rz*o,rr=0.035+rnd()*0.05+stp*0.03,L=2+rnd()*3.2;
-        BUMPS.push({s:i*SEG,o0:o-0.25,o1:o+0.25,a:0.25+rr*2});roots.push({x:x,y:gnd(x,z)+rr*0.4,z:z,L:L,r:rr,a:Math.atan2(-rz,rx)+Math.PI/2+(rnd()-0.5)*0.35,t:rnd()});
+        BUMPS.push({s:i*SEG,o0:o-0.25,o1:o+0.25,a:0.25+rr*2});roots.push({x:x,y:gndM(x,z)+rr*0.4,z:z,L:L,r:rr,a:Math.atan2(-rz,rx)+Math.PI/2+(rnd()-0.5)*0.35,t:rnd()});
       }
       for(let wq=0,nw=1+(stp>0.35&&rnd()<stp*0.9?1:0)+(stp>0.7&&rnd()<0.5?1:0)+(W_ROOT>1.5&&rnd()<0.45?1:0);wq<nw;wq++)if(rnd()<Math.min(1,pr*(0.8+1.0*stp)*W_ROOT)){
         const hw=HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7)*0.9,o0=-hw*(0.7+rnd()*0.3),o1=hw*(0.7+rnd()*0.3),Lf=o1-o0,L=Lf*(0.45+rnd()*0.5),oc=rnd()<0.5?o0+L/2:o1-L/2,sk=(rnd()-0.5)*0.9;
         const x=PX[i]+rx*oc,z=PZ[i]+rz*oc;
-        const rr=0.04+rnd()*0.05+stp*(0.03+rnd()*0.07);BUMPS.push({s:i*SEG,o0:o0-0.1,o1:o1+0.1,a:0.45+rnd()*0.35+rr*1.5});roots.push({x:x,y:gnd(x,z)+rr*0.4,z:z,L:L/Math.cos(sk),r:rr,a:Math.atan2(-rz,rx)+sk,t:rnd()});
-        if(rnd()<0.4+0.4*stp){const x2=x+Math.sin(h)*0.5,z2=z+Math.cos(h)*0.5;roots.push({x:x2,y:gnd(x2,z2)+0.03,z:z2,L:L*0.6,r:0.025+rnd()*0.03+stp*0.05,a:Math.atan2(-rz,rx)+sk+(rnd()-0.5)*0.6,t:rnd()});}
+        const rr=0.04+rnd()*0.05+stp*(0.03+rnd()*0.07);BUMPS.push({s:i*SEG,o0:o0-0.1,o1:o1+0.1,a:0.45+rnd()*0.35+rr*1.5});roots.push({x:x,y:gndM(x,z)+rr*0.4,z:z,L:L/Math.cos(sk),r:rr,a:Math.atan2(-rz,rx)+sk,t:rnd()});
+        if(rnd()<0.4+0.4*stp){const x2=x+Math.sin(h)*0.5,z2=z+Math.cos(h)*0.5;roots.push({x:x2,y:gndM(x2,z2)+0.03,z:z2,L:L*0.6,r:0.025+rnd()*0.03+stp*0.05,a:Math.atan2(-rz,rx)+sk+(rnd()-0.5)*0.6,t:rnd()});}
         if(stp>0.4&&rnd()<0.55){   // Wurzelverzweigung: kurzer dicker Ast längs/schräg zum Weg
           const ob=(rnd()*2-1)*hw*0.6,x3=PX[i]+rx*ob,z3=PZ[i]+rz*ob,rb=0.04+rnd()*0.08*stp+0.03;
-          roots.push({x:x3,y:gnd(x3,z3)+rb*0.4,z:z3,L:0.5+rnd()*1.1,r:rb,a:Math.atan2(-rz,rx)+Math.PI/2+(rnd()-0.5)*1.1,t:rnd()});
+          roots.push({x:x3,y:gndM(x3,z3)+rb*0.4,z:z3,L:0.5+rnd()*1.1,r:rb,a:Math.atan2(-rz,rx)+Math.PI/2+(rnd()-0.5)*1.1,t:rnd()});
         }
       }
       if(rnd()<pr*(0.55+1.0*stp)*W_ROOT){   // duenne Wurzelstraenge und ab und zu eine dicke Wurzel zusaetzlich zu den Querwurzeln
         const hw=hw0(i);
-        for(let q=0,nq=1+(rnd()*3|0)+Math.round(stp*2);q<nq;q++){const o=(rnd()*2-1)*hw*1.15,x=PX[i]+rx*o,z=PZ[i]+rz*o,rr=0.010+rnd()*0.02;roots.push({x:x,y:gnd(x,z)+rr*0.3,z:z,L:0.7+rnd()*1.9,r:rr,a:Math.atan2(-rz,rx)+(rnd()-0.5)*2.6,t:rnd()});}
-        if(rnd()<0.2+0.55*stp){const o=(rnd()*2-1)*hw*0.8,x=PX[i]+rx*o,z=PZ[i]+rz*o,rr=0.075+rnd()*0.07+stp*0.07;BUMPS.push({s:i*SEG,o0:o-0.9,o1:o+0.9,a:0.55+rnd()*0.3});roots.push({x:x,y:gnd(x,z)+rr*0.35,z:z,L:1.0+rnd()*1.5,r:rr,a:Math.atan2(-rz,rx)+(rnd()-0.5)*1.0,t:rnd()});}
+        for(let q=0,nq=1+(rnd()*3|0)+Math.round(stp*2);q<nq;q++){const o=(rnd()*2-1)*hw*1.15,x=PX[i]+rx*o,z=PZ[i]+rz*o,rr=0.010+rnd()*0.02;roots.push({x:x,y:gndM(x,z)+rr*0.3,z:z,L:0.7+rnd()*1.9,r:rr,a:Math.atan2(-rz,rx)+(rnd()-0.5)*2.6,t:rnd()});}
+        if(rnd()<0.2+0.55*stp){const o=(rnd()*2-1)*hw*0.8,x=PX[i]+rx*o,z=PZ[i]+rz*o,rr=0.075+rnd()*0.07+stp*0.07;BUMPS.push({s:i*SEG,o0:o-0.9,o1:o+0.9,a:0.55+rnd()*0.3});roots.push({x:x,y:gndM(x,z)+rr*0.35,z:z,L:1.0+rnd()*1.5,r:rr,a:Math.atan2(-rz,rx)+(rnd()-0.5)*1.0,t:rnd()});}
       }
       if(dn>=3.5&&rnd()<0.012*Math.min(1,dn/10)*(1+2.5*stp)*W_STONE){   // Absprungstein: schraege, halb eingegrabene Felsplatte, die wie eine kleine Rampe nach oben zeigt
         const hw=hw0(i),o=(rnd()*2-1)*hw*0.55,x=PX[i]+rx*o,z=PZ[i]+rz*o,w=0.4+rnd()*0.4+stp*0.25,hh=0.12+rnd()*0.1+stp*0.08;
         BUMPS.push({s:i*SEG,o0:o-w-0.1,o1:o+w+0.1,a:0.6+rnd()*0.3});
-        stones.push({x:x,y:gnd(x,z)+hh*(-0.1+rnd()*0.2),z:z,w:w,hh:hh,zl:0.7+rnd()*0.5,t:0.55+rnd()*0.4,k:{p:Math.atan(dn/100)-(0.28+rnd()*0.2),y:h,r:(rnd()-0.5)*0.2}});
+        stones.push({x:x,y:gndM(x,z)+hh*(-0.1+rnd()*0.2),z:z,w:w,hh:hh,zl:0.7+rnd()*0.5,t:0.55+rnd()*0.4,k:{p:Math.atan(dn/100)-(0.28+rnd()*0.2),y:h,r:(rnd()-0.5)*0.2}});
       }
       if(ROUTE&&SURF[i]>=1&&dn>=5&&(FEAT.length===0||i*SEG-FEAT[FEAT.length-1].s>(FEAT[FEAT.length-1].k==='j'?120:22))){   // Abfahrten: Kanten, kleine Drops und ab und zu ein Sprung
         const kv=Math.abs(KV[i]),r=rnd(),pd=Math.min(1,dn/12);
         const t1=TABS.length===0&&SURF[i]>=1&&dn>=6&&dn<=22&&kv<0.05;   // erste Table gleich am ersten Downhill (Testpunkt)
         if(((kv<0.03&&SURF[i]>=1&&dn<=18&&dn>=3.5&&r<0.085*pd&&(TABS.length===0||i*SEG-TABS[TABS.length-1].s0>150))||t1)&&i*SEG>40){const K=TABS.length>0&&rnd()<0.45,H=(K?0.5:0.65)+rnd()*0.15,s0=i*SEG;TABS.push({s0:s0,H:H,K:K,L:K?3.8:10.2});FEAT.push({s:s0+(K?3.2:6.0),k:'j',a:1});}   // Table: Anfahrt, Plateau, Landung
         else if(r<(0.012*pd+0.004)*(1+1.2*stp)){const big=rnd()<0.3,a=big?1.5+rnd()*0.8:0.7+rnd()*0.6;FEAT.push({s:i*SEG,k:'e',a:a});   // Kante/Drop: quer liegende Steinplatte oder Absatz
-          const hh=HS[i],ox=(rnd()-0.5)*hw0(i)*0.5,x=PX[i]-Math.cos(hh)*ox,z=PZ[i]+Math.sin(hh)*ox;edges.push({x:x,y:gnd(x,z),z:z,h:hh,w:big?1.3:0.8});}
+          const hh=HS[i],ox=(rnd()-0.5)*hw0(i)*0.5,x=PX[i]-Math.cos(hh)*ox,z=PZ[i]+Math.sin(hh)*ox;edges.push({x:x,y:gndM(x,z),z:z,h:hh,w:big?1.3:0.8});}
       }
       const ns=Math.round(pr*(3+rnd()*6)*(1+1.6*stp)*W_STONE);
       if(stp>0.3&&rnd()<0.28*stp*W_STONE){   // Steinfeld: einzelne grosse Brocken in steilen Abfahrten
         const hw=hw0(i),o=(rnd()*2-1)*hw*0.85,x=PX[i]+rx*o,z=PZ[i]+rz*o,w=0.2+rnd()*0.32,hh=w*(0.45+rnd()*0.35);
-        BUMPS.push({s:i*SEG,o0:o-w-0.2,o1:o+w+0.2,a:0.5+w*1.3});stones.push({x:x,y:gnd(x,z)+hh*(-0.25+rnd()*0.25),z:z,w:w,hh:hh,t:rnd()});
+        BUMPS.push({s:i*SEG,o0:o-w-0.2,o1:o+w+0.2,a:0.5+w*1.3});stones.push({x:x,y:gndM(x,z)+hh*(-0.25+rnd()*0.25),z:z,w:w,hh:hh,t:rnd()});
       }
       for(let k=0;k<ns;k++){
         const hw=HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7),o=(rnd()*2-1)*hw*(rnd()<0.7?0.95:1.6),x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG;
         const w=0.05+Math.pow(rnd(),2.4)*0.17*(1+0.9*stp);
         if(w>0.07)BUMPS.push({s:i*SEG+(rnd()-0.5)*SEG*0.8,o0:o-0.3-w,o1:o+0.3+w,a:0.15+w*3});
-        const hh=w*(0.35+rnd()*0.3);stones.push({x:x,y:gnd(x,z)+hh*(-0.4+rnd()*0.38),z:z,w:w*(0.8+rnd()*0.6),hh:hh,t:rnd()});   // etwa zur Haelfte im Boden eingegraben
-        if(w>0.11&&rnd()<0.6){for(let q=0;q<1+(rnd()*2|0);q++){const ax=x+(rnd()-0.5)*0.5,az=z+(rnd()-0.5)*0.5,w2=w*(0.3+rnd()*0.4),h2=w2*(0.4+rnd()*0.3);stones.push({x:ax,y:gnd(ax,az)+h2*(-0.4+rnd()*0.3),z:az,w:w2,hh:h2,t:rnd()});}}   // kleine Begleitsteine
+        const hh=w*(0.35+rnd()*0.3);stones.push({x:x,y:gndM(x,z)+hh*(-0.4+rnd()*0.38),z:z,w:w*(0.8+rnd()*0.6),hh:hh,t:rnd()});   // etwa zur Haelfte im Boden eingegraben
+        if(w>0.11&&rnd()<0.6){for(let q=0;q<1+(rnd()*2|0);q++){const ax=x+(rnd()-0.5)*0.5,az=z+(rnd()-0.5)*0.5,w2=w*(0.3+rnd()*0.4),h2=w2*(0.4+rnd()*0.3);stones.push({x:ax,y:gndM(ax,az)+h2*(-0.4+rnd()*0.3),z:az,w:w2,hh:h2,t:rnd()});}}   // kleine Begleitsteine
       }
     }
     const rm=new THREE.InstancedMesh(rootG,farGrow(new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,bumpMap:barkTex,bumpScale:2.5,side:THREE.DoubleSide}),false),Math.max(1,roots.length));rm.count=roots.length;
@@ -1383,7 +1385,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
         if(ROUTE&&SURF[i]===0)continue;
         const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),hw=hw0(i),dn=Math.max(0,-GR[i]),fd=forestD(PX[i],PZ[i]),at=()=>{const o=(rnd()*2-1)*hw*(rnd()<0.75?1.1:1.9),al=(rnd()-0.5)*SEG;return [PX[i]+rx*o+Math.sin(h)*al,PZ[i]+rz*o+Math.cos(h)*al];};
         const np=Math.round((2+dn*0.9)*(0.6+rnd()*0.8)*(SURF[i]>=2?1.3:1)*(0.6+0.4*W_STONE));
-        for(let k=0;k<np;k++){const q=at(),w=0.012+Math.pow(rnd(),2)*0.03;pebs.push({x:q[0],y:gnd(q[0],q[1])+w*(-0.2+rnd()*0.3),z:q[1],w:w,t:rnd()});}
+        for(let k=0;k<np;k++){const q=at(),w=0.012+Math.pow(rnd(),2)*0.03;pebs.push({x:q[0],y:gndM(q[0],q[1])+w*(-0.2+rnd()*0.3),z:q[1],w:w,t:rnd()});}
         if(fd>0.25){
           for(let k=0,n=2+(rnd()*3|0);k<n;k++){const q=at();ndl.push({x:q[0],z:q[1],s:0.25+rnd()*0.5,r:rnd()*6.283,t:rnd()});}
           if(rnd()<0.8)for(let k=0,n=1+(rnd()*2|0);k<n;k++){const q=at();twg.push({x:q[0],z:q[1],L:0.15+Math.pow(rnd(),1.5)*0.7,r:0.005+rnd()*0.01,a:rnd()*6.283,t:rnd()});}
@@ -1397,14 +1399,14 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       const ng=new THREE.PlaneGeometry(1,1);ng.rotateX(-Math.PI/2);
       const nm=new THREE.InstancedMesh(ng,new THREE.MeshLambertMaterial({map:nt,alphaTest:0.35,side:THREE.DoubleSide}),Math.max(1,ndl.length));nm.count=ndl.length;
       const up=new THREE.Vector3(0,1,0),qn=new THREE.Quaternion(),qy=new THREE.Quaternion(),nv=new THREE.Vector3();
-      ndl.forEach((r,i)=>{const y0=gnd(r.x,r.z),gx=gnd(r.x+0.4,r.z)-y0,gz=gnd(r.x,r.z+0.4)-y0;nv.set(-gx/0.4,1,-gz/0.4).normalize();qn.setFromUnitVectors(up,nv);qy.setFromAxisAngle(up,r.r);DUM.quaternion.copy(qn).multiply(qy);DUM.position.set(r.x,y0+0.014,r.z);DUM.scale.set(r.s,1,r.s*(0.7+rnd()*0.5));DUM.updateMatrix();nm.setMatrixAt(i,DUM.matrix);const k=0.7+r.t*0.6;nm.setColorAt(i,TC.setRGB(k,k*0.95,k*0.9));});
+      ndl.forEach((r,i)=>{const y0=gndM(r.x,r.z),gx=gndM(r.x+0.4,r.z)-y0,gz=gndM(r.x,r.z+0.4)-y0;nv.set(-gx/0.4,1,-gz/0.4).normalize();qn.setFromUnitVectors(up,nv);qy.setFromAxisAngle(up,r.r);DUM.quaternion.copy(qn).multiply(qy);DUM.position.set(r.x,y0+0.014,r.z);DUM.scale.set(r.s,1,r.s*(0.7+rnd()*0.5));DUM.updateMatrix();nm.setMatrixAt(i,DUM.matrix);const k=0.7+r.t*0.6;nm.setColorAt(i,TC.setRGB(k,k*0.95,k*0.9));});
       nm.receiveShadow=true;nm.frustumCulled=false;scene.add(nm);
       const tg=new THREE.CylinderGeometry(1,0.7,1,5);tg.rotateZ(Math.PI/2);
       const tw=new THREE.InstancedMesh(tg,new THREE.MeshStandardMaterial({roughness:1,color:0xffffff}),Math.max(1,twg.length));tw.count=twg.length;
-      twg.forEach((r,i)=>{DUM.rotation.set(0,r.a,(rnd()-0.5)*0.15);DUM.position.set(r.x,gnd(r.x,r.z)+r.r*0.6,r.z);DUM.scale.set(r.L,r.r,r.r);DUM.updateMatrix();tw.setMatrixAt(i,DUM.matrix);const k=0.18+r.t*0.22;tw.setColorAt(i,TC.setRGB(k*1.2,k*0.9,k*0.65));});
+      twg.forEach((r,i)=>{DUM.rotation.set(0,r.a,(rnd()-0.5)*0.15);DUM.position.set(r.x,gndM(r.x,r.z)+r.r*0.6,r.z);DUM.scale.set(r.L,r.r,r.r);DUM.updateMatrix();tw.setMatrixAt(i,DUM.matrix);const k=0.18+r.t*0.22;tw.setColorAt(i,TC.setRGB(k*1.2,k*0.9,k*0.65));});
       tw.receiveShadow=true;tw.frustumCulled=false;scene.add(tw);
       const cg=new THREE.SphereGeometry(1,6,5),cm=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({roughness:1,color:0x4a3322,flatShading:true}),Math.max(1,cns.length));cm.count=cns.length;
-      cns.forEach((r,i)=>{DUM.rotation.set(0,r.a,(rnd()-0.5)*0.6);DUM.position.set(r.x,gnd(r.x,r.z)+r.s*0.4,r.z);DUM.scale.set(r.s*1.6,r.s,r.s);DUM.updateMatrix();cm.setMatrixAt(i,DUM.matrix);});
+      cns.forEach((r,i)=>{DUM.rotation.set(0,r.a,(rnd()-0.5)*0.6);DUM.position.set(r.x,gndM(r.x,r.z)+r.s*0.4,r.z);DUM.scale.set(r.s*1.6,r.s,r.s);DUM.updateMatrix();cm.setMatrixAt(i,DUM.matrix);});
       cm.receiveShadow=true;cm.frustumCulled=false;scene.add(cm);
       window.__rs=window.__rs||{};window.__rs.fine={pebbles:pebs.length,needles:ndl.length,twigs:twg.length,cones:cns.length};
     }
@@ -1421,7 +1423,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
           for(let k=i0;k<=i1;k++){const h=HS[k],rx=-Math.cos(h),rz=Math.sin(h),t=(k-i0)/(i1-i0),
               o=base+Math.sin(k*0.11+ph)*0.42+Math.sin(k*0.29+ph2)*0.2+Math.sin(k*0.83+ph3)*0.07,   // schlaengelt und sucht sich seinen Weg
               ed=Math.pow(Math.sin(Math.PI*t),0.7),w=wd*ed*(0.45+0.75*Math.abs(Math.sin(k*0.23+ph2))+0.25*Math.sin(k*0.9+ph));   // laeuft duenn aus, mal breiter, mal schmal
-            [-1,1].forEach(q=>{const x=PX[k]+rx*(o+q*w),z=PZ[k]+rz*(o+q*w);P.push(x,gnd(x,z)+0.025,z);U.push((q+1)/2,v0/1.5);});
+            [-1,1].forEach(q=>{const x=PX[k]+rx*(o+q*w),z=PZ[k]+rz*(o+q*w);P.push(x,gndM(x,z)+0.025,z);U.push((q+1)/2,v0/1.5);});
             if(k<i1){const b=vi;I.push(b,b+2,b+1,b+1,b+2,b+3);}
             vi+=2;v0+=SEG;}}}
         i=j;}
@@ -1438,7 +1440,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       const P=[],U=[],I=[],S={};let vi=0;
       TABS.forEach(t=>{const n=Math.round((t.L+0.2)/0.4);
         for(let k=0;k<=n;k++){const ss=t.s0+k*0.4,hh=tabH(ss);sample(ss,S);const ii=Math.min(N-1,Math.floor(ss/SEG)),hw=Math.max(1.1,Math.min(1.5,HW[ii]*0.9)),rx=-Math.cos(S.h),rz=Math.sin(S.h);
-          [[-(hw+0.8),0],[-hw,1],[hw,1],[hw+0.8,0]].forEach(q=>{const x=S.x+rx*q[0],z=S.z+rz*q[0];P.push(x,gnd(x,z)+(q[1]?hh+0.02:-0.04),z);U.push(q[0]/2,ss/2);});
+          [[-(hw+0.8),0],[-hw,1],[hw,1],[hw+0.8,0]].forEach(q=>{const x=S.x+rx*q[0],z=S.z+rz*q[0];P.push(x,gndM(x,z)+(q[1]?hh+0.02:-0.04),z);U.push(q[0]/2,ss/2);});
           if(k<n){const b0=vi;for(let c=0;c<3;c++){I.push(b0+c,b0+c+4,b0+c+1,b0+c+1,b0+c+4,b0+c+5);}}
           vi+=4;}
       });
@@ -1453,7 +1455,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   {
     const hwOf=i=>HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7);
     const pud=[],leaves=[],pudW=[];
-    const pgH=(x,z)=>{let h=gnd(x,z);if(ROUTE){const gx=Math.floor((x-FG.ox)/4)*4+FG.ox,gz=Math.floor((z-FG.oz)/4)*4+FG.oz,u=(x-gx)/4,w=(z-gz)/4;h=Math.max(h,gnd(gx,gz)*(1-u)*(1-w)+gnd(gx+4,gz)*u*(1-w)+gnd(gx,gz+4)*(1-u)*w+gnd(gx+4,gz+4)*u*w);}return h+0.05;};   // Hoehe wie das 4-m-Bodennetz sie zeigt (sonst steckt die Pfuetze auf gewoelbtem Boden darunter und erscheint erst direkt vor dem Rad)
+    const pgH=(x,z)=>Math.max(gnd(x,z),gndM(x,z))+0.05;   // Hoehe wie das 4-m-Bodennetz sie zeigt (sonst steckt die Pfuetze auf gewoelbtem Boden darunter und erscheint erst direkt vor dem Rad)
     for(let i=2;i<N-2;i++){
       const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),hw=hwOf(i),dirt=!ROUTE||SURF[i]>0;
       if(dirt&&Math.abs(GR[i])<3&&rnd()<0.06){
@@ -1516,7 +1518,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     const LUP=new THREE.Vector3(0,1,0),LNV=new THREE.Vector3(),LQN=new THREE.Quaternion(),LQY=new THREE.Quaternion();
     const PAL=[[0.62,0.26,0.07],[0.72,0.40,0.09],[0.55,0.18,0.06],[0.60,0.50,0.14],[0.38,0.22,0.09],[0.45,0.30,0.10]];
     leaves.forEach((l,i)=>{
-      {const y0=gnd(l.x,l.z),gx=gnd(l.x+0.4,l.z)-y0,gz=gnd(l.x,l.z+0.4)-y0;LNV.set(-gx/0.4,1,-gz/0.4).normalize();LQN.setFromUnitVectors(LUP,LNV);LQY.setFromAxisAngle(LUP,l.r);DUM.quaternion.copy(LQN).multiply(LQY);DUM.rotateX((rnd()-0.5)*0.12);DUM.position.set(l.x,y0+0.008+rnd()*0.01,l.z);}   // liegt flach auf dem Boden (an der Neigung ausgerichtet), schwebt nicht
+      {const y0=gndM(l.x,l.z),gx=gndM(l.x+0.4,l.z)-y0,gz=gndM(l.x,l.z+0.4)-y0;LNV.set(-gx/0.4,1,-gz/0.4).normalize();LQN.setFromUnitVectors(LUP,LNV);LQY.setFromAxisAngle(LUP,l.r);DUM.quaternion.copy(LQN).multiply(LQY);DUM.rotateX((rnd()-0.5)*0.12);DUM.position.set(l.x,y0+0.008+rnd()*0.01,l.z);}   // liegt flach auf dem Boden (an der Neigung ausgerichtet), schwebt nicht
       DUM.scale.set(l.s*0.7,1,l.s);DUM.updateMatrix();lm.setMatrixAt(i,DUM.matrix);
       const c=PAL[(l.t*PAL.length)|0],k=0.75+rnd()*0.5;lm.setColorAt(i,TC.setRGB(c[0]*k,c[1]*k,c[2]*k));
     });
