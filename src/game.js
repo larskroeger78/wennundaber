@@ -3249,7 +3249,7 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
     const pyAt=(x,z)=>{for(let i=0;i<PYL.length;i++)if(Math.hypot(PYL[i].x-x,PYL[i].z-z)<9)return PYL[i];return null;};
     O.lines.forEach(L=>{if(L[0]!=='line')return;const q=L[1];for(let i=0;i+3<q.length;i+=2){const a=pyAt(q[i],q[i+1]),b=pyAt(q[i+2],q[i+3]);if(a||b){const ang=Math.atan2(q[i+2]-q[i],q[i+3]-q[i+1]);if(a&&a.a===null)a.a=ang;if(b&&b.a===null)b.a=ang;}}});
     O.nodes.forEach(n=>{const k=n[0],x=n[1],z=n[2],y=G(x,z),hh=n[3]||0,rot=rnd()*6.283;
-      if(nearest(allHash,x,z)&&nD<(HW[nI]||2)+0.9)return;   // nichts im Fahrbereich
+      if(nearest(allHash,x,z)&&nD<(HW[nI]||2)+(k==='tree'||k==='pylon'||k==='mast'||k==='chimney'?0.9:1.6))return;   // nichts im Fahrbereich (Kleinmobiliar mit mehr Abstand)
       if(k==='lamp'){post(x,z,5.2,0.14,0x4a4d52);box(x+0.45,y+5.2,z,1.0,0.12,0.2,rot,0x4a4d52);box(x+0.9,y+5.1,z,0.5,0.12,0.3,rot,0xfff2c0,1.4);}
       else if(k==='bench'){box(x,y+0.45,z,1.7,0.07,0.5,rot,0x8a6a45);box(x-0.2*Math.sin(rot),y+0.8,z-0.2*Math.cos(rot),1.7,0.45,0.06,rot,0x8a6a45);post(x+0.7*Math.cos(rot),z-0.7*Math.sin(rot),0.45,0.1,0x3a3a3a);post(x-0.7*Math.cos(rot),z+0.7*Math.sin(rot),0.45,0.1,0x3a3a3a);}
       else if(k==='table'){box(x,y+0.76,z,2.0,0.06,0.8,rot,0x8a6a45);box(x,y+0.45,z+0.0,2.0,0.06,1.7,rot,0x8a6a45,0.9);post(x,z,0.7,0.12,0x5a4a35);}
@@ -3379,7 +3379,10 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
           // Haltelinien vor dem Uebergang
           [-1,1].forEach(sg=>{const ox=r.px+r.ux*sg*3.2,oz=r.pz+r.uz*sg*3.2;flat(ox-nx*(w/2-0.2),oz-nz*(w/2-0.2),ox+nx*(w/2-0.2),oz+nz*(w/2-0.2),0.35,[0.88,0.88,0.84],G(ox,oz)+0.17,G(ox,oz)+0.17);});
           return;}
-        const side=(((n[1]*7.3+n[2]*3.1)|0)%2)?1:-1,ox=r.px+nx*side*(r.w/2+0.9),oz=r.pz+nz*side*(r.w/2+0.9),oy=G(ox,oz),face=Math.atan2(-nx*side,-nz*side);
+        let side=(((n[1]*7.3+n[2]*3.1)|0)%2)?1:-1;
+        const onRt=(sg)=>{const qx=r.px+nx*sg*(r.w/2+0.9),qz=r.pz+nz*sg*(r.w/2+0.9);return !!(nearest(allHash,qx,qz)&&nD<(HW[nI]||2)+1.6);};   // Mast/Schild darf nicht auf der Fahrstrecke landen (Strecke laeuft oft neben der OSM-Strasse)
+        if(onRt(side)){if(onRt(-side))return;side=-side;}
+        const ox=r.px+nx*side*(r.w/2+0.9),oz=r.pz+nz*side*(r.w/2+0.9),oy=G(ox,oz),face=Math.atan2(-nx*side,-nz*side);
         if(k==='signal'){   // Ampelmast mit dreifeldigem Signalgeber (rot/gelb/gruen), Blickrichtung zur Fahrbahn
           box(ox,oy+1.75,oz,0.14,3.5,0.14,0,0x3b3d40);box(ox-nx*side*0.3,oy+3.2,oz-nz*side*0.3,0.34,1.05,0.28,face,0x232527);
           [[2.95,0xd23a2e],[3.2,0xe0b030],[3.45,0x3aa84a]].forEach(c=>box(ox-nx*side*0.46,oy+c[0],oz-nz*side*0.46,0.2,0.2,0.04,face,c[1]));}
