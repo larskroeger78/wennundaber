@@ -2824,7 +2824,7 @@ function mineHtml(){   // Streckenliste: feste Strecken + eigene GPX-Strecken (Z
   const RS={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',983]};   // km und Hoehenmeter wie im Startbild (nach Aenderung einer Strecke neu auslesen)
   const rs=k=>RS[k]?'<small>'+RS[k][0]+' km · '+RS[k][1]+' hm</small>':'';
   const REG=[['Ruhrgebiet',['tour2','dortmund','buellberg']],['Sauerland & Bergisches Land',['wuppertal2','hagen','hagen2','iserlohn','iserlohn2','hemer']],['Niedersachsen',['ibenstein','deikamm']],['Alpen',['alpen']],['Island',['iceland']]];
-  const VID={hagen:'/assets/video/hagen.mp4'};   // Trail-Videos: Schluessel = Route, Wert = Videodatei
+  const VID={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};   // Trail-Videos: Schluessel = Route, Wert = Videodatei
   const nm={};base.forEach(b=>nm[b[0]]=b[1]);
   if(window.__regIdx===undefined){const ci=REG.findIndex(r=>r[1].indexOf(cur)>=0);window.__regIdx=ci>=0?ci:0;}
   const ri=((window.__regIdx%REG.length)+REG.length)%REG.length,rg=REG[ri];
