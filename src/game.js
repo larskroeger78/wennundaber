@@ -1226,7 +1226,7 @@ const DUM=new THREE.Object3D(),TC=new THREE.Color();
 // Baumart je Strecke: Wuppertal/Hagen/Iserlohn dichte Fichten (Nadelwald), Bergkamen Birken; andere Strecken wie bisher
 const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?'fir':(RT===ROUTES.tour2?'birch':null);
 const firGeo=(function(){   // dichte Tanne: 8 ueberlappende, unten ausgefranste Aststockwerke plus geschlossener Kern, keine Luecken zwischen den Stockwerken
-  const pos=[],nrm=[],uv=[],S=14,T=8,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
+  const pos=[],nrm=[],uv=[],S=12,T=7,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
   const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0],U[q][1]);const l=Math.hypot(N[q][0],N[q][1],N[q][2]);nrm.push(N[q][0]/l,N[q][1]/l,N[q][2]/l);}};
   for(let i=0;i<T;i++){
     const yb=i*0.1,hh=0.3,r=0.54*(1-i*0.105),ph=i*0.7;
@@ -3059,7 +3059,7 @@ function updateFx(dt,now){
     DUST.sz[i]=0.25+u*0.9;DUST.al[i]=0.4*Math.pow(1-u,1.4);}
   DUST.p.visible=any;if(any){DUST.g.attributes.position.needsUpdate=true;DUST.g.attributes.aSize.needsUpdate=true;DUST.g.attributes.aAlpha.needsUpdate=true;}
   // Tempo: Randunschaerfe und Vignette, Sonnenstrahlen (nur Stufe Hoch)
-  SPD+=((run?sstep(6.9,19,st.v):0)-SPD)*Math.min(1,dt*2.5);   // Tempogefuehl ab ca. 25 km/h (vorher erst ab 43), volle Staerke ab ca. 68 km/h; Rand-Unschaerfe und Vignette liegen schon im Nachbearbeitungs-Shader, kosten nichts extra
+  SPD+=(0-SPD)*Math.min(1,dt*2.5);   // Tempogefuehl ab ca. 25 km/h (vorher erst ab 43), volle Staerke ab ca. 68 km/h; Rand-Unschaerfe und Vignette liegen schon im Nachbearbeitungs-Shader, kosten nichts extra
   if(FXon&&FXP){const U=FXP.uniforms;U.spd.value=SPD;
     camera.getWorldDirection(_gd);const fc=_gd.dot(SUN);let ray=0;
     if(BK&&fc>0.12&&!NIGHT&&WX!==2){_gs.copy(c).addScaledVector(SUN,1000).project(camera);U.sunUV.value.set(_gs.x*0.5+0.5,_gs.y*0.5+0.5);
