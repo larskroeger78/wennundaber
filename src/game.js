@@ -3731,7 +3731,7 @@ function wlSpawnGroup(kind,x,z){   // Wildschweine kommen in Rotten: 2-3 Bachen 
   return grp;
 }
 function wlSpawnTry(){
-  const kinds=['boar','boar','boar','boar','boar','boar','boar','doe','doe'];   // Wildschweine ca. 30 % seltener, Hirsche und Rehe ca. 20 % haeufiger (zusammen mit dem laengeren Abstand unten)
+  const kinds=['boar','doe'];   // Wildschweine ca. 30 % seltener, Hirsche und Rehe ca. 20 % haeufiger (zusammen mit dem laengeren Abstand unten)
   for(let t=0;t<24;t++){
     const kind=kinds[(Math.random()*kinds.length)|0],bo=kind==='boar';   // Wildschweine sind niedrig und dunkel: sie stehen naeher und mittiger im Lampenkegel, sonst sieht man sie nie
     const s=st.pos+(bo?26+Math.random()*22:35+Math.random()*40);if(s>TOTAL-60)break;
