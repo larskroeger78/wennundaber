@@ -638,6 +638,7 @@ function horrorFig(){
   g.scale.setScalar(1.3);g.visible=false;scene.add(g);HOR.fig0=g;
   const blk=g.children.slice();   // Platzhalter (Kasten-Figur), bis das echte Modell geladen ist
   new GLTFLoader().load(ASSETS+'models/scaryman.glb',gl=>{const m=gl.scene;   // Scary Man (Tripo-Modell, auf ~12k Dreiecke reduziert), Fuesse bei y=0
+    m.rotation.y=-Math.PI/2;m.updateMatrixWorld(true);   // Modell schaut in seiner Datei nach der Seite: so dreht es sich zum Fahrer
     const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
     m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const old=o.material;o.material=new THREE.MeshBasicMaterial({map:old.map||null,color:0xa8a8a8,fog:false});}});
     blk.forEach(o=>g.remove(o));g.add(m);g.scale.setScalar(1.3);},undefined,()=>{});
@@ -685,10 +686,11 @@ function horrorFrame(now){
      else if(HOR.slogo===1&&(v>0.6||st.pos>=6)){HOR.slogo=2;horLogo(false,HOR.skey);}}}
   const on=NIGHT&&MOON&&NOIR&&running&&!paused&&typeof st!=='undefined'&&st&&st.pos!==undefined;
   if(!NIGHT||!MOON||!NOIR){if(HOR.logo){HOR.logo=0;horLogo(false,HOR.lk);horLogo(false,'horror');}}
-  if(!on){if(HOR.fig&&HOR.fig.visible)HOR.fig.visible=false;HOR.mode=0;HOR.init=0;if(HOR.wind){HOR.wind=0;AUDIO.horrorWind(0);}return;}
+  if(!on){if(HOR.fig&&HOR.fig.visible)HOR.fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.init=0;if(HOR.wind){HOR.wind=0;AUDIO.horrorWind(0);}return;}
   if(!HOR.logo&&st.pos<6&&(st.v||0)<0.5){HOR.logo=1;HOR.lk=Math.random()<0.5?'scary':'horror';horLogo(true,HOR.lk);}   // Start: Logo einblenden (pro Fahrt zufaellig Scary Mode oder Horror Trip)
   else if(HOR.logo===1&&((st.v||0)>0.6||st.pos>=6)){HOR.logo=2;horLogo(false,HOR.lk);}   // sobald man faehrt: ausblenden
-  if(!HOR.init){HOR.init=1;HOR.next=now+6000;HOR.sound=now+20000;HOR.drone=now+55000;}
+  if(!HOR.init){horrorFig();horrorGirl();HOR.init=1;HOR.next=now+9000;   // Modelle schon beim Start des Modus laden, damit nie der Platzhalter-Kasten erscheint
+HOR.sound=now+20000;HOR.drone=now+55000;}
   if(!HOR.wind){HOR.wind=1;AUDIO.horrorWind(0.2);}   // Windbett
   {const L=N*SEG,pos=st.pos;   // dreimal pro Strecke: ferner Schrei, vom Wind uebertoent
    if(!HOR.scr||pos<(HOR.lastPos||0)-40){const r=()=>Math.random();HOR.scr=[pos+150+r()*250,Math.max(pos+600,(0.42+0.13*r())*L),Math.max(pos+1200,(0.75+0.12*r())*L)];HOR.scrDone=[0,0,0];}   // erster Schrei schon nach 150-400 m, die beiden anderen spaeter
@@ -701,13 +703,23 @@ function horrorFrame(now){
   const fig=HOR.fig,fx=fig.position.x,fz=fig.position.z,d=Math.hypot(cp.x-fx,cp.z-fz);
   fig.rotation.y=Math.atan2(cp.x-fx,cp.z-fz);
   const hide=(snd)=>{if(snd==='crack'&&Math.random()<0.5)snd='squeak';   // nicht immer: oft huscht es mit Quieken weg, sonst knackt es
-    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.next=now+(14+Math.random()*20)*1000;};
+    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.next=now+(14+Math.random()*20)*1000;};
   if(HOR.mode===1){
     if(now>HOR.beat&&d<45){HOR.beat=now+5200;AUDIO.scare('heart',0,0.6*(1-d/50));}
-    if(d<HOR.close)hide(HOR.vanish);else if(now>HOR.end)hide(null);   // wird man zu nah, ist sie weg (Knacken oder Schockklang)
+    const hh=HS[Math.min(N-1,Math.floor(st.pos/SEG))],along=(fx-cp.x)*Math.sin(hh)+(fz-cp.z)*Math.cos(hh);   // >0: Figur noch voraus, <0: schon vorbei
+    if(!HOR.passed&&along<0.6&&d<11){   // Vorbeifahrt: Schockmoment. Figur bleibt stehen, dreht sich mit, springt dann ein Stueck auf einen zu, Geraeusch, Herzschlag, Ruck, manchmal Blitz
+      HOR.passed=now;HOR.lx=fx;HOR.lz=fz;
+      AUDIO.scare(Math.random()<0.5?'squeak':'drone',horPan(fx,fz),1);AUDIO.scare('heart',0,0.9);
+      SHK.vy+=0.28;
+      if(Math.random()<0.45){[[0,0.38],[90,0.06],[170,0.3],[330,0]].forEach(([dl,o])=>setTimeout(()=>{FLASH.style.opacity=o.toFixed(2);},dl));}}
+    if(HOR.passed){
+      const k=Math.min(1,(now-HOR.passed)/260),ex=k*k*(3-2*k),dx=cp.x-HOR.lx,dz=cp.z-HOR.lz,dl=Math.hypot(dx,dz)||1,lg=Math.min(1.6,dl*0.5);   // Satz auf den Fahrer zu (1,6 m)
+      fig.position.x=HOR.lx+dx/dl*lg*ex;fig.position.z=HOR.lz+dz/dl*lg*ex;fig.position.y=gndM(fig.position.x,fig.position.z);
+      if(along<-7||now>HOR.passed+4500)hide(null);}   // erst wenn man weit vorbei ist, ist sie wieder weg
+    else if(now>HOR.end)hide(null);
   }else if(now>HOR.end)hide(null);
 }
-window.__hor={HOR,horrorSpawn,horrorPath,W:()=>[WX,WXFIX,WXSTORM,AMB_SUNNY,NIGHT,running,paused]};
+window.__hor={HOR,horrorSpawn,horrorPath,cam:()=>camera,W:()=>[WX,WXFIX,WXSTORM,AMB_SUNNY,NIGHT,running,paused]};
 const MISTS=[];let MISTON=false;
 function mistFrame(now){
   horrorFrame(now);   // Nebelschwaden im Mondschein: weiche, langsam driftende Schleier knapp ueber dem Boden, nur in Fahrernaehe sichtbar
