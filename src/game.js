@@ -2654,7 +2654,7 @@ if(ROUTE){
   for(let i=0;i<=N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i]);}
   MCX=(x0+x1)/2;MCZ=(z0+z1)/2;MS=164/Math.max(x1-x0,z1-z0);
 }
-const SURFCOL=['#e6e6e6','#d9c27a','#f5a524'],SURFFILL=['rgba(230,230,230,0.8)','rgba(217,194,122,0.85)','rgba(245,165,36,0.9)'];
+const SURFCOL=['#e6e6e6','#e0ca3c','#2fa08c'],SURFFILL=['rgba(230,230,230,0.8)','rgba(224,202,60,0.9)','rgba(47,160,140,0.9)'];
 const miniBase=document.createElement('canvas');miniBase.width=miniBase.height=180;
 (function(){
   const g=miniBase.getContext('2d');
@@ -2680,10 +2680,10 @@ const profY=i=>58-((PY[i]-pMin)/Math.max(20,pMax-pMin))*50;   // Hoehenprofil an
 (function(){
   const g=profBase.getContext('2d');
   g.shadowColor='rgba(0,0,0,0.6)';g.shadowBlur=3;   // kein Hintergrund: nur ein weicher Schatten, damit die Linie auf hellem Himmel lesbar bleibt
-  const RGB=[[230,230,230,0.8],[217,194,122,0.85],[245,165,36,0.9]],ST=Math.max(1,Math.floor(N/420));
+  const RGB=[[230,230,230,0.8],[224,202,60,0.9],[47,160,140,0.9]],ST=Math.max(1,Math.floor(N/420));
   for(let i=0;i<N;i+=ST){   // Spaltenweise: Untergrundfarbe, steile Abfahrten zunehmend rot
     let st=0,n=0;for(let k=Math.max(0,i-7);k<Math.min(N,i+ST+7);k++){st+=GR[k];n++;}st=Math.max(0,Math.min(1,(-st/n-6)/6));   // ab ~6 % bergab rot, voll bei ~12 %
-    const c=RGB[SURF[Math.min(N-1,i)]||0]||RGB[0],r=Math.round(c[0]+(214-c[0])*st),gg=Math.round(c[1]+(40-c[1])*st),b=Math.round(c[2]+(34-c[2])*st);
+    const c=RGB[SURF[Math.min(N-1,i)]||0]||RGB[0],r=Math.round(c[0]+(243-c[0])*st),gg=Math.round(c[1]+(66-c[1])*st),b=Math.round(c[2]+(19-c[2])*st);
     g.strokeStyle='rgb('+r+','+gg+','+b+')';g.lineWidth=3;g.lineCap='round';   // schlichte Linie statt gefuellter Flaeche, Farbe wie bisher (Untergrund, steil bergab rot)
     const x0=i/N*420,y=profY(Math.min(N-1,i+(ST>>1))),xp=Math.max(0,x0-ST/N*420),yp=i>0?profY(Math.min(N-1,Math.max(0,i-ST+(ST>>1)))):y;g.beginPath();g.moveTo(xp,yp);g.lineTo(x0,y);g.stroke();
   }
