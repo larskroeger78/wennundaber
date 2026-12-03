@@ -3698,7 +3698,7 @@ function wlRigAnimal(kind,src,map,o){   // Tier mit Skelett (Tripo): Beine, Kopf
   const eb=m.getObjectByName(o.eyeBone),eyes=[1,-1].map(s=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:wlEyeTex(),color:0xe6ffc0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:0}));
     if(eb){const P=new THREE.Vector3(o.eyeAt[0],o.eyeAt[1],o.eyeAt[2]*s);sp.position.copy(eb.worldToLocal(P));eb.add(sp);}sp.scale.setScalar(0.1);return sp;});
   const rig=(a,moving,pitch,dt)=>{
-    a.amp=(a.amp||0)+((moving?0.6:0)-(a.amp||0))*Math.min(1,dt*7);const w=a.t*11,A=a.amp,hs=Math.abs(A)<0.02;
+    a.amp=(a.amp||0)+((moving?(a.wk>0?0.42:0.6):0)-(a.amp||0))*Math.min(1,dt*7);const w=a.t*(a.wk>0?6.5:11),A=a.amp,hs=Math.abs(A)<0.02;
     if(!hs||a.hsp){legs.forEach(l=>put(l.r,AX,(l.g?-1:1)*A*Math.sin(w)));a.hsp=!hs;}
     put(HD,AX,pitch*1.1);put(TL,AY,0.25*Math.sin(a.t*(moving?9:1.6)+a.x));
   };
@@ -3829,7 +3829,10 @@ function wlUpdateOne(a,dt){
   const dx=cp.x-a.x,dz=cp.z-a.z,dist=Math.hypot(dx,dz);
   if(a.kind==='doe'){   // Rehe bleiben stehen, schauen dem Fahrer nach, rufen ggf. einmal und verblassen erst, wenn er vorbei ist
     a.grp.panic=false;a.panic=false;if(a.md===undefined)a.md=dist;a.md=Math.min(a.md,dist);
-    const want=Math.atan2(-dz,dx);let d=want-a.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));a.yaw+=Math.max(-1.1*dt,Math.min(1.1*dt,d*0.8));
+    if(a.nw===undefined)a.nw=3+Math.random()*6;
+    if(!(a.wk>0)&&a.ph==='stand'&&a.t>a.nw&&dist>14&&dist<90){a.wk=3+Math.random()*4;a.wy=Math.atan2(dz,-dx)+(Math.random()-0.5)*1.4;a.nw=a.t+a.wk+6+Math.random()*10;}   // ab und zu ein paar ruhige Schritte vom Weg weg (kein Fluchtlauf)
+    if(a.wk>0){a.wk-=dt;let d=a.wy-a.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));a.yaw+=Math.max(-1.4*dt,Math.min(1.4*dt,d*2));const sp=1.0*Math.max(0,Math.cos(d));a.x+=Math.cos(a.yaw)*sp*dt;a.z-=Math.sin(a.yaw)*sp*dt;}
+    else{const want=Math.atan2(-dz,dx);let d=want-a.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));a.yaw+=Math.max(-1.1*dt,Math.min(1.1*dt,d*0.8));}
     if(a.ph==='in'){a.mat.opacity=Math.max(0,Math.min(1,a.t/1.8));if(a.t>=1.8)a.ph='stand';}
     else{
       if(a.ph==='stand'&&(a.t>1.8+a.stand||dist>110)){a.ph='call';a.ct=0;}
@@ -3859,7 +3862,7 @@ function wlUpdateOne(a,dt){
   }
   }
   if(a.uA){a.uA.value=a.t;const lt=(a.ph==='call'?1:(dist<36?0.55:0));a.uL.value+=(lt-a.uL.value)*Math.min(1,dt*1.6);}   // Reh hebt den Kopf, wenn es ruft oder der Fahrer naeher kommt
-  const moving=a.ph==='go',sw=moving?Math.sin(a.t*11)*0.55:0;
+  const moving=a.ph==='go'||a.wk>0,sw=moving?Math.sin(a.t*11)*0.55:0;
   a.g.position.set(a.x,gnd(a.x,a.z),a.z);a.g.rotation.y=a.yaw;
   a.legs.forEach((l,i)=>{l.rotation.z=((i%3===0)?1:-1)*sw;});
   a.body.position.y=moving?Math.abs(Math.sin(a.t*11))*0.06:Math.sin(a.t*1.6)*0.006;
