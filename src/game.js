@@ -3723,7 +3723,7 @@ function wlSpawnGroup(kind,x,z){   // Wildschweine kommen in Rotten: 2-3 Bachen 
   return grp;
 }
 function wlSpawnTry(){
-  const kinds=['boar','boar','boar','boar','boar','boar','boar','stag','stag','doe','doe'];   // Wildschweine ca. 30 % seltener, Hirsche und Rehe ca. 20 % haeufiger (zusammen mit dem laengeren Abstand unten)
+  const kinds=['boar','boar','boar','boar','boar','boar','boar','doe','doe'];   // Wildschweine ca. 30 % seltener, Hirsche und Rehe ca. 20 % haeufiger (zusammen mit dem laengeren Abstand unten)
   for(let t=0;t<24;t++){
     const kind=kinds[(Math.random()*kinds.length)|0],bo=kind==='boar';   // Wildschweine sind niedrig und dunkel: sie stehen naeher und mittiger im Lampenkegel, sonst sieht man sie nie
     const s=st.pos+(bo?26+Math.random()*22:35+Math.random()*40);if(s>TOTAL-60)break;
@@ -3740,6 +3740,18 @@ function wlEnd(a){a.g.visible=false;a.on=false;a.eyes.forEach(e=>e.material.opac
 function wlUpdateOne(a,dt){
   const cp=camera.position;a.t+=dt;
   const dx=cp.x-a.x,dz=cp.z-a.z,dist=Math.hypot(dx,dz);
+  if(a.kind==='doe'){   // Rehe bleiben stehen, schauen dem Fahrer nach, rufen ggf. einmal und verblassen erst, wenn er vorbei ist
+    a.grp.panic=false;a.panic=false;if(a.md===undefined)a.md=dist;a.md=Math.min(a.md,dist);
+    const want=Math.atan2(-dz,dx);let d=want-a.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));a.yaw+=Math.max(-1.1*dt,Math.min(1.1*dt,d*0.8));
+    if(a.ph==='in'){a.mat.opacity=Math.max(0,Math.min(1,a.t/1.8));if(a.t>=1.8)a.ph='stand';}
+    else{
+      if(a.ph==='stand'&&(a.t>1.8+a.stand||dist>110)){a.ph='call';a.ct=0;}
+      if(a.ph==='call'){a.ct+=dt;
+        if(!a.called&&a.ct>=a.callAt){a.called=true;if(a.willCall&&!a.grp.called){a.grp.called=true;const me=camera.matrixWorld.elements,pn=Math.max(-1,Math.min(1,((a.x-cp.x)*me[0]+(a.z-cp.z)*me[2])/Math.max(8,dist)));NOIR||AUDIO.call(a.kind,Math.max(0,Math.min(1,1.15-dist/110)),pn);}}
+        if(a.ct>1.7)a.ph='stand';}
+      if(dist>a.md+25||dist>150){a.fo=(a.fo||0)+dt;a.mat.opacity=Math.max(0,1-a.fo/1.5);if(a.fo>1.5){wlEnd(a);return;}}else a.mat.opacity=1;
+    }
+  }else{
   if(dist<10)a.grp.panic=true;   // naeher als 10 m: die ganze Rotte haut sofort ab
   if(a.ph==='in'){a.mat.opacity=Math.max(0,Math.min(1,a.t/1.8));if(a.t>=1.8)a.ph='stand';if(a.grp.panic&&a.t>0){a.panic=true;a.ph='go';a.gt=0;a.speed=a.boar?6.5:6;a.away=Math.atan2(dz,-dx)+(Math.random()-0.5)*0.9;}}
   else if(a.ph==='stand'||a.ph==='call'){
@@ -3757,6 +3769,7 @@ function wlUpdateOne(a,dt){
     a.x+=Math.cos(a.yaw)*a.speed*dt;a.z-=Math.sin(a.yaw)*a.speed*dt;
     a.mat.opacity=a.panic?Math.max(0,1-Math.max(0,a.gt-0.15)/0.95):Math.max(0,1-Math.max(0,a.gt-0.6)/1.4);   // verschwinden in der Dunkelheit
     if(a.gt>(a.panic?1.3:2.2)){wlEnd(a);return;}
+  }
   }
   const moving=a.ph==='go',sw=moving?Math.sin(a.t*11)*0.55:0;
   a.g.position.set(a.x,gnd(a.x,a.z),a.z);a.g.rotation.y=a.yaw;
