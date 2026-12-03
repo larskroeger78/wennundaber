@@ -221,3 +221,26 @@ body.ebike #spd::before{content:'';display:inline-block;width:.31em;height:.5em;
 .vidmod .vbox{position:relative;max-width:min(92vw,900px);max-height:88vh}
 .vidmod video{display:block;max-width:100%;max-height:88vh;border-radius:8px;background:#000}
 .vidmod .vx{position:absolute;top:-14px;right:-14px;width:34px;height:34px;padding:0;border-radius:50%}
+
+/* Startscreen: Streckenwahl gross, Start kleiner, Rest kompakt */
+.stats{align-items:center;flex-wrap:wrap;gap:10px 24px}
+.stats .nm{margin:0 0 0 auto;flex:1 1 170px;max-width:280px}
+.stats .nm input{padding:8px 11px;font-size:15px}
+.btns button#go{font-size:20px;padding:8px 20px;flex:0 1 auto;min-width:150px}
+.btns.small{gap:4px 6px;margin-top:-2px}
+.btns.small .bg{margin-top:2px;font-size:10px}
+.btns.small button.sec{font-size:12px;padding:4px 9px;background:transparent;border-color:rgba(255,255,255,.2);opacity:.85}
+.mine{margin:8px 0 6px;padding:10px 12px 6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px}
+.mine .regnav{margin-bottom:8px}
+.mine .regnav .rgn{font-size:20px;font-weight:800;letter-spacing:.1em;color:#fff}
+.mine .regnav .rgn small{font-size:13px}
+.mine .regnav .rg{font-size:28px;padding:2px 18px}
+.mine .mr{font-size:19px;margin-bottom:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.mine .mn{font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.mine .mn small{text-transform:none;letter-spacing:0;font-size:13px}
+.mine button{font-size:15px;padding:7px 14px}
+.stats .nm{flex:0 0 auto;width:160px;max-width:160px}
+.stats .nm input{padding:6px 10px;font-size:14px}
+.mine .mn{font-size:17px;line-height:1.1}
+.mine .mn small{display:block;margin:2px 0 0}
+.mine .mr{margin-bottom:4px}
