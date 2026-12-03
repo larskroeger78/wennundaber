@@ -10,6 +10,7 @@ html,body{margin:0;height:100%;background:#0b0d0f;color:#fff;font-family:'Barlow
 #spd span{font-size:24px;font-weight:500;opacity:.8;margin-left:6px}
 #sub{font-size:22px;font-weight:500;margin-top:6px}
 #sub b{color:#f5a524;font-weight:700}
+@media (min-width:1500px) and (pointer:fine){#mini{width:240px!important;height:240px!important}}   /* grosser Bildschirm: Streckenkarte mit Lupe groesser */
 #mini{left:20px;bottom:20px;width:180px;height:180px;border-radius:50%;border:3px solid rgba(255,255,255,.75);box-shadow:0 4px 14px rgba(0,0,0,.6)}
 #prof{left:50%;bottom:22px;transform:translateX(-50%);width:420px;height:64px;max-width:40vw}
 #off{left:50%;top:22%;transform:translateX(-50%);font-size:24px;font-weight:700;color:#ff8f7a;display:none}

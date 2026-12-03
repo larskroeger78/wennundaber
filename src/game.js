@@ -2744,7 +2744,19 @@ function drawHud(){
   subEl.innerHTML='<b>'+Math.round(st.power)+' W</b>'+(hrm.live?' · <b>♥ '+hrm.bpm+'</b>':'')+' · '+(GR[i]>=0?'+':'')+GR[i].toFixed(0)+' %'+(GR[i]>2&&Math.abs(GR[i]*gearF()-GR[i])>0.5?' (fühlt sich an wie '+(GR[i]*gearF()).toFixed(0)+' %)':'')+' · '+(NHN0+PY[i]).toFixed(0)+' m ü. NHN<br>'+(st.pos/1000).toFixed(2)+' / '+(TOTAL/1000).toFixed(2)+' km · '+fmtT(st.t);
   mg.clearRect(0,0,180,180);mg.drawImage(miniBase,0,0);
   const mx=90+(PX[i]-Math.cos(HS[i])*st.x-MCX)*MS,my=90+(PZ[i]+Math.sin(HS[i])*st.x-MCZ)*MS;
-  mg.save();mg.translate(mx,my);mg.rotate(Math.atan2(Math.cos(HS[i]),Math.sin(HS[i])));
+  let lx=mx,ly=my;
+  {   // Lupe ueber dem eigenen Punkt: vergroesserter Ausschnitt (ca. 55 m Radius) mit Strecke, Belag und Mitfahrern, damit man genau sieht, wo man ist
+    const LR=36,LS=0.65,wx=PX[i]-Math.cos(HS[i])*st.x,wz=PZ[i]+Math.sin(HS[i])*st.x,K=Math.ceil(LR/LS/SEG)+3;
+    {const dx=mx-90,dy=my-90,dd=Math.hypot(dx,dy),mxr=90-LR-4;if(dd>mxr){lx=90+dx/dd*mxr;ly=90+dy/dd*mxr;mg.strokeStyle='rgba(255,255,255,0.8)';mg.lineWidth=1.5;mg.beginPath();mg.moveTo(mx,my);mg.lineTo(lx,ly);mg.stroke();}}   // Lupe bleibt komplett im Rund der Karte, am Rand mit Linie zum Punkt
+    mg.save();mg.translate(lx-mx,ly-my);mg.save();mg.beginPath();mg.arc(mx,my,LR,0,7);mg.fillStyle='rgba(16,24,16,0.96)';mg.fill();mg.clip();
+    mg.lineJoin='round';mg.lineCap='round';
+    for(let j=Math.max(0,i-K);j<Math.min(N,i+K);j++){const s=SURF[j];mg.strokeStyle=SURFCOL[s]||'#e6e6e6';mg.lineWidth=s===0?4:3.4;mg.beginPath();mg.moveTo(mx+(PX[j]-wx)*LS,my+(PZ[j]-wz)*LS);mg.lineTo(mx+(PX[j+1]-wx)*LS,my+(PZ[j+1]-wz)*LS);mg.stroke();}
+    GRP.live().forEach(r=>{const j=Math.min(N-1,Math.max(0,Math.floor(r.d/SEG)));const gx=mx+(PX[j]-Math.cos(HS[j])*r.x-wx)*LS,gz=my+(PZ[j]+Math.sin(HS[j])*r.x-wz)*LS;
+      if(Math.hypot(gx-mx,gz-my)<LR-3){mg.fillStyle=GROUP_COLORS[r.k%8];mg.strokeStyle='#111';mg.lineWidth=1.3;mg.beginPath();mg.arc(gx,gz,4.2,0,7);mg.fill();mg.stroke();}});
+    mg.restore();
+    mg.strokeStyle='rgba(255,255,255,0.92)';mg.lineWidth=2.5;mg.beginPath();mg.arc(mx,my,LR,0,7);mg.stroke();   // Lupenrand mit Griff
+    mg.lineWidth=5;mg.lineCap='round';mg.beginPath();mg.moveTo(mx+LR*0.72,my+LR*0.72);mg.lineTo(mx+LR*1.05,my+LR*1.05);mg.stroke();mg.restore();}
+  mg.save();mg.translate(lx,ly);mg.rotate(Math.atan2(Math.cos(HS[i]),Math.sin(HS[i])));
   mg.fillStyle='#fff';mg.strokeStyle='#111';mg.lineWidth=1.5;mg.beginPath();mg.moveTo(7,0);mg.lineTo(-5,4.5);mg.lineTo(-5,-4.5);mg.closePath();mg.fill();mg.stroke();mg.restore();
   GRP.live().forEach(r=>{const j=Math.min(N-1,Math.max(0,Math.floor(r.d/SEG)));const c=GROUP_COLORS[r.k%8];
     mg.fillStyle=c;mg.strokeStyle='#111';mg.lineWidth=1.5;mg.beginPath();mg.arc(90+(PX[j]-Math.cos(HS[j])*r.x-MCX)*MS,90+(PZ[j]+Math.sin(HS[j])*r.x-MCZ)*MS,4.2,0,7);mg.fill();mg.stroke();});
