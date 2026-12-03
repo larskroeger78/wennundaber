@@ -3680,7 +3680,7 @@ function wlLoadDeer(){   // Reh als 3D-Modell (Tripo, auf ~11k Dreiecke reduzier
 wlLoadDeer();
 function wlBuildDeer(){
   const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(body);body.add(head);
-  const m=WL.deerM.clone(true),S=1.15;m.scale.setScalar(S);const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
+  const m=WL.deerM.clone(true),S=1.5;m.scale.setScalar(S);const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
   const mat=new THREE.MeshLambertMaterial({map:WL.deerMap,color:0xffffff,emissive:0x1c140e,transparent:true,opacity:0});
   const uA={value:0},uL={value:0},uP={value:Math.random()*6.283};   // weiche Animation im Vertex-Shader (kein Skelett noetig): Atmen, Gewichtsverlagerung, Kopf nickt/hebt sich beim Blick zum Fahrer
   mat.onBeforeCompile=sh=>{sh.uniforms.uA=uA;sh.uniforms.uL=uL;sh.uniforms.uP=uP;
