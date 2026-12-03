@@ -3678,35 +3678,44 @@ function wlBlob(){   // Kugel mit leichter Unregelmaessigkeit (Fell, Muskeln): w
   g.computeVertexNormals();return g;
 }
 function wlLoadDeer(){   // Reh als 3D-Modell (Tripo, auf ~11k Dreiecke reduziert; zeigt ein Paar Ricke + Bock). Bis es geladen ist, wird der Prozedur-Koerper benutzt.
-  new GLTFLoader().load(ASSETS+'models/reh.glb',gl=>{let map=null;gl.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.map)map=o.material.map;});WL.deerM=gl.scene;WL.deerMap=map;},undefined,()=>{});
+  new GLTFLoader().load(ASSETS+'models/reh2.glb',gl=>{let map=null;gl.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.map)map=o.material.map;});WL.deerM=gl.scene;WL.deerMap=map;},undefined,()=>{});
 }
 wlLoadDeer();
 function wlBuildDeer(){
   const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(body);body.add(head);
-  const m=WL.deerM.clone(true),S=1.5;m.scale.setScalar(S);const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
-  const mat=new THREE.MeshLambertMaterial({map:WL.deerMap,color:0xffffff,emissive:0x1c140e,transparent:true,opacity:0});
-  const uA={value:0},uL={value:0},uP={value:Math.random()*6.283};   // weiche Animation im Vertex-Shader (kein Skelett noetig): Atmen, Gewichtsverlagerung, Kopf nickt/hebt sich beim Blick zum Fahrer
-  mat.onBeforeCompile=sh=>{sh.uniforms.uA=uA;sh.uniforms.uL=uL;sh.uniforms.uP=uP;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uA,uL,uP;').replace('#include <begin_vertex>',`vec3 transformed=position;
-      float hy=clamp((position.y+0.49)/0.98,0.0,1.0),w=smoothstep(0.52,0.82,hy);
-      float ang=w*(0.1*sin(uA*0.7+uP)+0.05*sin(uA*1.9+uP*2.0)+0.16*uL);
-      vec2 q=transformed.xy-vec2(0.0,0.08);float cs=cos(ang),sn=sin(ang);transformed.xy=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs)+vec2(0.0,0.08);
-      transformed.y*=1.0+0.012*sin(uA*1.7+uP);
-      transformed.z+=hy*0.014*sin(uA*0.45+uP*1.3);`);};
-  m.traverse(o=>{if(o.isMesh){o.material=mat;o.frustumCulled=false;}});body.add(m);
-  const E=[[0.23,0.2,0.12],[0.23,0.2,0.08],[0.1,0.29,-0.14],[0.1,0.29,-0.18]];   // Augen der beiden Tiere (Ricke vorn, Bock dahinter), aus der Modellansicht geschaetzt
-  const eyes=E.map(([x,y,z])=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:wlEyeTex(),color:0xe6ffc0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:0}));sp.position.set(x*S,(y+0.35)*S,z*S);body.add(sp);return sp;});
+  return wlRigAnimal('doe',WL.deerM,WL.deerMap,{wrapY:-0.911,axis:[0.79,0,0.613],sc0:0.95,color:0xc4c4c4,legs:[['tripo0_Left_Limb_0',0],['tripo1_Right_Limb_0',0],['tripo0_Right_Limb_0',1],['tripo1_Left_Limb_0',1]],head:'tripoHead_1',tail:'bone_20',eyeBone:'tripoHead_1',eyeAt:[0.32,0.9,0.05],boar:false});
+}
+function wlRigAnimal(kind,src,map,o){   // Tier mit Skelett (Tripo): Beine, Kopf und Schwanz werden ueber Knochen-Drehungen bewegt, Licht nur ueber das Szenenlicht (kaum Eigenleuchten)
+  const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group(),wrap=new THREE.Group();root.add(body);body.add(head);body.add(wrap);wrap.rotation.y=o.wrapY||0;
+  const m=SkeletonUtils.clone(src);wrap.add(m);
+  const mat=new THREE.MeshLambertMaterial({map:map,color:o.color,emissive:0x070504,transparent:true,opacity:0});
+  m.traverse(x=>{if(x.isMesh){x.material=mat;x.frustumCulled=false;}});
+  const AX=new THREE.Vector3(...o.axis).normalize(),AY=new THREE.Vector3(0,1,0),tq=new THREE.Quaternion();
+  const prep=n=>{const b=m.getObjectByName(n);if(!b)return null;const pq=new THREE.Quaternion(),ch=[];for(let x=b.parent;x&&x!==m;x=x.parent)ch.unshift(x);ch.forEach(x=>pq.multiply(x.quaternion));return {b:b,q0:b.quaternion.clone(),pq:pq,pi:pq.clone().invert()};};
+  const put=(r,ax,th)=>{if(!r)return;tq.setFromAxisAngle(ax,th);r.b.quaternion.copy(r.pi).multiply(tq).multiply(r.pq).multiply(r.q0);};
+  const legs=o.legs.map(([n,g])=>({r:prep(n),g:g})),HD=prep(o.head),TL=prep(o.tail);
+  root.updateMatrixWorld(true);
+  const eb=m.getObjectByName(o.eyeBone),eyes=[1,-1].map(s=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:wlEyeTex(),color:0xe6ffc0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:0}));
+    if(eb){const P=new THREE.Vector3(o.eyeAt[0],o.eyeAt[1],o.eyeAt[2]*s);sp.position.copy(eb.worldToLocal(P));eb.add(sp);}sp.scale.setScalar(0.1);return sp;});
+  const rig=(a,moving,pitch,dt)=>{
+    a.amp=(a.amp||0)+((moving?0.6:0)-(a.amp||0))*Math.min(1,dt*7);const w=a.t*11,A=a.amp,hs=Math.abs(A)<0.02;
+    if(!hs||a.hsp){legs.forEach(l=>put(l.r,AX,(l.g?-1:1)*A*Math.sin(w)));a.hsp=!hs;}
+    put(HD,AX,pitch*1.1);put(TL,AY,0.25*Math.sin(a.t*(moving?9:1.6)+a.x));
+  };
   root.visible=false;scene.add(root);
-  return {kind:'doe',g:root,body:body,head:head,legs:[],eyes:eyes,mat:mat,boar:false,glb:true,uA:uA,uL:uL};
+  return {kind:kind,g:root,body:body,head:head,legs:[],eyes:eyes,mat:mat,boar:!!o.boar,glb:true,rig:rig,sc0:o.sc0};
 }
 function wlLoadFrisch(){   // Frischling (Tripo-Modell mit Skelett, auf ~0,4 MB reduziert): Wildschweine und Frischlinge, Beine/Kopf/Schwanz werden per Code bewegt
-  new GLTFLoader().load(ASSETS+'models/frischling.glb',gl=>{let map=null;gl.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.map)map=o.material.map;});WL.fM=gl.scene;WL.fMap=map;},undefined,()=>{});
+  new GLTFLoader().load(ASSETS+'models/frischling.glb',gl=>{let map=null;gl.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.map)map=o.material.map;});WL.fM=gl.scene;WL.fMap=map;
+    try{const im=map.image,cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const cx=cv.getContext('2d');   // Erwachsene: dunkelbraunes, kaum gestreiftes Fell aus derselben Textur (Frischlings-Streifen nur noch schwach)
+      cx.fillStyle='#2e1f16';cx.fillRect(0,0,cv.width,cv.height);cx.globalAlpha=0.3;cx.drawImage(im,0,0);
+      const t=new THREE.CanvasTexture(cv);t.flipY=false;t.colorSpace=map.colorSpace;t.anisotropy=map.anisotropy;WL.fMapAd=t;}catch(e){}},undefined,()=>{});
 }
 wlLoadFrisch();
 function wlBuildFrisch(kind){
   const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(body);body.add(head);
   const m=SkeletonUtils.clone(WL.fM);m.updateMatrixWorld(true);
-  const adult=kind==='boar',mat=new THREE.MeshLambertMaterial({map:WL.fMap,color:adult?0x6a5648:0xffffff,emissive:0x1c140e,transparent:true,opacity:0});
+  const adult=kind==='boar',mat=new THREE.MeshLambertMaterial({map:adult&&WL.fMapAd?WL.fMapAd:WL.fMap,color:adult?0xffffff:0xc8c8c8,emissive:0x070504,transparent:true,opacity:0});
   m.traverse(o=>{if(o.isMesh){o.material=mat;o.frustumCulled=false;}});body.add(m);
   const prep=n=>{const b=m.getObjectByName(n);if(!b)return null;const pq=new THREE.Quaternion();const ch=[];for(let o=b.parent;o&&o!==m;o=o.parent)ch.unshift(o);ch.forEach(o=>pq.multiply(o.quaternion));   // Orientierung des Elternknotens im Modellraum
     return {b:b,q0:b.quaternion.clone(),pq:pq,pi:pq.clone().invert()};};
