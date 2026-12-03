@@ -2823,7 +2823,13 @@ function mineHtml(){   // Streckenliste: feste Strecken + eigene GPX-Strecken (Z
   const base=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['alpen','Sölden'],['iceland','Iceland']];
   const RS={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',983]};   // km und Hoehenmeter wie im Startbild (nach Aenderung einer Strecke neu auslesen)
   const rs=k=>RS[k]?'<small>'+RS[k][0]+' km · '+RS[k][1]+' hm</small>':'';
-  let h='<div class="mine"><div class="mh">Strecken</div>'+(hasPass()?'':'<div class="mr" style="grid-column:1/-1"><span class="mn">Weitere Strecken<small>mit einem kleinen Support ab 3 € · oder Community-Code</small></span><button class="main" data-unlock="">Supporten</button></div>')+base.map(b=>'<div class="mr'+(b[0]===cur?' cur':'')+'"><span class="mn">'+b[1]+rs(b[0])+'</span>'+(b[0]===cur?'<span class="act">aktiv</span>':(LOCKED.indexOf(b[0])>=0&&!hasPass()?'<button class="sec" data-unlock="'+b[0]+'">🔒 Supporten</button>':'<button class="sec" data-route="'+b[0]+'">Fahren</button>'))+'</div>').join('');
+  const REG=[['Ruhrgebiet',['tour2','dortmund','buellberg']],['Sauerland & Bergisches Land',['wuppertal2','hagen','hagen2','iserlohn','iserlohn2','hemer']],['Niedersachsen',['ibenstein','deikamm']],['Alpen',['alpen']],['Island',['iceland']]];
+  const VID={hagen:'/assets/video/hagen.mp4'};   // Trail-Videos: Schluessel = Route, Wert = Videodatei
+  const nm={};base.forEach(b=>nm[b[0]]=b[1]);
+  if(window.__regIdx===undefined){const ci=REG.findIndex(r=>r[1].indexOf(cur)>=0);window.__regIdx=ci>=0?ci:0;}
+  const ri=((window.__regIdx%REG.length)+REG.length)%REG.length,rg=REG[ri];
+  const row=k=>'<div class="mr'+(k===cur?' cur':'')+'"><span class="mn">'+nm[k]+rs(k)+'</span>'+(VID[k]?'<button class="sec vid" data-video="'+VID[k]+'" title="Video ansehen" aria-label="Video zu '+nm[k]+'">▶</button>':'')+(k===cur?'<span class="act">aktiv</span>':(LOCKED.indexOf(k)>=0&&!hasPass()?'<button class="sec" data-unlock="'+k+'">🔒 Supporten</button>':'<button class="sec" data-route="'+k+'">Fahren</button>'))+'</div>';
+  let h='<div class="mine"><div class="mh regnav"><button class="sec rg" data-reg="-1" aria-label="Vorherige Region">‹</button><span class="rgn">'+rg[0]+' <small>'+(ri+1)+'/'+REG.length+'</small></span><button class="sec rg" data-reg="1" aria-label="Nächste Region">›</button></div>'+(hasPass()?'':'<div class="mr" style="grid-column:1/-1"><span class="mn">Weitere Strecken<small>mit einem kleinen Support ab 3 € · oder Community-Code</small></span><button class="main" data-unlock="">Supporten</button></div>')+rg[1].map(row).join('');
   return h+'</div>';
 }
 let helpOpen=false;
@@ -3004,8 +3010,21 @@ function menu(title,sub){
   document.getElementById('tdb').onclick=()=>{todSet((TODM+1)%6);menu(title,sub);};
   document.getElementById('hubb').onclick=()=>{AUDIO.cycleHub();menu(title,sub);};
   document.getElementById('grpb').onclick=()=>{const c=window.prompt('Groupride-Code für die gemeinsame Fahrt (alle Freunde geben denselben Code ein, leer = aus):',GRP_CODE);if(c===null)return;GRP_CODE=c.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);try{localStorage.setItem('miworu_group',GRP_CODE);}catch(_){}grpJoin();menu(title,sub);};
-  document.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>showUnlock(b.getAttribute('data-unlock')||null));
-  document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{const r=b.getAttribute('data-route');location.href=location.pathname+(r?'?route='+r:'')+'#go';});
+  function bindMine(){
+    document.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>showUnlock(b.getAttribute('data-unlock')||null));
+    document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{const r=b.getAttribute('data-route');location.href=location.pathname+(r?'?route='+r:'')+'#go';});
+    document.querySelectorAll('[data-video]').forEach(b=>b.onclick=()=>openVideo(b.getAttribute('data-video')));
+    document.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>{window.__regIdx=(window.__regIdx||0)+(+b.getAttribute('data-reg'));const m=document.querySelector('.mine');if(m){m.outerHTML=mineHtml();bindMine();}});
+  }
+  function openVideo(src){
+    const w=document.createElement('div');w.className='vidmod';
+    w.innerHTML='<div class="vbox"><button class="sec vx" aria-label="Schließen">✕</button><video src="'+src+'" controls autoplay playsinline></video></div>';
+    const cl=()=>{const v=w.querySelector('video');try{v.pause();}catch(_){}w.remove();document.removeEventListener('keydown',kd,true);};
+    const kd=ev=>{if(ev.key==='Escape'){ev.stopPropagation();cl();}};
+    w.onclick=ev=>{if(ev.target===w||ev.target.classList.contains('vx'))cl();};
+    document.addEventListener('keydown',kd,true);document.body.appendChild(w);
+  }
+  bindMine();
   document.getElementById('fsb').onclick=()=>{toggleFS();setTimeout(()=>{const b=document.getElementById('fsb');if(b)b.textContent=isFS()?'Vollbild beenden (V)':'Vollbild (V)';},400);};
   document.getElementById('trn').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await trainer.connect();}catch(e){bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät gewählt.':'Trainer: '+(e&&e.message||e);}menu(title,sub);};
   document.getElementById('hlp').onclick=showHelp;

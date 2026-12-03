@@ -211,3 +211,13 @@ body.ebike #spd::before{content:'';display:inline-block;width:.31em;height:.5em;
 .nm input{width:100%;box-sizing:border-box;padding:11px 12px;font-size:16px;font-weight:600;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.35);color:#fff;outline:none}
 .nm input:focus{border-color:#f5a524}
 .nm small{display:block;opacity:.55;font-size:11px;line-height:1.35;margin-top:5px}
+
+.mine .regnav{display:flex;align-items:center;gap:10px;opacity:1}
+.mine .regnav .rgn{flex:1;text-align:center;font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.9}
+.mine .regnav .rgn small{margin-left:6px;opacity:.6}
+.mine .regnav .rg{font-size:20px;line-height:1;padding:4px 14px}
+.mine .vid{padding:5px 9px;font-size:12px}
+.vidmod{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center}
+.vidmod .vbox{position:relative;max-width:min(92vw,900px);max-height:88vh}
+.vidmod video{display:block;max-width:100%;max-height:88vh;border-radius:8px;background:#000}
+.vidmod .vx{position:absolute;top:-14px;right:-14px;width:34px;height:34px;padding:0;border-radius:50%}
