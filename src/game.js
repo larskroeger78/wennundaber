@@ -103,7 +103,7 @@ function islColor(x,z,el,sl){
   c=mix3(c,mix3(ISL_RH[i0%6],ISL_RH[(i0+1)%6],ss(0.3,0.7,bi-i0)),Math.min(1,rhW)*0.92);   // Baender entlang der Hoehenlinien
   const mW=(1-ss(0.18,0.45,sl))*(1-ss(580,780,el))*ss(0.3,0.5,nA+0.1*nD);
   c=mix3(c,mix3(mix3(ISL_MS[0],ISL_MS[1],ss(0.3,0.6,nB)),mix3(ISL_MS[2],ISL_MS[3],ss(0.5,0.8,nC)),ss(0.55,0.85,nB)),mW*0.92);
-  c=mix3(c,ISL_SN,ss(620,720,el)*(1-ss(0.15,0.4,sl))*ss(0.45,0.6,fbm(x/70+200,z/70+3))*0.95);
+  c=mix3(c,ISL_SN,ss(720,820,el)*(1-ss(0.15,0.4,sl))*ss(0.64,0.74,fbm(x/70+200,z/70+3))*0.95);
   const kk=(0.86+0.28*nC)*0.72;return [c[0]*kk,c[1]*kk,c[2]*kk];
 }
 
@@ -694,6 +694,7 @@ function horLogo(show,key){   // Modus-Logos (Scary Mode, Sunny Day): am Start e
     document.getElementById('wrap').appendChild(el);void el.offsetWidth;}
   el.style.opacity=show?'1':'0';
 }
+const HORROR_ON=false;   // Horror-Elemente im Schwarzweiss-Modus (Figuren, Schreie, Quieken, Drohnen, Start-Logos) sind abgeschaltet; zum Reaktivieren auf true setzen. Windgeraeusche und Wetterleuchten bleiben.
 function horrorFrame(now){
   {const ok=typeof st!=='undefined'&&st&&st.pos!==undefined,v=ok?(st.v||0):0,   // Ambiente Sonnig: Sunny-Day-Logo, Ambiente Regen (leichter Regen): Rainy-Day-Logo, jeweils am Start
      want=(ok&&running&&!paused)?(MOON&&NIGHT?(NOIR?null:'moon'):(AMB_SUNNY&&WX===0?'sunny':(WXSTORM&&WX===2?'stormy':(WXFIX&&WX===2?'rainy':(WXAUTM?'autumn':(WXSNOWM?'winter':(WXLIVE?'live':'miworu'))))))):null;   // Mondschein: Moonlight Ride; Scary Mode hat eigene Logik
@@ -705,19 +706,20 @@ function horrorFrame(now){
   const on=NIGHT&&MOON&&NOIR&&running&&!paused&&typeof st!=='undefined'&&st&&st.pos!==undefined;
   if(!NIGHT||!MOON||!NOIR){if(HOR.logo){HOR.logo=0;horLogo(false,HOR.lk);horLogo(false,'horror');}}
   if(!on){if(HOR.fig&&HOR.fig.visible)HOR.fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.init=0;if(HOR.wind){HOR.wind=0;AUDIO.horrorWind(0);AUDIO.setNoAnim(false);}return;}
-  if(!HOR.logo&&st.pos<6&&(st.v||0)<0.5){HOR.logo=1;HOR.lk=Math.random()<0.5?'scary':'horror';horLogo(true,HOR.lk);}   // Start: Logo einblenden (pro Fahrt zufaellig Scary Mode oder Horror Trip)
+  if(HORROR_ON&&!HOR.logo&&st.pos<6&&(st.v||0)<0.5){HOR.logo=1;HOR.lk=Math.random()<0.5?'scary':'horror';horLogo(true,HOR.lk);}   // Start: Logo einblenden (pro Fahrt zufaellig Scary Mode oder Horror Trip)
   else if(HOR.logo===1&&((st.v||0)>0.6||st.pos>=6)){HOR.logo=2;horLogo(false,HOR.lk);}   // sobald man faehrt: ausblenden
-  if(!HOR.init){horrorFig();horrorGirl();HOR.init=1;HOR.next=now+(150+Math.random()*120)*1000;   // Modelle schon beim Start des Modus laden, damit nie der Platzhalter-Kasten erscheint; erste Erscheinung erst nach 2,5-4,5 min (Ueberraschung statt Dauerbeschallung)
+  if(!HOR.init){if(HORROR_ON){horrorFig();horrorGirl();}HOR.init=1;HOR.next=now+(150+Math.random()*120)*1000;   // Modelle schon beim Start des Modus laden, damit nie der Platzhalter-Kasten erscheint; erste Erscheinung erst nach 2,5-4,5 min (Ueberraschung statt Dauerbeschallung)
 HOR.sound=now+(110+Math.random()*60)*1000;HOR.drone=now+(240+Math.random()*120)*1000;}
   if(!HOR.wind){HOR.wind=1;AUDIO.horrorWind(0.26);AUDIO.setNoAnim(true);}   // Windbett (lauter als vorher), keine Tiergeraeusche in diesem Modus
-  {const L=N*SEG,pos=st.pos;   // dreimal pro Strecke: ferner Schrei, vom Wind uebertoent
+  if(HORROR_ON){const L=N*SEG,pos=st.pos;   // dreimal pro Strecke: ferner Schrei, vom Wind uebertoent
    if(!HOR.scr||pos<(HOR.lastPos||0)-40){const r=()=>Math.random();HOR.scr=[pos+900+r()*600,Math.max(pos+2200,(0.5+0.13*r())*L),Math.max(pos+3800,(0.78+0.1*r())*L)];HOR.scrDone=[0,0,0];}   // erster ferner Schrei erst nach ca. 1 km, die anderen deutlich spaeter
    HOR.lastPos=pos;
    for(let k=0;k<3;k++)if(!HOR.scrDone[k]&&pos>=HOR.scr[k]){HOR.scrDone[k]=1;if(Math.random()<0.5)AUDIO.scream((Math.random()<0.5?-1:1)*(0.4+Math.random()*0.4));}}
   const cp=camera.position;
-  if(now>HOR.sound){HOR.sound=now+(150+Math.random()*150)*1000;if(now<(HOR.fxT||0)){HOR.sound=now+20000;}else if(Math.random()<0.3&&now>(HOR.helpT||0)){HOR.fxT=now+12000;HOR.helpT=now+90000;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5),'help');}else AUDIO.scare('squeak',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.4+Math.random()*0.3);}   // nur hochgeladene Aufnahmen in diesem Modus
+  if(HORROR_ON&&now>HOR.sound){HOR.sound=now+(150+Math.random()*150)*1000;if(now<(HOR.fxT||0)){HOR.sound=now+20000;}else if(Math.random()<0.3&&now>(HOR.helpT||0)){HOR.fxT=now+12000;HOR.helpT=now+90000;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5),'help');}else AUDIO.scare('squeak',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.4+Math.random()*0.3);}   // nur hochgeladene Aufnahmen in diesem Modus
   if(now>(HOR.gust||0)){HOR.gust=now+(9+Math.random()*14)*1000;AUDIO.horrorWind(0.5);setTimeout(()=>{if(HOR.wind)AUDIO.horrorWind(0.26);},3500+Math.random()*2500);}   // Windboeen: das Heulen schwillt immer wieder an
-  if(now>HOR.drone){HOR.drone=now+(360+Math.random()*240)*1000;if(now<(HOR.fxT||0))HOR.drone=now+25000;else{HOR.fxT=now+12000;AUDIO.scare('drone',0,0.55);}}
+  if(HORROR_ON&&now>HOR.drone){HOR.drone=now+(360+Math.random()*240)*1000;if(now<(HOR.fxT||0))HOR.drone=now+25000;else{HOR.fxT=now+12000;AUDIO.scare('drone',0,0.55);}}
+  if(!HORROR_ON)return;
   if(HOR.mode===0){if(now>HOR.next)horrorSpawn(now);return;}
   const fig=HOR.fig,fx=fig.position.x,fz=fig.position.z,d=Math.hypot(cp.x-fx,cp.z-fz);
   fig.rotation.y=Math.atan2(cp.x-fx,cp.z-fz);
