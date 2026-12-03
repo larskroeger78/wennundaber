@@ -578,11 +578,11 @@ function nightSky(u){   // wird am Ende von applySun aufgerufen: Nacht ueberschr
   if(!NIGHT){if(NT.env&&scene.environment!==NT.env)scene.environment=NT.env;return;}
   SUN.set(-0.3,0.78,0.6).normalize();
   if(MOON){   // Mondschein: fahles, bläuliches Licht, die Landschaft ist als kühle Silhouette gut zu erkennen, die Stirnlampe kommt dazu
-    sun.color.setRGB(0.55,0.68,1.0);sun.intensity=0.75;
-    hemi.color.setRGB(0.2,0.3,0.55);hemi.groundColor.setRGB(0.06,0.08,0.14);hemi.intensity=0.9;
+    sun.color.setRGB(0.68,0.78,1.0);sun.intensity=0.75;
+    hemi.color.setRGB(0.26,0.34,0.5);hemi.groundColor.setRGB(0.07,0.085,0.12);hemi.intensity=0.9;
     renderer.toneMappingExposure=1.25;
-    u.horCol.value.set(0.09,0.14,0.27);u.zenCol.value.set(0.012,0.03,0.1);u.sunCol.value.set(0.7,0.78,1.0);u.cloudTint.value.set(0.13,0.17,0.3);
-    scene.fog.color.setRGB(0.07,0.1,0.19);if(scene.background&&scene.background.isColor)scene.background=new THREE.Color(0.07,0.1,0.19);
+    u.horCol.value.set(0.11,0.15,0.24);u.zenCol.value.set(0.016,0.032,0.08);u.sunCol.value.set(0.8,0.86,1.0);u.cloudTint.value.set(0.15,0.18,0.27);
+    scene.fog.color.setRGB(0.085,0.11,0.17);if(scene.background&&scene.background.isColor)scene.background=new THREE.Color(0.085,0.11,0.17);
     scene.environment=null;WXS.day=0.2;return;}
   sun.color.setRGB(0.5,0.6,0.95);sun.intensity=0.2;
   hemi.color.setRGB(0.1,0.13,0.26);hemi.groundColor.setRGB(0.035,0.04,0.06);hemi.intensity=0.55;
@@ -607,7 +607,7 @@ function nightApply(){
 }
 {const st=document.createElement('style');renderer.domElement.classList.add('glcv');st.textContent='body.noir #c.glcv{filter:grayscale(1) contrast(1.28) brightness(.88)!important}body.noir #cockpit,body.noir #cockfork,body.noir #ckwrap,body.noir .ckc,body.noir .ckfx,body.noir img.c2{filter:grayscale(1) brightness(.62) contrast(1.15)!important}body.noir #grain{opacity:.16!important}body.moon #c.glcv{filter:url(#moonf) brightness(.95) contrast(1.12)!important}body.moon #cockpit,body.moon #cockfork,body.moon #ckwrap,body.moon .ckc,body.moon .ckfx,body.moon img.c2{filter:url(#moonf) brightness(.7) contrast(1.08)!important}';document.head.appendChild(st);
  const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width','0');sv.setAttribute('height','0');sv.style.position='absolute';   // Farbmatrix: Haelfte Originalfarbe, Haelfte Helligkeit als kuehles Blau (Gruen bleibt als dunkles Blaugruen erkennbar)
- sv.innerHTML='<filter id="moonf" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.46 0.18 0.03 0 0  0.09 0.64 0.05 0 0  0.27 0.52 0.66 0 0  0 0 0 1 0"/></filter>';document.body.appendChild(sv);}
+ sv.innerHTML='<filter id="moonf" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.60 0.23 0.04 0 0  0.13 0.77 0.05 0 0  0.17 0.34 0.58 0 0  0 0 0 1 0"/></filter>';document.body.appendChild(sv);}
 function toggleMoon(){if(!MW)return;setMoonAmb(!WXMOON);cycleWXFinish();}
 // ---- Schwarzweiss = Horror-Modus: dunkle Gestalt, die sich hinter Baeumen versteckt, kurz auf dem Weg aufblitzt oder direkt am Rand auftaucht; dazu Knacken, Fluestern, Dröhnen, Herzschlag ----
 const HOR={fig:null,mode:0,next:0,end:0,sound:0,drone:0,beat:0,close:11,vanish:'crack',init:0};   // mode: 0 keine, 1 hinter Baum, 2 im Blitz auf dem Weg, 3 Schreck am Rand
@@ -693,16 +693,16 @@ HOR.sound=now+20000;HOR.drone=now+55000;}
   {const L=N*SEG,pos=st.pos;   // dreimal pro Strecke: ferner Schrei, vom Wind uebertoent
    if(!HOR.scr||pos<(HOR.lastPos||0)-40){const r=()=>Math.random();HOR.scr=[pos+150+r()*250,Math.max(pos+600,(0.42+0.13*r())*L),Math.max(pos+1200,(0.75+0.12*r())*L)];HOR.scrDone=[0,0,0];}   // erster Schrei schon nach 150-400 m, die beiden anderen spaeter
    HOR.lastPos=pos;
-   for(let k=0;k<3;k++)if(!HOR.scrDone[k]&&pos>=HOR.scr[k]){HOR.scrDone[k]=1;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5));}}
+   for(let k=0;k<3;k++)if(!HOR.scrDone[k]&&pos>=HOR.scr[k]){HOR.scrDone[k]=1;if(Math.random()<0.6)AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5));}}
   const cp=camera.position;
-  if(now>HOR.sound){HOR.sound=now+(40+Math.random()*50)*1000;if(now<(HOR.fxT||0)){HOR.sound=now+8000;}else if(Math.random()<0.3&&now>(HOR.helpT||0)){HOR.fxT=now+12000;HOR.helpT=now+90000;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5),'help');}else AUDIO.scare('squeak',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.4+Math.random()*0.3);}   // nur hochgeladene Aufnahmen in diesem Modus
+  if(now>HOR.sound){HOR.sound=now+(65+Math.random()*65)*1000;if(now<(HOR.fxT||0)){HOR.sound=now+8000;}else if(Math.random()<0.3&&now>(HOR.helpT||0)){HOR.fxT=now+12000;HOR.helpT=now+90000;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5),'help');}else AUDIO.scare('squeak',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.4+Math.random()*0.3);}   // nur hochgeladene Aufnahmen in diesem Modus
   if(now>(HOR.gust||0)){HOR.gust=now+(9+Math.random()*14)*1000;AUDIO.horrorWind(0.5);setTimeout(()=>{if(HOR.wind)AUDIO.horrorWind(0.26);},3500+Math.random()*2500);}   // Windboeen: das Heulen schwillt immer wieder an
-  if(now>HOR.drone){HOR.drone=now+(120+Math.random()*80)*1000;if(now<(HOR.fxT||0))HOR.drone=now+10000;else{HOR.fxT=now+12000;AUDIO.scare('drone',0,0.55);}}
+  if(now>HOR.drone){HOR.drone=now+(180+Math.random()*120)*1000;if(now<(HOR.fxT||0))HOR.drone=now+10000;else{HOR.fxT=now+12000;AUDIO.scare('drone',0,0.55);}}
   if(HOR.mode===0){if(now>HOR.next)horrorSpawn(now);return;}
   const fig=HOR.fig,fx=fig.position.x,fz=fig.position.z,d=Math.hypot(cp.x-fx,cp.z-fz);
   fig.rotation.y=Math.atan2(cp.x-fx,cp.z-fz);
   const hide=(snd)=>{if(snd==='crack'&&Math.random()<0.5)snd='squeak';   // nicht immer: oft huscht es mit Quieken weg, sonst knackt es
-    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.next=now+(40+Math.random()*40)*1000;};
+    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.next=now+(60+Math.random()*50)*1000;};
   if(HOR.mode===1){
     {const op=Math.min(1,(now-HOR.t0)/3500);if(op!==HOR.op){setFigOp(fig,op);HOR.op=op;}}   // taucht langsam aus der Dunkelheit auf statt aufzuploppen
     if(!HOR.cued&&d<20){HOR.cued=1;HOR.fxT=now+12000;AUDIO.figVoice(fig===HOR.girl?'girl':'man','spawn',horPan(fx,fz),0.5);}   // Stimme erst, wenn man nahe genug ist
@@ -725,7 +725,7 @@ function mistFrame(now){
   horrorFrame(now);   // Nebelschwaden im Mondschein: weiche, langsam driftende Schleier knapp ueber dem Boden, nur in Fahrernaehe sichtbar
   if(NIGHT&&MOON&&NOIR&&running&&!paused){   // Schwarzweiss: keine Nebelschwaden, dafuer ab und zu ein leichtes, fernes Wetterleuchten
     if(!mistFrame.nf)mistFrame.nf=now+18000;
-    if(now>mistFrame.nf){mistFrame.nf=now+(35+Math.random()*45)*1000;noirFlash();}}
+    if(now>mistFrame.nf){mistFrame.nf=now+(55+Math.random()*65)*1000;noirFlash();}}
   const on=NIGHT&&MOON&&!NOIR&&quality>0&&typeof st!=='undefined'&&st&&st.pos!==undefined;
   if(!on){if(MISTON){MISTS.forEach(m=>{m.sp.visible=false;});MISTON=false;}return;}
   if(!MISTS.length){
