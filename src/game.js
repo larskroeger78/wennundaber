@@ -736,12 +736,12 @@ function mistFrame(now){
       const sp=new THREE.Sprite(mat);const sz=30+r()*48;sp.scale.set(sz,sz*(0.26+r()*0.16),1);sp.position.set(x,gnd(x,z)+0.9+r()*1.8,z);sp.visible=false;sp.renderOrder=4;scene.add(sp);
       MISTS.push({sp:sp,i:i,s:i*SEG,x0:x,z0:z,y0:sp.position.y,ph:r()*6.283,sp2:0.06+r()*0.08,a:0.16+r()*0.16});
     }
-    for(let i=20;i<N-20;i+=40+((r()*30)|0)){   // zusaetzlich grosse, flache Nebelbaenke (alle ~100 m, je 2-3 uebereinander versetzt), beim Einfahren sehr weich
-      const nb=2+((r()*2)|0),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),ob=(r()*2-1)*10;
+    for(let i=20;i<N-20;i+=22+((r()*20)|0)){   // zusaetzlich grosse Nebelschwaden (alle ~60 m, je 3-5 versetzt und verschieden hoch), beim Einfahren sehr weich
+      const nb=3+((r()*3)|0),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),ob=(r()*2-1)*8;
       for(let b=0;b<nb;b++){
         const o=ob+(r()*2-1)*9,x=PX[i+b*3]+rx*o,z=PZ[i+b*3]+rz*o,mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0,color:0x8a9cc0,fog:false,depthTest:false});
-        const sp=new THREE.Sprite(mat),sz=80+r()*70;sp.scale.set(sz,sz*(0.2+r()*0.1),1);sp.position.set(x,gnd(x,z)+0.7+r()*1.2,z);sp.visible=false;sp.renderOrder=4;scene.add(sp);
-        MISTS.push({sp:sp,i:i,s:(i+b*3)*SEG,x0:x,z0:z,y0:sp.position.y,ph:r()*6.283,sp2:0.03+r()*0.04,a:0.2+r()*0.12,nr:24});
+        const sp=new THREE.Sprite(mat),sz=90+r()*90;sp.scale.set(sz,sz*(0.2+r()*0.16),1);sp.position.set(x,gnd(x,z)+0.6+r()*2.4,z);sp.visible=false;sp.renderOrder=4;scene.add(sp);
+        MISTS.push({sp:sp,i:i,s:(i+b*3)*SEG,x0:x,z0:z,y0:sp.position.y,ph:r()*6.283,sp2:0.03+r()*0.04,a:0.3+r()*0.16,nr:26});
       }
     }
   }
