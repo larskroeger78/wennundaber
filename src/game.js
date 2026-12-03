@@ -2679,7 +2679,7 @@ let pMin=1e9,pMax=-1e9;for(let i=0;i<N;i++){if(PY[i]<pMin)pMin=PY[i];if(PY[i]>pM
 const profY=i=>58-((PY[i]-pMin)/Math.max(20,pMax-pMin))*50;   // Hoehenprofil an die Strecke angepasst, nichts wird abgeschnitten
 (function(){
   const g=profBase.getContext('2d');
-  g.fillStyle='rgba(0,0,0,0.35)';g.fillRect(0,0,420,64);
+  g.shadowColor='rgba(0,0,0,0.6)';g.shadowBlur=3;   // kein Hintergrund: nur ein weicher Schatten, damit die Linie auf hellem Himmel lesbar bleibt
   const RGB=[[230,230,230,0.8],[217,194,122,0.85],[245,165,36,0.9]],ST=Math.max(1,Math.floor(N/420));
   for(let i=0;i<N;i+=ST){   // Spaltenweise: Untergrundfarbe, steile Abfahrten zunehmend rot
     let st=0,n=0;for(let k=Math.max(0,i-7);k<Math.min(N,i+ST+7);k++){st+=GR[k];n++;}st=Math.max(0,Math.min(1,(-st/n-6)/6));   // ab ~6 % bergab rot, voll bei ~12 %
