@@ -334,11 +334,11 @@ export const AUDIO = (() => {
   function scream(p) {   // ferner Schrei, dumpf und leise; der Wind schwillt an und uebertoent ihn teilweise
     if (!ok || !on || !screamBuf) return false; const t = ctx.currentTime + 0.05;
     const src = ctx.createBufferSource(); src.buffer = screamBuf;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; lp.Q.value = 0.5;
-    const g = ctx.createGain(); g.gain.value = 0.55; let node = g;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.5;
+    const g = ctx.createGain(); g.gain.value = 0.3; let node = g;
     if (ctx.createStereoPanner) { const sp = ctx.createStereoPanner(); sp.pan.value = p || 0; g.connect(sp); node = sp; }
     src.connect(lp); lp.connect(g); node.connect(master); src.start(t);
-    if (N.windW) { const wg = N.windW.g.gain; wg.cancelScheduledValues(t); wg.setTargetAtTime(Math.max(0.3, hwL * 1.6), t, 0.7); wg.setTargetAtTime(hwL, t + screamBuf.duration * 0.75, 2.5); }
+    if (N.windW) { const wg = N.windW.g.gain; wg.cancelScheduledValues(t); wg.setTargetAtTime(Math.max(0.45, hwL * 2.2), t, 0.7); wg.setTargetAtTime(hwL, t + screamBuf.duration * 0.75, 2.5); }
     return true;
   }
   function hold(b) { held = !!b; if (ctx && master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(on && !held ? vol : 0, ctx.currentTime, held ? 0.05 : 0.15); } }
