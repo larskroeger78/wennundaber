@@ -2596,6 +2596,12 @@ function update(dt){
   window.__motor=(EBIKE&&(st.power>15||(tr&&trainer.power>15))&&st.v>0.3)?Math.max(0,Math.min(1,(7.6-v)/0.35))*(0.6+0.4*Math.min(1,fmot/90))*(GR[i]>1?1:0.8):0;   // Motor (und Geraeusch) hoeren bei 26 km/h auf   // Motorbrummen beim Treten, bergauf am deutlichsten
   st.v=Math.max(0,v+(Math.min(st.power*pf*gt/vs,420)+fmot-fres)/M*dt);   // Zugkraft am Hinterrad gedeckelt (Traktion)
   if(st.power>15&&!down&&st.v<1.944)st.v=1.944;   // Mindesttempo 7 km/h beim Treten: jeder kommt jeden Berg hoch (auch mit wenig Watt, Rennrad-Uebersetzung oder Tastatur)
+  if(!tr&&GRP.peer&&GRP_CODE){   // Groupride: Tastaturfahrer werden an die Mitte der Gruppe angeglichen (nie weit voraus, nie allein, holen auf, wenn sie zurueckliegen)
+    const nw=performance.now(),o=GRP.live().filter(r=>nw-(r.t||0)<4000&&isFinite(r.d));
+    if(o.length){const ds=o.map(r=>r.d).concat([st.pos]).sort((a,b)=>a-b),n=ds.length,c=n%2?ds[(n-1)/2]:(ds[n/2-1]+ds[n/2])/2,e=st.pos-c,ov=o.reduce((s,r)=>s+(r.v||0),0)/o.length;
+      if(e>12){const cap=Math.max(0,ov+0.3);if(st.v>cap)st.v=Math.max(cap,st.v-4*dt);}
+      else if(e<-12&&st.power>15&&!down)st.v=Math.min(9.7,st.v+0.8*dt*Math.min(3,(-e-12)/8));}
+  }
   if(AUTOM&&up&&!down){const tv=30/3.6;if(st.v<tv)st.v=Math.min(tv,st.v+2.5*dt);}   // Automatikmodus: Pfeil hoch halten = 30 km/h, ohne Schalten (Kurven bremsen weiter ab)
   if(st.v<0.3&&eg>7&&st.power>15&&st.t-(update.hintT||-9)>7){update.hintT=st.t;toastEl.textContent='Zu steil für diese Leistung · "−" = leichterer Gang';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600);}
   BRK+=((down&&st.v>1.5?1:0)-BRK)*Math.min(1,dt*5);
