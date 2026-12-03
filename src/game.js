@@ -2685,7 +2685,7 @@ function update(dt){
   offEl.style.display=off?'block':'none';
   if(st.pos>=TOTAL-16){
     st.done=true;clearProg();running=false;trainer.setGrade(0,0.005,true);
-    menu('Nochmal fahren','Ziel! '+fmtT(st.t)+' · Ø '+(st.pos/st.t*3.6).toFixed(1)+' km/h');
+    showSummary('Ziel! '+fmtT(st.t)+' · Ø '+(st.pos/st.t*3.6).toFixed(1)+' km/h');
   }
 }
 const fmtT=t=>Math.floor(t/60)+':'+('0'+Math.floor(t%60)).slice(-2)+','+Math.floor(t*10%10);
@@ -2902,6 +2902,36 @@ function needName(){   // ohne Nickname kein Start
   if(NAME)return false;
   const m=document.getElementById('nmmsg');if(m)m.textContent='Bitte zuerst einen Nickname eintragen (ein Spitzname genügt).';if(rn)rn.focus();
   return true;
+}
+function showSummary(sub){   // Ziel erreicht: Auswertung der Fahrt mit Kennzahlen und Diagrammen (alles, was auch in der Strava-Datei steckt), Datei laden oder weiter zum Menue
+  const s=REC.s;if(!s||s.length<10){menu('Nochmal fahren',sub);return;}
+  helpOpen=false;lastMenu=['Nochmal fahren',sub];menuBtn.style.display='none';AUDIO.hold(true);ov.style.display='flex';hudBox.style.display='none';
+  const last=s[s.length-1],dist=last.d,secs=Math.max(1,last.t),mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  const al=s.map((p,i)=>{let a=0,n=0;for(let k=Math.max(0,i-3);k<=Math.min(s.length-1,i+3);k++){a+=s[k].alt;n++;}return a/n;});let climb=0;for(let i=1;i<al.length;i++)if(al[i]>al[i-1])climb+=al[i]-al[i-1];
+  const W=s.map(p=>p.w||0),hrs=s.filter(p=>p.hr>0).map(p=>p.hr),cads=s.filter(p=>p.cad>5).map(p=>p.cad),V=s.map(p=>p.v*3.6);
+  let kj=0;for(let i=1;i<s.length;i++)kj+=(W[i]*(s[i].t-s[i-1].t))/1000;
+  const maxW=Math.max(...W),maxV=Math.max(...V),avgW=mean(W);
+  const tile=(v,u,l)=>'<div class="sm-t"><b>'+v+'</b><i>'+u+'</i><span>'+l+'</span></div>';
+  const tiles=[tile((dist/1000).toFixed(1).replace('.',','),'km','Strecke'),tile(fmtT(secs).replace(/,\d$/,''),'','Zeit'),tile((dist/secs*3.6).toFixed(1).replace('.',','),'km/h','Durchschnitt'),tile(maxV.toFixed(0),'km/h','Spitze'),tile(Math.round(climb),'m','Höhenmeter'),tile(Math.round(avgW),'W','Ø Leistung'),tile(Math.round(maxW),'W','max. Leistung'),tile(Math.round(kj),'kJ','Arbeit')];
+  if(hrs.length)tiles.push(tile(Math.round(mean(hrs)),'bpm','Ø Puls'),tile(Math.round(Math.max(...hrs)),'bpm','max. Puls'));
+  if(cads.length)tiles.push(tile(Math.round(mean(cads)),'U/min','Ø Kadenz'));
+  const charts=[['Höhenprofil','alt','#2fa08c','m',al],['Geschwindigkeit','v','#f5a524','km/h',V],['Leistung','w','#e14230','W',W]];
+  if(hrs.length)charts.push(['Puls','hr','#ff5d73','bpm',s.map(p=>p.hr||null)]);
+  if(cads.length)charts.push(['Kadenz','cad','#7aa7ff','U/min',s.map(p=>p.cad>5?p.cad:null)]);
+  ov.innerHTML='<style>.sm{width:min(980px,96vw);max-height:94vh;overflow:auto;background:rgba(14,18,16,.94);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:22px 24px;color:#f1f1ec;font-family:system-ui,sans-serif;pointer-events:auto}.sm h2{margin:0 0 2px;font-size:28px;letter-spacing:.3px}.sm .sub{opacity:.65;font-size:14px;margin-bottom:14px}.sm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:16px}.sm-t{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px}.sm-t b{font-size:26px}.sm-t i{font-style:normal;font-size:13px;opacity:.7;margin-left:4px}.sm-t span{display:block;font-size:12px;opacity:.6;margin-top:2px}.sm canvas{width:100%;height:120px;display:block;margin:0 0 10px;background:rgba(255,255,255,.04);border-radius:10px}.sm-b{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.sm-b button{padding:12px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:15px;font-weight:600;cursor:pointer}.sm-b .st{background:#fc4c02;border-color:#fc4c02}</style>'+
+    '<div class="sm"><h2>Geschafft!</h2><div class="sub">'+(ROUTE?RT.label:TRACK_NAME)+' · '+new Date().toLocaleDateString('de-DE')+'</div><div class="sm-g">'+tiles.join('')+'</div>'+charts.map((c,i)=>'<canvas id="smc'+i+'" width="940" height="240"></canvas>').join('')+
+    '<div class="sm-b"><button id="smst" class="st">Datei für Strava laden (.tcx)</button><button id="smgo">Weiter</button></div><div class="help" style="font-size:12px;opacity:.6;margin-top:8px">Strava: + → Aktivität hochladen → Datei wählen, Sportart „Virtuelle Fahrt“.</div></div>';
+  charts.forEach((c,ci)=>{const cv=document.getElementById('smc'+ci),g=cv.getContext('2d'),w=cv.width,h=cv.height,vals=c[4],px=26,py=34,pb=14;
+    const nums=vals.filter(v=>v!=null),mn=c[1]==='alt'?Math.min(...nums):0,mx=Math.max(...nums,mn+1),X=i=>px+(s[i].d/Math.max(1,dist))*(w-px-8),Y=v=>h-pb-(v-mn)/(mx-mn)*(h-py-pb);
+    g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;for(let k=0;k<=3;k++){const y=py+(h-py-pb)*k/3;g.beginPath();g.moveTo(px,y);g.lineTo(w-8,y);g.stroke();}
+    g.beginPath();let st0=false;vals.forEach((v,i)=>{if(v==null){st0=false;return;}if(!st0){g.moveTo(X(i),Y(v));st0=true;}else g.lineTo(X(i),Y(v));});
+    const gr=g.createLinearGradient(0,py,0,h);gr.addColorStop(0,c[2]+'88');gr.addColorStop(1,c[2]+'05');g.save();g.lineTo(X(vals.length-1),h-pb);g.lineTo(X(0),h-pb);g.closePath();g.fillStyle=gr;g.fill();g.restore();
+    g.beginPath();st0=false;vals.forEach((v,i)=>{if(v==null){st0=false;return;}if(!st0){g.moveTo(X(i),Y(v));st0=true;}else g.lineTo(X(i),Y(v));});g.strokeStyle=c[2];g.lineWidth=2.4;g.lineJoin='round';g.stroke();
+    const av=mean(nums);if(c[1]!=='alt'){g.setLineDash([8,6]);g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.beginPath();g.moveTo(px,Y(av));g.lineTo(w-8,Y(av));g.stroke();g.setLineDash([]);}
+    g.fillStyle='#fff';g.font='600 22px system-ui,sans-serif';g.fillText(c[0],px,24);g.font='20px system-ui,sans-serif';g.fillStyle='rgba(255,255,255,.7)';
+    const info=c[1]==='alt'?'Min '+Math.round(mn)+' · Max '+Math.round(mx)+' m':'Ø '+Math.round(av)+' · max '+Math.round(Math.max(...nums))+' '+c[3];g.textAlign='right';g.fillText(info,w-8,22);g.textAlign='left';});
+  document.getElementById('smgo').onclick=()=>menu('Nochmal fahren',sub);
+  const b=document.getElementById('smst');b.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;b.textContent=r==='shared'?'Geteilt ✓':'Datei gespeichert ✓';};
 }
 function menu(title,sub){
   helpOpen=false;lastMenu=[title,sub];menuBtn.style.display='none';AUDIO.hold(true);
@@ -4018,7 +4048,7 @@ function loop(now){
   render(dt,now);drsTick(el);
   requestAnimationFrame(loop);
 }
-window.__dbg={get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
+window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
 if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km','Gespeicherte Fahrt · '+fmtT(SAVED.t));else menu('Start');
 if(location.hash==='#go'&&!PAYWALL)start();
 if(PAYWALL)showUnlock(PAYWALL);
