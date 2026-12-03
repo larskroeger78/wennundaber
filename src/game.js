@@ -2684,8 +2684,8 @@ const profY=i=>58-((PY[i]-pMin)/Math.max(20,pMax-pMin))*50;   // Hoehenprofil an
   for(let i=0;i<N;i+=ST){   // Spaltenweise: Untergrundfarbe, steile Abfahrten zunehmend rot
     let st=0,n=0;for(let k=Math.max(0,i-7);k<Math.min(N,i+ST+7);k++){st+=GR[k];n++;}st=Math.max(0,Math.min(1,(-st/n-6)/6));   // ab ~6 % bergab rot, voll bei ~12 %
     const c=RGB[SURF[Math.min(N-1,i)]||0]||RGB[0],r=Math.round(c[0]+(214-c[0])*st),gg=Math.round(c[1]+(40-c[1])*st),b=Math.round(c[2]+(34-c[2])*st);
-    g.fillStyle='rgba('+r+','+gg+','+b+','+(c[3]+(0.95-c[3])*st)+')';
-    const x0=i/N*420,y=profY(Math.min(N-1,i+(ST>>1)));g.fillRect(x0,y,ST/N*420+0.6,62-y);
+    g.strokeStyle='rgb('+r+','+gg+','+b+')';g.lineWidth=3;g.lineCap='round';   // schlichte Linie statt gefuellter Flaeche, Farbe wie bisher (Untergrund, steil bergab rot)
+    const x0=i/N*420,y=profY(Math.min(N-1,i+(ST>>1))),xp=Math.max(0,x0-ST/N*420),yp=i>0?profY(Math.min(N-1,Math.max(0,i-ST+(ST>>1)))):y;g.beginPath();g.moveTo(xp,yp);g.lineTo(x0,y);g.stroke();
   }
 })();
 let lastSec=-1;
