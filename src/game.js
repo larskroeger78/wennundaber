@@ -2389,6 +2389,7 @@ const gearF=(neutral)=>(gear<0?Math.pow(1.26,gear):1+gear*0.09)*(neutral?1:(diff
 function setDiff(d){diff=d;try{localStorage.setItem('miworu_diff',d);}catch(e){}gearHud.k=null;hintHud.k=null;toastEl.textContent='Schwierigkeit: '+DIFFN[d];toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
 const gearEl=document.getElementById('gear'),toastEl=document.getElementById('toast'),hintEl=document.getElementById('hint');
 function shift(d){
+  if(!click.devs.length)return;   // Gangwahl nur mit gekoppelter Bluetooth-Schaltung (Zwift Click); Tastatur und Trainer ohne Click fahren immer im neutralen Gang
   const ng=clamp(gear+d,-6,5);gearUsed=true;   // 12 Gänge: Stufen -6..5 = Anzeige 1..12
   const n=ng+7;
   if(ng===gear){toastEl.textContent=(d>0?'Schwerster Gang · ':'Leichtester Gang · ')+n;}
@@ -2585,7 +2586,8 @@ function update(dt){
   const fres=M*GRAV*((dirt?0.012:SURF[i]===1?0.009:0.005)+climb-dh*1.2)+0.5*RHO*CDA*v*v+(down?BRAKE:0)+ab;
   const pe=(egB>0&&egG<egB)?Math.max(0.5,Math.pow(egG/egB,0.8)):1;   // Trainer mit kleinem Bereich (D100): was er an Steigung nicht darstellen kann, tritt man fast widerstandslos, die Watt waeren zu billig. Die Watt fuers Tempo werden um diesen Anteil gekuerzt (KICKR: Faktor 1, nichts aendert sich)
   const pf=1;   // Watt zaehlen immer voll: gleiche Watt + gleiche Steigung = gleiches Tempo, auf jedem Trainer
-  const gcap=(!AUTOM&&(gearUsed||click.devs.length))?1.3*(15.2/3.6)*Math.pow(3.6,(gear+6)/11):99;   // Gang-Hoechsttempo +30 %; Automatik: kein Gang-Limit   // Hoechsttempo, das sich im Gang noch treten laesst (ca. 110 U/min, 29-Zoll-Rad): Gang 1 ~15 km/h, 4 ~21, 7 ~30, 10 ~42, 12 ~55; nur wenn die Schaltung benutzt wird (Click oder +/-)
+  if(!click.devs.length&&gear!==0){gear=0;gearHud.k=null;}   // ohne gekoppelte Schaltung immer neutraler Gang (gleiche Basis fuer alle, auch beim Zusammenfahren)
+  const gcap=(!AUTOM&&click.devs.length)?1.3*(15.2/3.6)*Math.pow(3.6,(gear+6)/11):99;   // Gang-Hoechsttempo +30 %; Automatik: kein Gang-Limit   // Hoechsttempo, das sich im Gang noch treten laesst (ca. 110 U/min, 29-Zoll-Rad): Gang 1 ~15 km/h, 4 ~21, 7 ~30, 10 ~42, 12 ~55; nur wenn die Schaltung benutzt wird (Click oder +/-)
   const gt=clamp((gcap-v)/1.5,0,1);   // ueber dem Gang-Tempo treibt der Tritt nicht mehr an; Gefaelle und Schwung duerfen schneller sein (Ausrollen)
   if(gcap<99&&v>gcap-0.4&&st.power>150&&st.t-(update.capT||-9)>8){update.capT=st.t;toastEl.textContent='Gang zu leicht für dieses Tempo · "+" = schwerer';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200);}   // Schwierigkeit wirkt auf jeder Strecke: Leicht 1,6x Wirkung der Watt, Normal 1,0x (realistisch), Hardcore 0,93x (Steigungen 120 %), Eskalation 0,88x (Steigungen 135 %); frueher blieb das Rad bei Hardcore an steilen Rampen fast stehen
   const fmot=(EBIKE&&(st.power>15)&&v>=0)?Math.min(380/vs,220)*Math.max(0,Math.min(1,(7.22-v)/0.7)):0;   // Motor: max. 380 W, Hilfe endet bei 26 km/h, in jedem Gang; bergauf begrenzt die Motorleistung das Tempo
