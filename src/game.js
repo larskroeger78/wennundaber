@@ -2594,6 +2594,7 @@ function update(dt){
   window.__down=GR[i]<-2;   // fuer das Rehkitz-Rufen bergab (Audio)
   window.__motor=(EBIKE&&(st.power>15||(tr&&trainer.power>15))&&st.v>0.3)?Math.max(0,Math.min(1,(7.6-v)/0.35))*(0.6+0.4*Math.min(1,fmot/90))*(GR[i]>1?1:0.8):0;   // Motor (und Geraeusch) hoeren bei 26 km/h auf   // Motorbrummen beim Treten, bergauf am deutlichsten
   st.v=Math.max(0,v+(Math.min(st.power*pf*gt/vs,420)+fmot-fres)/M*dt);   // Zugkraft am Hinterrad gedeckelt (Traktion)
+  if(st.power>15&&!down&&st.v<1.39)st.v=Math.min(1.39,st.v+3*dt);   // Mindesttempo 5 km/h beim Treten: jeder kommt jeden Berg hoch (auch mit wenig Watt, Rennrad-Uebersetzung oder Tastatur)
   if(AUTOM&&up&&!down){const tv=30/3.6;if(st.v<tv)st.v=Math.min(tv,st.v+2.5*dt);}   // Automatikmodus: Pfeil hoch halten = 30 km/h, ohne Schalten (Kurven bremsen weiter ab)
   if(st.v<0.3&&eg>7&&st.power>15&&st.t-(update.hintT||-9)>7){update.hintT=st.t;toastEl.textContent='Zu steil für diese Leistung · "−" = leichterer Gang';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600);}
   BRK+=((down&&st.v>1.5?1:0)-BRK)*Math.min(1,dt*5);
