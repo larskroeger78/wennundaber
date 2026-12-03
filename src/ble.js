@@ -4,7 +4,7 @@
 const U16 = n => '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
 export const BLE_OK = typeof navigator !== 'undefined' && !!navigator.bluetooth;
 // Diagnose-Protokoll (nur im Speicher, wird nirgendwohin gesendet): Menue -> "Diagnose-Protokoll speichern"
-export const DIAG = { lines: [], t0: typeof performance !== 'undefined' ? performance.now() : 0, add(s) { const t = ((performance.now() - this.t0) / 1000).toFixed(1); this.lines.push(t + ' s  ' + s); if (this.lines.length > 6000) this.lines.splice(0, 1000); } };
+export const DIAG = { lines: [], t0: typeof performance !== 'undefined' ? performance.now() : 0, add(s) { const t = ((performance.now() - this.t0) / 1000).toFixed(1); this.lines.push(t + ' s  ' + s); if (this.lines.length > 20000) this.lines.splice(0, 2000); } };
 const hex = dv => { try { return Array.from(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)).map(b => b.toString(16).padStart(2, '0')).join(' '); } catch (_) { return '?'; } };
 
 // ---------- Parser (rein, testbar) ----------
