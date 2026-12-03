@@ -615,7 +615,7 @@ function horrorGirl(){   // zweite Figur: kleines Maedchen (Tripo-Modell, reduzi
   if(HOR.girl)return HOR.girl;
   const g=new THREE.Group();g.visible=false;scene.add(g);HOR.girl=g;g.userData.h=1.15;
   new GLTFLoader().load(ASSETS+'models/scarygirl.glb',gl=>{const m=gl.scene;const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
-    const sc=1.15/Math.max(0.3,bb.max.y-bb.min.y);m.scale.setScalar(sc);m.position.y*=sc;
+    const sc=1.35/Math.max(0.3,bb.max.y-bb.min.y);m.scale.setScalar(sc);m.position.y*=sc;
     m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const old=o.material;o.material=new THREE.MeshBasicMaterial({map:old.map||null,color:0xa8a8a8,fog:false});g.userData.mat=o.material;}});g.add(m);},undefined,()=>{});
   return g;
 }
@@ -623,7 +623,7 @@ function horrorPick(){   // pro Auftritt: Mann oder Maedchen; das Maedchen manch
   const girl=Math.random()<0.45,f=girl?horrorGirl():horrorFig(),o=girl?HOR.fig0:HOR.girl;
   if(HOR.fig&&HOR.fig!==f)HOR.fig.visible=false;
   HOR.fig=f;
-  if(girl&&f.userData.mat)f.userData.mat.color.setHex(Math.random()<0.4?0x303030:0xa8a8a8);   // schemenhaft oder sichtbar
+  if(girl&&f.userData.mat)f.userData.mat.color.setHex(Math.random()<0.5?0x202020:0xa8a8a8);   // schemenhaft oder sichtbar
   return f;
 }
 function horrorFig(){
@@ -640,7 +640,7 @@ function horrorFig(){
   new GLTFLoader().load(ASSETS+'models/scaryman.glb',gl=>{const m=gl.scene;   // Scary Man (Tripo-Modell, auf ~12k Dreiecke reduziert), Fuesse bei y=0
     const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
     m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const old=o.material;o.material=new THREE.MeshBasicMaterial({map:old.map||null,color:0xa8a8a8,fog:false});}});
-    blk.forEach(o=>g.remove(o));g.add(m);g.scale.setScalar(1.0);},undefined,()=>{});
+    blk.forEach(o=>g.remove(o));g.add(m);g.scale.setScalar(1.3);},undefined,()=>{});
   return g;
 }
 function horPan(x,z){const me=camera.matrixWorld.elements,cp=camera.position;return Math.max(-1,Math.min(1,((x-cp.x)*me[0]+(z-cp.z)*me[2])/Math.max(8,Math.hypot(x-cp.x,z-cp.z))));}
@@ -659,7 +659,7 @@ function horrorSpawn(now){
   const tx=PX[i]+rx*side*5.5,tz=PZ[i]+rz*side*5.5;let best=null,bd=49;
   for(let k=0;k<list.length;k++){const t=list[k],dx=t.x-tx,dz=t.z-tz,d=dx*dx+dz*dz;if(d<bd){bd=d;best=t;}}
   if(!best){HOR.next=now+8000;return;}
-  const ax=best.x-PX[i],az=best.z-PZ[i],al=Math.hypot(ax,az)||1,off=best.rad+0.2,x=best.x+ax/al*off+Math.sin(h)*(best.rad+0.04)*side,z=best.z+az/al*off+Math.cos(h)*(best.rad+0.04)*side;
+  const ax=best.x-PX[i],az=best.z-PZ[i],al=Math.hypot(ax,az)||1,off=best.rad+0.2,x=best.x+ax/al*off+Math.sin(h)*(best.rad+0.5)*side,z=best.z+az/al*off+Math.cos(h)*(best.rad+0.5)*side;
   fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+16000;HOR.close=7+Math.random()*4;HOR.vanish=Math.random()<0.3?'stinger':'crack';HOR.beat=now+1500;
   AUDIO.scare('whisper',horPan(x,z),0.5);
 }
