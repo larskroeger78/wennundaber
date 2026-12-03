@@ -655,6 +655,10 @@ function horrorSpawn(now){
   if(r<0.14){   // Schreck: taucht ploetzlich dicht am Wegrand auf
     const i=Math.min(N-3,i0+Math.round((8+Math.random()*3)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,x=PX[i]-Math.cos(h)*side*4.0,z=PZ[i]+Math.sin(h)*side*4.0;
     fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=3;HOR.end=now+1100;HOR.next=now+(35+Math.random()*30)*1000;AUDIO.scare('stinger',horPan(x,z),1);return;}
+  if(r<0.55){   // steht einfach am Wegrand (nicht auf dem Weg), bis man nah ist
+    const i=Math.min(N-3,i0+Math.round((16+Math.random()*14)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,d=3.8+Math.random()*1.5,x=PX[i]-Math.cos(h)*side*d,z=PZ[i]+Math.sin(h)*side*d;
+    fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+16000;HOR.close=7+Math.random()*4;HOR.vanish=Math.random()<0.3?'stinger':'crack';HOR.beat=now+1500;
+    AUDIO.scare('whisper',horPan(x,z),0.5);return;}
   const list=window.__treeList||[],i=Math.min(N-3,i0+Math.round((14+Math.random()*16)/SEG)),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),side=Math.random()<0.5?-1:1;
   const tx=PX[i]+rx*side*5.5,tz=PZ[i]+rz*side*5.5;let best=null,bd=49;
   for(let k=0;k<list.length;k++){const t=list[k],dx=t.x-tx,dz=t.z-tz,d=dx*dx+dz*dz;if(d<bd){bd=d;best=t;}}
@@ -2323,7 +2327,7 @@ const M=95,CDA=0.38,RHO=1.2,GRAV=9.81,PMAX=300,BRAKE=260;
 const keys={};
 let running=false,inputMode='keyboard',st;
 const trainer=new Trainer(),click=new ClickPad(),hrm=new HeartRate(),REC=new Rec();let paused=false,gear=0,bleMsg='',lastMenu=null;   // gear: virtuelle Schaltung = Widerstand in %-Steigung (+/-)
-let gearUsed=false,toastT=0;
+let gearUsed=false,toastT=0,AUTOM=false;
 const DIFFN={1:'Leicht',2:'Normal',3:'Hardcore',4:'Eskalation'};
 let diff=1;try{const v=+localStorage.getItem('miworu_diff');if(v>=1&&v<=4)diff=v;}catch(e){}   // Schwierigkeit: 1 Leicht (Steigungen zählen 40 %), 2 Normal
 let FPSCAP=quality===3?60:0;try{if(+localStorage.getItem('miworu_fps')===30&&(quality===3||quality===1))FPSCAP=30;}catch(e){}   // Bildrate: 0 = frei (Bildschirm-Takt), 60 oder 30
@@ -2474,7 +2478,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='v'||e.key==='V')toggleFS();
   if(e.key==='q'||e.key==='Q')cycleQ();
   if(e.key==='n'||e.key==='N'){AUDIO.cycleSound();hintHud.k=null;toastEl.textContent='Sound: '+AUDIO.label;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}
-  if(e.key==='a'||e.key==='A')cycleWX();
+  if(e.key==='a'||e.key==='A'){if(e.shiftKey){AUTOM=!AUTOM;toastMsg('Automatik '+(AUTOM?'an: ↑ halten = 30 km/h, ohne Schalten':'aus'));}else cycleWX();}   // Shift+A: geheimer Automatikmodus
   if(e.key==='e'||e.key==='E')toggleEbike();
   if((e.key==='g'||e.key==='G')&&!(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))cycleRat();
   if(e.key==='t'||e.key==='T'){todSet((TODM+1)%5);toastMsg('Tageszeit: '+TODN[TODM]);}
@@ -2535,13 +2539,14 @@ function update(dt){
   const fres=M*GRAV*((dirt?0.012:SURF[i]===1?0.009:0.005)+climb-dh*1.2)+0.5*RHO*CDA*v*v+(down?BRAKE:0)+ab;
   const pe=(egB>0&&egG<egB)?Math.max(0.5,Math.pow(egG/egB,0.8)):1;   // Trainer mit kleinem Bereich (D100): was er an Steigung nicht darstellen kann, tritt man fast widerstandslos, die Watt waeren zu billig. Die Watt fuers Tempo werden um diesen Anteil gekuerzt (KICKR: Faktor 1, nichts aendert sich)
   const pf=1;   // Watt zaehlen immer voll: gleiche Watt + gleiche Steigung = gleiches Tempo, auf jedem Trainer
-  const gcap=(gearUsed||click.devs.length)?(15.2/3.6)*Math.pow(3.6,(gear+6)/11):99;   // Hoechsttempo, das sich im Gang noch treten laesst (ca. 110 U/min, 29-Zoll-Rad): Gang 1 ~15 km/h, 4 ~21, 7 ~30, 10 ~42, 12 ~55; nur wenn die Schaltung benutzt wird (Click oder +/-)
+  const gcap=(!AUTOM&&(gearUsed||click.devs.length))?1.3*(15.2/3.6)*Math.pow(3.6,(gear+6)/11):99;   // Gang-Hoechsttempo +30 %; Automatik: kein Gang-Limit   // Hoechsttempo, das sich im Gang noch treten laesst (ca. 110 U/min, 29-Zoll-Rad): Gang 1 ~15 km/h, 4 ~21, 7 ~30, 10 ~42, 12 ~55; nur wenn die Schaltung benutzt wird (Click oder +/-)
   const gt=clamp((gcap-v)/1.5,0,1);   // ueber dem Gang-Tempo treibt der Tritt nicht mehr an; Gefaelle und Schwung duerfen schneller sein (Ausrollen)
   if(gcap<99&&v>gcap-0.4&&st.power>150&&st.t-(update.capT||-9)>8){update.capT=st.t;toastEl.textContent='Gang zu leicht für dieses Tempo · "+" = schwerer';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200);}   // Schwierigkeit wirkt auf jeder Strecke: Leicht 1,6x Wirkung der Watt, Normal 1,0x (realistisch), Hardcore 0,93x (Steigungen 120 %), Eskalation 0,88x (Steigungen 135 %); frueher blieb das Rad bei Hardcore an steilen Rampen fast stehen
   const fmot=(EBIKE&&(st.power>15)&&v>=0)?Math.min(380/vs,220)*Math.max(0,Math.min(1,(7.22-v)/0.7)):0;   // Motor: max. 380 W, Hilfe endet bei 26 km/h, in jedem Gang; bergauf begrenzt die Motorleistung das Tempo
   window.__down=GR[i]<-2;   // fuer das Rehkitz-Rufen bergab (Audio)
   window.__motor=(EBIKE&&(st.power>15||(tr&&trainer.power>15))&&st.v>0.3)?Math.max(0,Math.min(1,(7.6-v)/0.35))*(0.6+0.4*Math.min(1,fmot/90))*(GR[i]>1?1:0.8):0;   // Motor (und Geraeusch) hoeren bei 26 km/h auf   // Motorbrummen beim Treten, bergauf am deutlichsten
   st.v=Math.max(0,v+(Math.min(st.power*pf*gt/vs,420)+fmot-fres)/M*dt);   // Zugkraft am Hinterrad gedeckelt (Traktion)
+  if(AUTOM&&up&&!down){const tv=30/3.6;if(st.v<tv)st.v=Math.min(tv,st.v+2.5*dt);}   // Automatikmodus: Pfeil hoch halten = 30 km/h, ohne Schalten (Kurven bremsen weiter ab)
   if(st.v<0.3&&eg>7&&st.power>15&&st.t-(update.hintT||-9)>7){update.hintT=st.t;toastEl.textContent='Zu steil für diese Leistung · "−" = leichterer Gang';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600);}
   BRK+=((down&&st.v>1.5?1:0)-BRK)*Math.min(1,dt*5);
   {   // Kurventempo: Spitzkehren und enge Kurven nehmen sanft Tempo raus (Rollentrainer hat keine Bremse). Grenze aus Querbeschleunigung je Untergrund und Nässe
