@@ -579,8 +579,8 @@ function nightSky(u){   // wird am Ende von applySun aufgerufen: Nacht ueberschr
   SUN.set(-0.3,0.78,0.6).normalize();
   if(MOON){   // Mondschein: fahles, bläuliches Licht, die Landschaft ist als kühle Silhouette gut zu erkennen, die Stirnlampe kommt dazu
     sun.color.setRGB(0.68,0.78,1.0);sun.intensity=0.75;
-    hemi.color.setRGB(0.26,0.34,0.5);hemi.groundColor.setRGB(0.07,0.085,0.12);hemi.intensity=0.9;
-    renderer.toneMappingExposure=1.25;
+    hemi.color.setRGB(0.26,0.34,0.5);hemi.groundColor.setRGB(0.07,0.085,0.12);hemi.intensity=0.67;
+    renderer.toneMappingExposure=1.02;
     u.horCol.value.set(0.11,0.15,0.24);u.zenCol.value.set(0.016,0.032,0.08);u.sunCol.value.set(0.8,0.86,1.0);u.cloudTint.value.set(0.15,0.18,0.27);
     scene.fog.color.setRGB(0.085,0.11,0.17);if(scene.background&&scene.background.isColor)scene.background=new THREE.Color(0.085,0.11,0.17);
     scene.environment=null;WXS.day=0.2;return;}
@@ -761,7 +761,7 @@ function nightFrame(){
   const cp=camera.position;
   if(NIGHT){   // im Wald deutlich dunkler (Kronendach), in der Stadt heller (Streulicht von Laternen und Fenstern)
     const fd=forestD(cp.x,cp.z),ur=NT.houseNear&&NT.houseNear(cp.x,cp.z,50)?1:0;NT.fd=(NT.fd===undefined?fd:NT.fd+(fd-NT.fd)*0.04);NT.ur=(NT.ur===undefined?ur:NT.ur+(ur-NT.ur)*0.04);
-    if(MOON){const nk=NOIR?0.72:1;hemi.intensity=(0.5+0.4*(1-NT.fd)+0.2*NT.ur*(1-0.6*NT.fd))*nk;sun.intensity=(0.25+0.5*(1-NT.fd))*nk;renderer.toneMappingExposure=1.25+0.08*NT.ur;}   // Mondschein: Wald etwas dunkler, Lichtungen und Wege blau beleuchtet
+    if(MOON){const nk=NOIR?0.72:0.74;hemi.intensity=(0.5+0.4*(1-NT.fd)+0.2*NT.ur*(1-0.6*NT.fd))*nk;sun.intensity=(0.25+0.5*(1-NT.fd))*nk;renderer.toneMappingExposure=(NOIR?1.25:1.02)+0.08*NT.ur;}   // Mondschein: Wald etwas dunkler, Lichtungen und Wege blau beleuchtet
     else{hemi.intensity=0.16+0.34*(1-NT.fd)+0.24*NT.ur*(1-0.6*NT.fd);sun.intensity=0.06+0.18*(1-NT.fd);
     renderer.toneMappingExposure=1.15+0.1*NT.ur;}
     NT.lamp.intensity=7.5*(1+0.15*NT.fd);NT.flood.intensity=1.3;}
