@@ -464,7 +464,7 @@ let HDRTEX=null;const WXB={},PUDH={};
 const WXN=['Klar','Nebel','Nieselregen'];let WX=0,WXC=0,WXR=1;   // WXC: Bewoelkung 0..1 (Live), WXR: Regenstaerke (1 = bisheriger Nieselregen, 0.5 leicht, 1.7 stark)
 const WXS={rain:0,fog:0,day:1};
 let NIGHT=false,MOON=false,NOIR=false;const NT={emi:[],pools:[],lampPts:[],stars:null,city:null,moon:null,halo:null,lamp:null,lampT:null,flood:null,floodT:null,env:null,bloom:null};   // Nachtfahrt (nur Bergkamen): Taste L
-try{const q=new URLSearchParams(location.search).get('nightride')||new URLSearchParams(location.search).get('nacht');NIGHT=MW&&(q==='1'||(q===null&&localStorage.getItem('miworu_night')==='1'));MOON=MW&&(new URLSearchParams(location.search).get('mond')==='1'||localStorage.getItem('miworu_moon')==='1');if(MOON&&MW&&q===null)NIGHT=NIGHT||localStorage.getItem('miworu_night')==='1';NOIR=MOON&&localStorage.getItem('miworu_noir')==='1';}catch(e){}
+try{const q=new URLSearchParams(location.search).get('nightride')||new URLSearchParams(location.search).get('nacht');NIGHT=MW&&q==='1';MOON=MW&&(new URLSearchParams(location.search).get('mond')==='1'||localStorage.getItem('miworu_moon')==='1');if(MOON&&MW&&q===null)NIGHT=NIGHT||localStorage.getItem('miworu_night')==='1';NOIR=MOON&&localStorage.getItem('miworu_noir')==='1';}catch(e){}
 var AMB_SUNNY=(()=>{try{const g=k=>localStorage.getItem(k)==='1';return !(g('miworu_wxl')||g('miworu_wxfix')||g('miworu_wxstorm')||g('miworu_wxsnow')||g('miworu_wxaut'));}catch(e){return true;}})();   // Ambiente "Sonnig": immer sonnig und hell, die Tageszeit bestimmt nur Sonnenhoehe und Schatten
 let WXLIVE=false,WXLIVEOK=false;   // Wetter: nur Aus oder Live (Open-Meteo zur Strecken-Position); ?wetter=0|1|2 erzwingt festen Zustand (Entwicklung)
 try{const q=new URLSearchParams(location.search).get('wetter');if(q!==null&&!isNaN(+q))WX=clamp(+q|0,0,2);else WXLIVE=localStorage.getItem('miworu_wxl')==='1';}catch(e){}
@@ -476,7 +476,7 @@ const QE=()=>quality>1?3:1;   // Mittel und Hoch teilen die Aufloesung/Sichtweit
 function applyQ(){
   const dpr=window.devicePixelRatio||1;
   renderer.setPixelRatio([0,Math.min(dpr,0.7),Math.min(dpr,1.25),IOSX?Math.min(dpr,1.5):Math.max(Math.min(dpr,2),1.5)][QE()]*DRS);   // Niedrig bewusst weich, Hoch mit Supersampling
-  scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?1.35:1)*((RT&&RT.alp)?0.32:1)*(1+SEA.win.value*0.7);                                  // Niedrig: naeher Dunst, spart Fernsicht
+  scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?(MOON?1.35:1.7):1)*((RT&&RT.alp)?0.32:1)*(1+SEA.win.value*0.7);                                  // Niedrig: naeher Dunst, spart Fernsicht
   sun.castShadow=quality>1&&!NIGHT&&WX!==2;if(NT.lamp)NT.lamp.castShadow=NIGHT&&quality>1;if(GRS)GRS.visible=quality>1;                                                       // Niedrig: keine Schatten, kein Gras
   const sz=[0,1024,2048,IOSX?2048:4096][QE()];
   if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
@@ -585,8 +585,8 @@ function nightSky(u){   // wird am Ende von applySun aufgerufen: Nacht ueberschr
     scene.fog.color.setRGB(0.085,0.11,0.17);if(scene.background&&scene.background.isColor)scene.background=new THREE.Color(0.085,0.11,0.17);
     scene.environment=null;WXS.day=0.2;return;}
   sun.color.setRGB(0.5,0.6,0.95);sun.intensity=0.2;
-  hemi.color.setRGB(0.1,0.13,0.26);hemi.groundColor.setRGB(0.035,0.04,0.06);hemi.intensity=0.55;
-  renderer.toneMappingExposure=1.15;
+  hemi.color.setRGB(0.08,0.1,0.2);hemi.groundColor.setRGB(0.025,0.03,0.045);hemi.intensity=0.3;
+  renderer.toneMappingExposure=1.05;
   u.horCol.value.set(0.035,0.055,0.11);u.zenCol.value.set(0.004,0.009,0.032);u.sunCol.value.set(0.55,0.6,0.8);u.cloudTint.value.set(0.05,0.06,0.1);
   scene.fog.color.setRGB(0.025,0.035,0.07);if(scene.background&&scene.background.isColor)scene.background=new THREE.Color(0.025,0.035,0.07);
   scene.environment=null;WXS.day=0.12;
@@ -596,7 +596,7 @@ function nightApply(){
   [NT.stars,NT.city,NT.moon,NT.halo].forEach(o=>{if(o)o.visible=NIGHT;});
   if(NT.stars)NT.stars.material.opacity=WX?0.15:0.95;if(NT.city)NT.city.material.opacity=WX?0.45:1;
   if(NT.lamp){NT.lamp.visible=NIGHT;NT.lamp.castShadow=NIGHT&&quality>1;NT.flood.visible=NIGHT;}
-  NT.emi.forEach(m=>{m.emissiveIntensity=NIGHT?m.userData.nI:m.userData.dI;});
+  NT.emi.forEach(m=>{m.emissiveIntensity=NIGHT?m.userData.nI*(MOON?1:0.4):m.userData.dI;});
   NT.pools.forEach(p=>{p.visible=NIGHT;});
   if(window.__pudM){const w=window.__pudM;   // Pfuetzen nachts: leicht aufgerauht, damit die Stirnlampe ein breites Glanzlicht erzeugt, und mit schwachem Himmelsschimmer
     w.roughness=NIGHT?0.1:0.015;w.color.setHex(NIGHT?0x2c3340:0x1f1c18);w.emissive.setHex(NIGHT?0x101a2c:0x000000);w.envMapIntensity=NIGHT?4.2:2.4;w.opacity=NIGHT?0.97:0.93;}
@@ -788,8 +788,8 @@ function nightFrame(){
   if(NIGHT){   // im Wald deutlich dunkler (Kronendach), in der Stadt heller (Streulicht von Laternen und Fenstern)
     const fd=forestD(cp.x,cp.z),ur=NT.houseNear&&NT.houseNear(cp.x,cp.z,50)?1:0;NT.fd=(NT.fd===undefined?fd:NT.fd+(fd-NT.fd)*0.04);NT.ur=(NT.ur===undefined?ur:NT.ur+(ur-NT.ur)*0.04);
     if(MOON){const nk=NOIR?0.72:0.74;hemi.intensity=(0.5+0.4*(1-NT.fd)+0.2*NT.ur*(1-0.6*NT.fd))*nk;sun.intensity=(0.25+0.5*(1-NT.fd))*nk;renderer.toneMappingExposure=(NOIR?1.25:1.02)+0.08*NT.ur;}   // Mondschein: Wald etwas dunkler, Lichtungen und Wege blau beleuchtet
-    else{hemi.intensity=0.16+0.34*(1-NT.fd)+0.24*NT.ur*(1-0.6*NT.fd);sun.intensity=0.06+0.18*(1-NT.fd);
-    renderer.toneMappingExposure=1.15+0.1*NT.ur;}
+    else{hemi.intensity=0.07+0.2*(1-NT.fd)+0.2*NT.ur*(1-0.6*NT.fd);sun.intensity=0.025+0.09*(1-NT.fd);   // Nacht: deutlich dunkler, der Wald erscheint nur noch im Lampenkegel
+    renderer.toneMappingExposure=1.05+0.1*NT.ur;}
     NT.lamp.intensity=7.5*(1+0.15*NT.fd);NT.flood.intensity=1.3;}
   NT.stars.position.copy(cp);NT.city.position.copy(cp);
   NT.moon.position.copy(cp).addScaledVector(SUN,4200);NT.moon.lookAt(cp);NT.halo.position.copy(cp).addScaledVector(SUN,4150);NT.halo.lookAt(cp);
@@ -809,7 +809,7 @@ function toggleNight(){if(!MW)return;const want=!NIGHT;   // manuell an/aus; bei
 // Sonnenstand nach Uhrzeit (nur Bergkamen). Nie dunkler als leichte Daemmerung: unter ~5 Grad Sonnenhoehe bleibt das Licht auf diesem Niveau.
 // Test: ?zeit=7.5 (Uhrzeit in Stunden, lokale Zeit)
 var DARK=false;const AMB_SUNNY_ON=()=>AMB_SUNNY&&TODM===0;   // Sonnig: nie dunkel
-let _sunMin=-1,TODM=0,TODUTC=null,NIGHT_MAN=NIGHT,NIGHT_AUTO=false,NIGHT_SUP=false;const TODN=['Live','Morgen','Mittag','Abend','Dämmerung'];
+let _sunMin=-1,TODM=0,TODUTC=null,NIGHT_MAN=NIGHT,NIGHT_AUTO=false,NIGHT_SUP=false;const TODN=['Live','Morgen','Mittag','Abend','Dämmerung','Nacht'];
 function applySun(force){
   if(!BK)return;
   const d=new Date(),mn=Math.floor(d.getTime()/60000);if(!force&&mn===_sunMin)return;_sunMin=mn;
@@ -824,7 +824,7 @@ function applySun(force){
   const deg=(AMB_SUNNY&&TODM===0)?Math.max(alt*180/Math.PI,12):alt*180/Math.PI,low=1-sstep(8,40,deg),tw=sstep(-6,9,deg);   // low: tiefe Sonne (warm), tw: 1 = Tag, 0 = Daemmerung
   {   // Tageszeit Live: nach Sonnenuntergang automatisch Nightride-Look (mit Hysterese), morgens zurueck
     DARK=deg<-5&&!AMB_SUNNY_ON();   // draussen ist es dunkel (Sonnenstand), unabhaengig davon ob Nightride schon laeuft
-    let a=NIGHT_AUTO;if(!(TODM===0&&TODUTC===null))a=false;else if(deg>-3){a=false;NIGHT_SUP=false;}else if(deg<-5&&!NIGHT_SUP)a=true;
+    let a=NIGHT_AUTO;if(TODM===5)a=true;else if(!(TODM===0&&TODUTC===null))a=false;else if(deg>-3){a=false;NIGHT_SUP=false;}else if(deg<-5&&!NIGHT_SUP)a=true;
     if(a!==NIGHT_AUTO){if(NIGHT_AUTO&&!a){NIGHT_MAN=false;try{localStorage.setItem('miworu_night','0');}catch(_){}}   // automatische Nacht endet (hellerer Modus oder Morgen): Nightride geht wieder aus, auch ein altes manuelles "an" bleibt nicht haengen
       NIGHT_AUTO=a;const n=NIGHT_MAN||NIGHT_AUTO;if(n!==NIGHT){NIGHT=n;nightApply();return;}}}
   const mixc=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
@@ -864,7 +864,7 @@ function applySun(force){
      scene.fog.color.setRGB(h3[0],h3[1],h3[2]);scene.background=scene.background&&scene.background.isColor?new THREE.Color(h3[0],h3[1],h3[2]):scene.background;
      sun.intensity*=1-0.62*oc;hemi.intensity*=1+0.16*oc;if(oc>0.6)sun.castShadow=false;}}
   if(MW)nightSky(u);
-  scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?1.35:1)*((RT&&RT.alp)?0.32:1)*(1+SEA.win.value*0.7);
+  scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?(MOON?1.35:1.7):1)*((RT&&RT.alp)?0.32:1)*(1+SEA.win.value*0.7);
   {let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}GF.value.y=mn+(mx-mn)*0.35+5;GF.value.z=20;
    GF.value.x=((NIGHT?(MOON?(NOIR?0.25:0.6):0.2):(H<0?0.85:0.3)*(1-sstep(2,22,deg)))*(TODM===2?0:1))*(WX===1?0.4:1)+SEA.win.value*0.12;}
   window.__sun={alt:deg,az:A*180/Math.PI,utc:utc};
@@ -2363,7 +2363,6 @@ function cycleWX(){   // Aus -> Live -> Schlecht (leichter, dauerhafter Nieselre
   AMB_SUNNY=!(WXLIVE||WXFIX||WXSTORM||WXSNOWM||WXAUTM);
   if(WXSNOWM){WX=0;WXLIVEOK=false;seasonSet(2);wxApply();}else if(WXAUTM){WX=0;WXLIVEOK=false;seasonSet(1);wxApply();}else if(wasSeason&&SEAS!==0)seasonSet(0);
   if(WXSNOWM||WXAUTM){}else if(WXLIVE){WXLIVEOK=false;wxFetch();}else if(WXFIX||WXSTORM){WX=2;WXLIVEOK=false;wxApply();}else{WX=0;WXLIVEOK=false;wxApply();}
-  if(hadNight&&!NIGHT&&MW)setTimeout(()=>{if(window.confirm('Ambiente gewechselt: Nightride läuft nicht mehr.\n\nOK = Nightride wieder anschalten\nAbbrechen = ohne Nightride weiterfahren')){NIGHT_MAN=true;NIGHT_SUP=false;NIGHT=true;try{localStorage.setItem('miworu_night','1');}catch(_){}nightApply();}},60);   // beim Wechsel aus der Nacht heraus: nachfragen, ob Nightride bleiben soll
   hintHud.k=null;toastEl.classList.remove('on');ambLogo();
   if(WXLIVE)setTimeout(()=>{if(WXLIVEOK){toastEl.textContent='Wetter live: '+WXLBL();toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);}},1500);}
 if(WXLIVE)setTimeout(wxFetch,600);else if(WXFIX||WXSTORM){WX=2;setTimeout(wxApply,600);}
@@ -2398,7 +2397,7 @@ function shift(d){
 }
 function hintHud(){
   const key=diff+'|'+quality+'|'+FPSCAP+'|'+WX+'|'+WXLIVE+'|'+WXLIVEOK+'|'+AUDIO.label+'|'+AUDIO.hub+'|'+NIGHT+'|'+SEAS+'|'+WXSNOWM+'|'+WXLSNOW+'|'+WXMOON+'|'+NOIR;if(hintHud.k===key)return;hintHud.k=key;
-  hintEl.innerHTML=[1,2,3,4].map(n=>'<button type="button" data-act="d'+n+'"'+(diff===n?' class="on"':'')+'><b>'+n+'</b>'+DIFFN[n]+'</button>').join('')+'<button type="button" data-act="q"><b>Q</b>Grafik '+qLabel()+'</button><button type="button" data-act="n"><b>N</b>Sound '+AUDIO.label+'</button><button type="button" data-act="w"><b>A</b>Ambiente '+WXL()+'</button><button type="button" data-act="v"><b>V</b>Vollbild</button><button type="button" data-act="f"><b>F</b>Freilauf '+(AUDIO.hub?AUDIO.hub:'aus')+'</button>'+(MW?'<button type="button" data-act="l"'+(NIGHT?' class="on"':'')+'><b>L</b>Nightride'+(NIGHT?' an':'')+'</button>':'');
+  hintEl.innerHTML=[1,2,3,4].map(n=>'<button type="button" data-act="d'+n+'"'+(diff===n?' class="on"':'')+'><b>'+n+'</b>'+DIFFN[n]+'</button>').join('')+'<button type="button" data-act="q"><b>Q</b>Grafik '+qLabel()+'</button><button type="button" data-act="n"><b>N</b>Sound '+AUDIO.label+'</button><button type="button" data-act="w"><b>A</b>Ambiente '+WXL()+'</button><button type="button" data-act="v"><b>V</b>Vollbild</button><button type="button" data-act="f"><b>F</b>Freilauf '+(AUDIO.hub?AUDIO.hub:'aus')+'</button>'+(BK?'<button type="button" data-act="l" style="display:none"><b>T</b>Zeit</button>':'');   // nur Vorlage fuer die Zeit- und E-Bike-Knoepfe (wird unten kopiert)
 }
 function gearHud(){
   hintHud();
@@ -2528,8 +2527,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='a'||e.key==='A'){if(e.shiftKey){AUTOM=!AUTOM;toastMsg('Automatik '+(AUTOM?'an: ↑ halten = 30 km/h, ohne Schalten':'aus'));}else cycleWX();}   // Shift+A: geheimer Automatikmodus
   if(e.key==='e'||e.key==='E')toggleEbike();
   if((e.key==='g'||e.key==='G')&&!(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))cycleRat();
-  if(e.key==='t'||e.key==='T'){todSet((TODM+1)%5);toastMsg('Tageszeit: '+TODN[TODM]);}
-  if(e.key==='l'||e.key==='L')toggleNight();
+  if(e.key==='t'||e.key==='T'){todSet((TODM+1)%6);toastMsg('Tageszeit: '+TODN[TODM]);}
   if((e.key==='m'||e.key==='M')&&!(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))toggleMoon();
   if(e.key==='f'||e.key==='F'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freilauf: '+(h?h+' Zähne':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
   if(e.key==='s'||e.key==='S')setDiff(diff%4+1);
@@ -2625,7 +2623,7 @@ function update(dt){
         return ' gp'+(st.pos-c).toFixed(0)+' gn'+o.length+' gv'+(o.reduce((s,r)=>s+(r.v||0),0)/o.length*3.6).toFixed(1);})());
       update.dgN=0;}
   }
-  if(MW&&DARK&&!NIGHT&&st.t-(update.darkT===undefined?-99:update.darkT)>40){update.darkT=st.t;toastEl.textContent='Es ist dunkel · Taste L: Nightride einschalten (Licht an)';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),4500);}   // Hinweis, wenn es dunkel ist und das Licht noch aus ist
+  if(false&&MW&&DARK&&!NIGHT&&st.t-(update.darkT===undefined?-99:update.darkT)>40){update.darkT=st.t;toastEl.textContent='Es ist dunkel · Taste L: Nightride einschalten (Licht an)';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),4500);}   // Hinweis, wenn es dunkel ist und das Licht noch aus ist
   {   // Aufzeichnung fuer den Strava-Export (ca. 1x pro Sekunde): bewusst OHNE Koordinaten, die hinterlegten Strecken werden nicht herausgegeben
     REC.add(st.t,{d:st.pos,alt:NHN0+PY[Math.min(N,Math.floor(st.pos/SEG))],v:st.v,w:st.power,cad:(tr&&trainer.cadence)||0,hr:hrm.live?hrm.bpm:0});
   }
@@ -2779,8 +2777,8 @@ function showHelp(){
     sec('Trainer und Zwift-Geräte koppeln',['Für Zwift Cog und Zwift Click müssen <b>beide</b> gekoppelt sein, sonst funktioniert das Schalten nicht. Beide im Menü unter Bluetooth verbinden (Click vorher in den blauen Koppelmodus bringen).','<b>iPad / iPhone:</b> Safari kann kein Bluetooth. Dafür brauchst du einmalig die kostenlose Zusatz-App <b>Bluefy</b>: 1. Bluefy im App Store installieren. 2. MIWORU-Adresse in Safari kopieren. 3. Bluefy öffnen, Adresse in die Adresszeile einfügen. 4. Im Spiel Trainer, Cog und Click koppeln. Das Spiel immer in Bluefy starten, nicht in Safari.'])+
     sec('Fahren',['<b>↑</b> treten · <b>↓</b> bremsen','<b>+</b> / <b>−</b> (oder Bild↑ / Bild↓): Gang schwerer / leichter. Zwift Click: <b>+</b> kurz = schwerer, gedrückt halten oder andere Taste = leichter.','<b>R</b> Neustart · <b>Esc</b> Pause und Menü · <b>V</b> Vollbild (Esc beendet es, auf dem Tablet das ✕ oben links)','Ins <b>Höhenprofil</b> oben klicken oder ziehen: an diese Stelle der Strecke springen.'])+
     sec('Schwierigkeit',['<b>S</b> schaltet die Stufen durch (auch der Knopf oben antippbar):','Das Tempo hängt nur von deinen Watt und der Steigung ab, auf jeder Stufe und mit jedem Trainer gleich. Die Stufe ändert nur den Widerstand am Trainer:','Leicht: Steigungen am Trainer nur zu 40 %','Normal: realistisch','Hardcore: Steigungen zu 120 %','Eskalation: Steigungen zu 135 % (deutlich härter als realistisch)'])+
-    sec('Anzeige und Sound ein- und ausschalten',['<b>Q</b> Grafik: Niedrig, Mittel, Hoch, Hoch mit 30 Bildern/s (spart Akku, bei ruckelndem Bild eine Stufe tiefer)','<b>V</b> Vollbild an/aus (Esc beendet; auf dem Tablet das ✕ oben links)','<b>T</b> Tageszeit: Live, Morgen, Mittag, Abend, Dämmerung (Nebel in den Senken, Sonnenstrahlen)','Auf Stufe Hoch: Sonnenstrahlen, Randunschärfe bei hohem Tempo, bei Nightride sichtbarer Lichtkegel mit Insekten','<b>A</b> Ambiente: sonnig, Live-Wetter, Regen, Gewitter (Sturm, Blitz und Donner, Böen mit fliegendem Laub), Herbst (Laubfarben, fallendes Laub), Schnee (leichter Schneefall, Schnee auf Boden und Bäumen)','<b>E</b> E-Bike: Motor hilft beim Treten bis 26 km/h, in jedem Gang (bergauf begrenzt, bergab darfst du schneller sein). Ein blauer Blitz steht dann neben km/h','<b>L</b> Nightride: Nachtfahrt an oder aus (nur auf den festen Strecken)','<b>N</b> Sound: alle Geräusche an oder aus','<b>F</b> Freilauf: schaltet durch aus, 16, 32, 56 und 72 Zähne. Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren. Bei hohem Tempo wird der Freilauf von Wind und Reifenabrollen überdeckt, ganz weg ist er nur auf „aus“.'])+
-    sec('Nachtfahrt und Tiere',['Im Nightride fährst du mit Stirnlampe, Mond und Sternen. Nur dort und nur im dunklen Wald tauchen ab und zu Tiere auf: Wildschweine in einer Rotte mit Frischlingen, Hirsche und Rehe.','Du siehst sie nur schemenhaft am Wegrand, ihre Augen reflektieren das Licht deiner Lampe. Vor dem Weggehen rufen sie leise. Kommst du näher als 10 Meter, rennen sie weg und verschwinden in der Dunkelheit.','Ausschalten: <b>L</b> beendet den Nightride, und damit sind auch die Tiere weg. Ihre Rufe sind Teil von <b>N</b> (Sound).'])+
+    sec('Anzeige und Sound ein- und ausschalten',['<b>Q</b> Grafik: Niedrig, Mittel, Hoch, Hoch mit 30 Bildern/s (spart Akku, bei ruckelndem Bild eine Stufe tiefer)','<b>V</b> Vollbild an/aus (Esc beendet; auf dem Tablet das ✕ oben links)','<b>T</b> Tageszeit: Live, Morgen, Mittag, Abend, Dämmerung, Nacht (nachts mit Stirnlampe, Mond und Sternen, nur auf den festen Strecken; Nebel in den Senken, Sonnenstrahlen)','Auf Stufe Hoch: Sonnenstrahlen, Randunschärfe bei hohem Tempo, nachts sichtbarer Lichtkegel mit Insekten','<b>A</b> Ambiente: sonnig, Live-Wetter, Regen, Gewitter (Sturm, Blitz und Donner, Böen mit fliegendem Laub), Herbst (Laubfarben, fallendes Laub), Schnee (leichter Schneefall, Schnee auf Boden und Bäumen)','<b>E</b> E-Bike: Motor hilft beim Treten bis 26 km/h, in jedem Gang (bergauf begrenzt, bergab darfst du schneller sein). Ein blauer Blitz steht dann neben km/h','<b>N</b> Sound: alle Geräusche an oder aus','<b>F</b> Freilauf: schaltet durch aus, 16, 32, 56 und 72 Zähne. Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren. Bei hohem Tempo wird der Freilauf von Wind und Reifenabrollen überdeckt, ganz weg ist er nur auf „aus“.'])+
+    sec('Nachtfahrt und Tiere',['In der Tageszeit Nacht (Taste T) fährst du mit Stirnlampe, Mond und Sternen. Nur dort und nur im dunklen Wald tauchen ab und zu Tiere auf: Wildschweine in einer Rotte mit Frischlingen, Hirsche und Rehe.','Du siehst sie nur schemenhaft am Wegrand, ihre Augen reflektieren das Licht deiner Lampe. Vor dem Weggehen rufen sie leise. Kommst du näher als 10 Meter, rennen sie weg und verschwinden in der Dunkelheit.','Ausschalten: <b>L</b> beendet den Nightride, und damit sind auch die Tiere weg. Ihre Rufe sind Teil von <b>N</b> (Sound).'])+
     sec('Strecken und Liftfahrten',['MIWORU bleibt kostenlos. Weitere Strecken schaltest du mit einem kleinen Support ab 3 € oder einem Community-Code frei.','Auf der Strecke in Sölden bringen dich Bergbahnen nach oben: Ein Hinweis zeigt Höhenmeter und Fahrzeit, die Liftzeit zählt nicht zu deiner Fahrzeit.'])+
     sec('Groupride',['Im Menü einen Gruppencode eingeben (alle Freunde denselben, dieselbe Strecke wählen). Mitfahrer erscheinen als farbige Punkte, in Minikarte und Höhenprofil immer.'])+
     sec('Probleme und Fehler',['Etwas läuft nicht rund? Technische Daten werden automatisch angehängt, du schreibst nur kurz, was passiert ist.'])+
@@ -2905,7 +2903,7 @@ function menu(title,sub){
       (String(ROUTE?RT.label:TRACK_NAME).replace(/<[^>]*>/g,'').trim().toUpperCase()==='MIWORU'?'':'<div class="route">'+(ROUTE?RT.label:TRACK_NAME)+'</div>')+
       '<div class="stats"><div><b>'+km+'</b><i>km</i></div><div><b>'+HM+'</b><i>Höhenmeter</i></div></div>'+
       '<div class="nm"><label for="rname">Dein Nickname</label><input id="rname" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. Trailfuchs" value="'+NAME+'"><small>Ein Spitzname genügt, kein echter Name nötig. Er erscheint bei Gruppenfahrten und im Fahrtenprotokoll (Strecke und Zeitpunkt).</small><div class="help" id="nmmsg" style="margin:4px 0 0;color:#f5a524"></div></div>'+
-      '<div class="btns"><button id="go" class="main">'+title+'</button>'+(st&&st.done&&REC.length>1?'<button id="stv" class="main" style="background:#fc4c02;border-color:#fc4c02;color:#fff">It never happened if it\'s not on Strava</button><div class="help" style="grid-column:1/-1;margin:0">Lädt deine Fahrt als Datei (.tcx) herunter. Bei Strava: + → Aktivität hochladen → Datei wählen, Sportart „Virtuelle Fahrt“ einstellen.</div>':'')+(paused||SAVED?'<button id="rst" class="sec">Neu starten</button>':'')+'<div class="bg">Verbinden</div><button id="trn" class="sec"><i class="dot'+(trainer.connected?' on':'')+'"></i>'+(trainer.connected?'Trainer: '+trainer.name+' ✓':'Trainer koppeln')+'</button><button id="clk" class="sec"><i class="dot'+(click.connected?(click.devs.filter(x=>!x.lost).length>=2?' on':' mid'):'')+'"></i>'+(()=>{const n=click.devs.filter(x=>!x.lost).length;return n>=2?'Zwift Click: beide Hälften ✓':n===1&&click.connected?'Zwift Click ✓ · zweite Hälfte koppeln (stabiler)':(click.devs.length?'Zwift Click: getrennt – neu koppeln':'Zwift Click koppeln');})()+'</button>'+'<button id="hrb" class="sec"><i class="dot'+(hrm.connected?' on':'')+'"></i>'+(hrm.connected?'Brustgurt: '+hrm.name+(hrm.live?' · ♥ '+hrm.bpm:' ✓'):'Brustgurt koppeln (Puls)')+'</button><div class="bg">Fahren</div><button id="dif" class="sec">Schwierigkeit (S): '+DIFFN[diff]+'</button><button id="ebb" class="sec">E-Bike (E): '+(EBIKE?'an':'aus')+'</button><button id="hubb" class="sec">Freilauf: '+(AUDIO.hub?AUDIO.hub+' Zähne':'aus')+'</button><button id="grpb" class="sec">'+(GRP_CODE?'Groupride: '+GRP_CODE:'Groupride')+'</button><div class="bg">Darstellung &amp; Ton</div><button id="qual" class="sec">Grafik (Q): '+qLabel()+'</button><button id="wxb" class="sec">Ambiente (A): '+WXL()+'</button><button id="nghb" class="sec" style="display:'+(MW?'':'none')+'">Nightride: '+(NIGHT?(NIGHT_AUTO&&!NIGHT_MAN?'an · automatisch':'an'):'aus')+'</button><button id="snd" class="sec">Sound (N): '+AUDIO.label+'</button><button id="fsb" class="sec">'+(isFS()?'Vollbild beenden (V)':'Vollbild (V)')+'</button><div class="bg">Hilfe</div><button id="hlp" class="sec">So fährst du · Problem melden</button><button id="dgb" class="sec">Diagnose-Protokoll speichern</button></div>'+mineHtml()+
+      '<div class="btns"><button id="go" class="main">'+title+'</button>'+(st&&st.done&&REC.length>1?'<button id="stv" class="main" style="background:#fc4c02;border-color:#fc4c02;color:#fff">It never happened if it\'s not on Strava</button><div class="help" style="grid-column:1/-1;margin:0">Lädt deine Fahrt als Datei (.tcx) herunter. Bei Strava: + → Aktivität hochladen → Datei wählen, Sportart „Virtuelle Fahrt“ einstellen.</div>':'')+(paused||SAVED?'<button id="rst" class="sec">Neu starten</button>':'')+'<div class="bg">Verbinden</div><button id="trn" class="sec"><i class="dot'+(trainer.connected?' on':'')+'"></i>'+(trainer.connected?'Trainer: '+trainer.name+' ✓':'Trainer koppeln')+'</button><button id="clk" class="sec"><i class="dot'+(click.connected?(click.devs.filter(x=>!x.lost).length>=2?' on':' mid'):'')+'"></i>'+(()=>{const n=click.devs.filter(x=>!x.lost).length;return n>=2?'Zwift Click: beide Hälften ✓':n===1&&click.connected?'Zwift Click ✓ · zweite Hälfte koppeln (stabiler)':(click.devs.length?'Zwift Click: getrennt – neu koppeln':'Zwift Click koppeln');})()+'</button>'+'<button id="hrb" class="sec"><i class="dot'+(hrm.connected?' on':'')+'"></i>'+(hrm.connected?'Brustgurt: '+hrm.name+(hrm.live?' · ♥ '+hrm.bpm:' ✓'):'Brustgurt koppeln (Puls)')+'</button><div class="bg">Fahren</div><button id="dif" class="sec">Schwierigkeit (S): '+DIFFN[diff]+'</button><button id="ebb" class="sec">E-Bike (E): '+(EBIKE?'an':'aus')+'</button><button id="hubb" class="sec">Freilauf: '+(AUDIO.hub?AUDIO.hub+' Zähne':'aus')+'</button><button id="grpb" class="sec">'+(GRP_CODE?'Groupride: '+GRP_CODE:'Groupride')+'</button><div class="bg">Darstellung &amp; Ton</div><button id="qual" class="sec">Grafik (Q): '+qLabel()+'</button><button id="wxb" class="sec">Ambiente (A): '+WXL()+'</button><button id="tdb" class="sec" style="display:'+(BK?'':'none')+'">Tageszeit (T): '+(TODN[TODM]||'Live')+'</button><button id="snd" class="sec">Sound (N): '+AUDIO.label+'</button><button id="fsb" class="sec">'+(isFS()?'Vollbild beenden (V)':'Vollbild (V)')+'</button><div class="bg">Hilfe</div><button id="hlp" class="sec">So fährst du · Problem melden</button><button id="dgb" class="sec">Diagnose-Protokoll speichern</button></div>'+mineHtml()+
       '<div class="help" id="blemsg">'+(trainer.connected?trainer.name+': '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'iPad: Seite in der App Bluefy öffnen (Safari kann kein Bluetooth).':'Bluetooth nur in Chrome/Edge (nicht Safari).'):'D100 oder KICKR einschalten, dann „Trainer koppeln“.')+(bleMsg?'<br>'+bleMsg:'')+''+(click.connected?'<br>'+click.name+' verbunden'+'<br>Click: kurz drücken = schwerer · gedrückt halten = leichter':(click.devs.length?'<br><b>'+click.name+': nicht verbunden</b> – Click einmal drücken oder neu koppeln':''))+'</div>'+
     '<div class="help" style="font-size:11px;opacity:.6">© 2026 Lars Kröger. Alle Rechte vorbehalten. Kopieren oder Weiterverwenden ohne Genehmigung untersagt.<br>© OpenStreetMap-Mitwirkende · © Geobasis NRW · Datenquelle: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener" style="color:inherit">Rechtliches</a> · <a href="mailto:post@kroeger-grafikdesign.de" style="color:inherit">post@kroeger-grafikdesign.de</a></div>'+
     '</div></div>';
@@ -2913,7 +2911,7 @@ function menu(title,sub){
   document.getElementById('qual').onclick=()=>{cycleQ();menu(title,sub);};
   document.getElementById('snd').onclick=()=>{AUDIO.cycleSound();menu(title,sub);};
   document.getElementById('wxb').onclick=()=>{cycleWX();menu(title,sub);};document.getElementById('ebb').onclick=()=>{toggleEbike();menu(title,sub);};
-  document.getElementById('nghb').onclick=()=>{toggleNight();menu(title,sub);};
+  document.getElementById('tdb').onclick=()=>{todSet((TODM+1)%6);menu(title,sub);};
   document.getElementById('hubb').onclick=()=>{AUDIO.cycleHub();menu(title,sub);};
   document.getElementById('grpb').onclick=()=>{const c=window.prompt('Groupride-Code für die gemeinsame Fahrt (alle Freunde geben denselben Code ein, leer = aus):',GRP_CODE);if(c===null)return;GRP_CODE=c.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);try{localStorage.setItem('miworu_group',GRP_CODE);}catch(_){}grpJoin();menu(title,sub);};
   document.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>showUnlock(b.getAttribute('data-unlock')||null));
@@ -2943,7 +2941,7 @@ function menu(title,sub){
 // Pause + Hauptmenue (Esc oder Menue-Knopf oben rechts, z. B. fuer iPad ohne Tastatur)
 function pauseGame(){if(!running)return;running=false;paused=true;trainer.setGrade(0,0.005,true);offEl.style.display='none';menu('Weiterfahren','Pause · '+(st.pos/1000).toFixed(2)+' km · '+fmtT(st.t));}
 const menuBtn=document.getElementById('menuBtn');menuBtn.onclick=pauseGame;
-hintEl.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.getAttribute('data-act');if(a==='d1')setDiff(1);else if(a==='d2')setDiff(2);else if(a==='d3')setDiff(3);else if(a==='d4')setDiff(4);else if(a==='v')toggleFS();else if(a==='q')cycleQ();else if(a==='n'){AUDIO.cycleSound();hintHud.k=null;toastEl.textContent='Sound: '+AUDIO.label;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}else if(a==='w')cycleWX();else if(a==='l')toggleNight();else if(a==='f'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freilauf: '+(h?h+' Zähne':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}};
+hintEl.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.getAttribute('data-act');if(a==='d1')setDiff(1);else if(a==='d2')setDiff(2);else if(a==='d3')setDiff(3);else if(a==='d4')setDiff(4);else if(a==='v')toggleFS();else if(a==='q')cycleQ();else if(a==='n'){AUDIO.cycleSound();hintHud.k=null;toastEl.textContent='Sound: '+AUDIO.label;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}else if(a==='w')cycleWX();else if(a==='f'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freilauf: '+(h?h+' Zähne':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}};
 function resume(){if(needName())return;logRide();if(GRP_CODE&&!GRP.peer)grpJoin();menuBtn.style.display='';paused=false;running=true;AUDIO.hold(false);ov.style.display='none';hudBox.style.display='block';}
 const PK='miworu_prog2_'+RKEY;let SAVED=null;   // prog2: alte Fortschritte gehoerten zu anderen Strecken
 try{const o=JSON.parse(localStorage.getItem(PK)||'null');if(o&&o.pos>50&&Date.now()-o.ts<864e5)SAVED=o;}catch(e){}
@@ -3069,7 +3067,8 @@ function todSet(m){
     TODUTC=hm;
     if(m===1){const t=Math.min(8,mx*0.6);for(let h=hm;h>0;h-=0.05)if(sunAltAt(h)<t){TODUTC=h;break;}}
     else if(m===3){const t=Math.min(6,mx*0.45);for(let h=hm;h<24;h+=0.05)if(sunAltAt(h)<t){TODUTC=h;break;}}
-    else if(m===4){for(let h=hm;h<24;h+=0.05)if(sunAltAt(h)<-3){TODUTC=h;break;}}}
+    else if(m===4){for(let h=hm;h<24;h+=0.05)if(sunAltAt(h)<-3){TODUTC=h;break;}}
+    else if(m===5){let mn=99;for(let h=0;h<24;h+=0.05){const a=sunAltAt(h);if(a<mn){mn=a;TODUTC=h;}}}}   // Nacht: Zeitpunkt mit dem tiefsten Sonnenstand
   if(BK)applySun(true);
 }
 function toastMsg(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);}
@@ -3132,7 +3131,7 @@ function updateBeam(dt,now){
     INS.pos[j]=INS_W[j];INS.pos[j+1]=INS_W[j+1];INS.pos[j+2]=INS_W[j+2];INS.sz[i]=0.06;INS.al[i]=0.25+0.6*Math.abs(Math.sin(t*(7+INS_P[i])+INS_P[i]*9));INS.col.set([1,0.95,0.8],j);}
   INS.g.attributes.position.needsUpdate=true;INS.g.attributes.aAlpha.needsUpdate=true;INS.g.attributes.aSize.needsUpdate=true;INS.g.attributes.aCol.needsUpdate=true;
 }
-try{const q=new URLSearchParams(location.search);let a=({standard:0,herbst:1,winter:2})[q.get('jahreszeit')],b=({live:0,morgen:1,mittag:2,abend:3,daemmerung:4})[q.get('tageszeit')];
+try{const q=new URLSearchParams(location.search);let a=({standard:0,herbst:1,winter:2})[q.get('jahreszeit')],b=({live:0,morgen:1,mittag:2,abend:3,daemmerung:4,nacht:5})[q.get('tageszeit')];
   if(a===undefined)a=+localStorage.getItem('miworu_sea')||0;if(b===undefined)b=+localStorage.getItem('miworu_tod')||0;
   if(a>0)seasonSet(a);if(b>0&&BK)todSet(b);}catch(e){}
 function render(dt,now){
@@ -4031,7 +4030,7 @@ if(!(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacInt
 {const one=(act,key,text,on)=>{   // Knopf als Kopie des Nightride-Knopfes anlegen bzw. Beschriftung aktualisieren
    const src=hintEl.querySelector('[data-act="l"]');if(!src)return;
    let b=hintEl.querySelector('[data-act="'+act+'"]');
-   if(!b){b=src.cloneNode(true);b.setAttribute('data-act',act);hintEl.querySelector('[data-act="'+(act==='t'?'l':'e')+'"]')?.after(b);if(!b.parentNode)src.after(b);}
+   if(!b){b=src.cloneNode(true);b.style.display='';b.setAttribute('data-act',act);hintEl.querySelector('[data-act="'+(act==='t'?'l':'e')+'"]')?.after(b);if(!b.parentNode)src.after(b);}
    const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),tn=[];while(w.nextNode())if(w.currentNode.nodeValue.trim())tn.push(w.currentNode);
    if(tn.length>=2){if(tn[0].nodeValue!==key)tn[0].nodeValue=key;if(tn[1].nodeValue!==text)tn[1].nodeValue=text;}
    else if(tn.length===1){const v=key+' '+text;if(tn[0].nodeValue!==v)tn[0].nodeValue=v;}
@@ -4049,7 +4048,7 @@ if(!(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacInt
  hintEl.addEventListener('click',e=>{if(e.target.closest('[data-act="d2"]')){e.stopPropagation();setDiff(diff%4+1);diffOne();}},true);
  const ensure=()=>{one('e','E','E-Bike '+(EBIKE?'an':'aus'),EBIKE);one('t','T','Zeit '+(TODN[TODM]||''),false);diffOne();};
  new MutationObserver(ensure).observe(hintEl,{childList:true,subtree:true,characterData:true});
- hintEl.addEventListener('click',e=>{if(e.target.closest('[data-act="e"]')){toggleEbike();ensure();}else if(e.target.closest('[data-act="t"]')){todSet((TODM+1)%5);toastMsg('Tageszeit: '+TODN[TODM]);ensure();}});
+ hintEl.addEventListener('click',e=>{if(e.target.closest('[data-act="e"]')){toggleEbike();ensure();}else if(e.target.closest('[data-act="t"]')){todSet((TODM+1)%6);toastMsg('Tageszeit: '+TODN[TODM]);ensure();}});
  ensure();window.__ensureEbHint=ensure;setInterval(ensure,1000);}
 
 // Uebersetzung (Taste G) auch in der oberen Leiste: Knopf wird nach jedem Neuaufbau der Leiste ergaenzt
