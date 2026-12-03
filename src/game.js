@@ -94,6 +94,18 @@ function bbLegacy(root){   // Hoehe wie in three r128: Geometrie-Box je Mesh mal
   return box;}
 const L3=h=>{const c=C(h);return [c.r,c.g,c.b];};
 const mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+// Island (Hengill/Landmannalaugar-Stil): schwarze Lava und Geroell, bunte Rhyolith-Haenge in Baendern (ocker/gelb/rost/beige/rosa), leuchtend gruene Moospolster, Schneeflecken hoch oben
+const ISL_RH=[L3(0x8f7d5e),L3(0x9a7338),L3(0x8a4a2a),L3(0x6a4a34),L3(0xa08a50),L3(0x7a3a2a)],ISL_MS=[L3(0x2a3516),L3(0x3c4c1a),L3(0x56662a),L3(0x70793a)],ISL_DK=L3(0x24211f),ISL_SC=L3(0x5a5652),ISL_SN=L3(0xdfe3e6);
+function islColor(x,z,el,sl){
+  const nA=fbm(x/55+11,z/55+3),nB=fbm(x/9+2,z/9+8),nC=fbm(x/2.2,z/2.2+5),nD=fbm(x/120+5,z/120+80),ss=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
+  let c=mix3(ISL_DK,ISL_SC,ss(0.35,0.7,nB)*0.8);
+  const rhW=ss(0.1,0.28,sl)*ss(300,420,el)*(0.55+0.45*ss(0.3,0.55,nD)),bnd=el*0.05+nA*5+nD*3,bi=((bnd%6)+6)%6,i0=Math.floor(bi);
+  c=mix3(c,mix3(ISL_RH[i0%6],ISL_RH[(i0+1)%6],ss(0.3,0.7,bi-i0)),Math.min(1,rhW)*0.92);   // Baender entlang der Hoehenlinien
+  const mW=(1-ss(0.18,0.45,sl))*(1-ss(580,780,el))*ss(0.3,0.5,nA+0.1*nD);
+  c=mix3(c,mix3(mix3(ISL_MS[0],ISL_MS[1],ss(0.3,0.6,nB)),mix3(ISL_MS[2],ISL_MS[3],ss(0.5,0.8,nC)),ss(0.55,0.85,nB)),mW*0.92);
+  c=mix3(c,ISL_SN,ss(620,720,el)*(1-ss(0.15,0.4,sl))*ss(0.45,0.6,fbm(x/70+200,z/70+3))*0.95);
+  const kk=(0.86+0.28*nC)*0.72;return [c[0]*kk,c[1]*kk,c[2]*kk];
+}
 
 // ================= Strecke: Halde Großes Holz =================
 // Kegelförmige Halde: Fuß bei RBASE, Gipfelplateau bei RTOP, 90 m Höhenunterschied (55,8 -> 145,8 m ü. NHN)
@@ -355,10 +367,15 @@ function baseRoute(x,z){
   const m1=fld(FG.T1,x,z)/(s1+1e-6),m2=fld(FG.T2,x,z)/(fld(FG.S2,x,z)+0.02*FG.s2m);
   return lerp(m2,m1,a)+(fbm(x/60+11,z/60+7)-0.5)*5*sstep(0.1,0.5,s1/FG.s1m);
 }
+function islRough(x,z,y){   // Island: das Hoehenmodell ist zu glatt (30 m) - Felsrauheit aus Kuppen, Graten und Bloecken, in der Hoehe staerker
+  const a=fbm(x/38+17,z/38+5),b=fbm(x/17+3,z/17+41),c=fbm(x/8.5+60,z/8.5+9),rd=1-Math.abs(a-0.5)*2;
+  return ((rd-0.62)*3.4+(b-0.5)*2.4+(c-0.5)*1.2)*(0.6+0.6*sstep(280,520,y+NHN0));
+}
 function baseH(x,z){
   if(useDem){            // echtes Gelände, am Rand weich zur Umland-Ebene auslaufend
     const e=Math.min(x-FG.ox,FG.ox+(FG.nx-1)*FG.G-x,z-FG.oz,FG.oz+(FG.nz-1)*FG.G-z);
-    return lerp(-1.2,demH(x,z)+resid(x,z),sstep(0,110,e));
+    const dh=demH(x,z);
+    return lerp(-1.2,dh+resid(x,z)+(RT&&RT.isl?islRough(x,z,dh):0),sstep(0,110,e));
   }
   if(ROUTE)return baseRoute(x,z);
   const r=Math.hypot(x,z),e=Math.max(Math.abs(x),Math.abs(z));
@@ -994,7 +1011,7 @@ function textTex(txt,bg,fg){
 
 await BOOT('Baue Gelände …',25);
 // ================= Gelände =================
-const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cForest=L3(0x3d4a25),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cRough=L3(0x2b2019),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70),cBas=L3(0x34302b),cBasL=L3(0x5a544c),cMossI=L3(0x4f5b2e),cMossI2=L3(0x7a8442),cScoria=L3(0x5a3526),cMossG1=L3(0x5b6040),cMossG2=L3(0x8d9269),cOchre=L3(0x8f6d2f),cRust=L3(0x7a3f26),cYel=L3(0xa8934a);   // Island: Basalt, Geroell, Moos, rote Schlacke
+const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cForest=L3(0x3d4a25),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cRough=L3(0x2b2019),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70),cBas=L3(0x2f2a25),cBasL=L3(0x5a5148),cMossI=L3(0x4f5b2e),cMossI2=L3(0x7a8442),cScoria=L3(0x5a3526),cScor2=L3(0x7a432c),cBrnW=L3(0x6d5538),cMossG1=L3(0x5b6040),cMossG2=L3(0x8d9269),cOchre=L3(0x8f6d2f),cRust=L3(0x7a3f26),cYel=L3(0xa8934a);   // Island: Basalt, Geroell, Moos, rote Schlacke
 function forestD(x,z){
   if(RT&&RT.isl)return 0;   // Island: kein Wald
   if(ROUTE){
@@ -1027,15 +1044,7 @@ function forestD(x,z){
           c=mix3(c,lit,fd*0.9);M[vi]=Math.min(M[vi],1-0.7*fd);}
         c=mix3(c,cField,(1-sstep(0.04,0.22,routePresence(x,z)))*(1-(LU?lu(LU.K,x,z):0)));
         if(LU){c=mix3(c,cField,lu(LU.OP,x,z)*0.75);c=mix3(c,cUrban,lu(LU.UR,x,z)*0.85);c=mix3(c,cWater,lu(LU.WA,x,z)*0.95);}
-        if(RT&&RT.isl){   // Hengill: dunkler Basalt/Geroell, trocken graugruenes Moos (Racomitrium) in Mulden, farbige Rhyolith-Haenge (ocker/rost/gelb) an Steilhaengen mittlerer Hoehe, nur wenig rote Schlacke
-          const sl=Math.hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))/4,nA=fbm(x/55+11,z/55+3),nB=fbm(x/9+2,z/9+8),nC=fbm(x/2.2,z/2.2+5),el=NHN0+h;
-          let b=mix3(cBas,cBasL,sstep(0.35,0.65,nB));
-          const moss=sstep(0.46,0.64,nA)*(1-sstep(0.3,0.6,sl))*(1-0.8*sstep(480,700,el));
-          b=mix3(b,mix3(cMossG1,cMossG2,sstep(0.3,0.7,nB)),moss*0.7);
-          const rh=sstep(0.58,0.74,fbm(x/70+90,z/70+20))*sstep(0.1,0.35,sl)*sstep(360,500,el)*(1-sstep(760,860,el));
-          b=mix3(b,mix3(cOchre,mix3(cRust,cYel,sstep(0.4,0.7,nB)),sstep(0.45,0.65,fbm(x/40+5,z/40+60))),rh*0.75);
-          b=mix3(b,cScoria,sstep(0.7,0.82,fbm(x/30+40,z/30+7))*(1-moss)*0.5);
-          const kk=0.8+0.4*nC;c=[b[0]*kk,b[1]*kk,b[2]*kk];M[vi]=1;}
+        if(RT&&RT.isl){const sl=Math.hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))/4;c=islColor(x,z,NHN0+h,sl);M[vi]=1;}   // Island-Landschaft (siehe islColor)
       }else{
         c=mix3(c,cDry,0.55*(1-sstep(RTOP+30,RTOP+130,r))*sstep(RTOP-2,RTOP+6,r)+0.25*fbm(x/40+8,z/40));
         c=mix3(c,cForest,forestD(x,z)*0.85);
@@ -1154,7 +1163,12 @@ function forestD(x,z){
   }
   window.__fineChunks=FINES.length;
   window.__terrainChunks=chunks.length;
-  applyPhoto(tm,(RT&&RT.isl)?'asphalt_02':'forrest_ground_01',(RT&&RT.isl)?2.6:1.75,(RT&&RT.isl)?2.6:1.75,{arm:true,normalScale:1.2,onDiffuse:()=>{chunks.forEach(c=>c.g.setAttribute('color',c.c2));}});
+  if(RT&&RT.isl){   // Island: neutrale, helle Kiesstruktur (Foto wuerde alles braun faerben, Asphalt-Foto wirkte wie Teer)
+    const T=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#d2ccc2';g.fillRect(0,0,w,h);
+      for(let i=0;i<220;i++){const x=rnd()*w,y=rnd()*h,r=12+rnd()*36,gr=g.createRadialGradient(x,y,0,x,y,r),a=0.06+rnd()*0.1,d=rnd()<0.5;gr.addColorStop(0,d?'rgba(60,54,48,'+a+')':'rgba(255,250,240,'+a+')');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
+      speckle(g,w,h,9000,['#aaa396','#e4ded2','#948d80','#c4bdb0'],1,3);speckle(g,w,h,350,['#6e675c','#f2ece0'],2,4);},true);
+    T.repeat.set(2.4,2.4);tm.map=T;tm.roughness=1;tm.needsUpdate=true;chunks.forEach(c=>c.g.setAttribute('color',c.c2));}
+  else applyPhoto(tm,'forrest_ground_01',1.75,1.75,{arm:true,normalScale:1.2,onDiffuse:()=>{chunks.forEach(c=>c.g.setAttribute('color',c.c2));}});
 })();
 // Alpen: grobes Fern-Gelaende (Bergpanorama), nach Hoehe und Neigung gefaerbt: Wald, Alm, Fels, Schnee
 if(FERN_RAW&&RT.alp){(function(){
@@ -1169,14 +1183,7 @@ if(FERN_RAW&&RT.alp){(function(){
     const sl=Math.hypot(hy(i+1,j)-hy(i-1,j),hy(i,j+1)-hy(i,j-1))/(2*C);   // Neigung (Steigung)
     const n=(Math.sin(x*0.011+z*0.007)+Math.sin(x*0.023-z*0.019)*0.6)*0.5;
     let r,gc,b;
-    if(RT.isl){   // Island: dunkles Basaltgrau mit Schichtung, graugruenes Moos tief/flach, Rhyolith-Farbtupfer (ocker/rost) an Steilhaengen mittlerer Hoehe
-      const nb=(Math.sin(x*0.004+z*0.003)+Math.sin(x*0.009-z*0.007)*0.7+Math.sin(x*0.021+z*0.017)*0.4)/2.1*0.5+0.5,   // grobes Rauschen 0..1
-        band=0.9+0.1*Math.sin(el*0.35+nb*3),mo=Math.max(0,Math.min(1,(560-el)/240))*Math.max(0,1-sl/0.45)*Math.max(0,Math.min(1,(nb-0.35)*3)),
-        rh=Math.max(0,Math.min(1,(nb-0.55)*5))*Math.max(0,Math.min(1,(sl-0.1)*4))*Math.max(0,Math.min(1,(el-360)/140))*(el<780?1:0.3),
-        ty=Math.max(0,Math.min(1,(Math.sin(x*0.013-z*0.011)+1)/2));
-      r=0.135*band;gc=0.128*band;b=0.12*band;
-      r+=(0.36-r)*mo*0.6;gc+=(0.38-gc)*mo*0.6;b+=(0.26-b)*mo*0.6;   // trocken graugruen
-      r+=((0.5-0.12*ty)-r)*rh*0.7;gc+=((0.36+0.1*ty)-gc)*rh*0.7;b+=((0.17+0.02*ty)-b)*rh*0.7;}   // Rhyolith: rost -> ocker/gelb
+    if(RT.isl){const cc=islColor(x,z,el,sl);r=cc[0];gc=cc[1];b=cc[2];}   // Island: gleiche Farbwelt wie nah
     else if(el<2050&&sl<0.75){r=0.12+n*0.02;gc=0.2+n*0.03;b=0.1;}                           // Bergwald (Zirben/Fichten)
     else if(el<2450){const t=Math.min(1,sl/0.8);r=0.30+t*0.12+n*0.03;gc=0.34+t*0.0+n*0.03;b=0.17+t*0.1;}   // Almwiese -> Geroell
     else {const t=Math.min(1,sl/0.9);r=0.40+t*0.04+n*0.03;gc=0.38+n*0.03;b=0.35+n*0.02;}     // Fels
@@ -1536,7 +1543,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       window.__rockTex=rt;}
     // Kleinteile (Wurzeln, Steine) wachsen mit der Entfernung leicht an: sonst sind sie unter einem Pixel gross und tauchen erst kurz vor dem Rad auf
     const farGrow=(m,full)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n vec3 ip_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float k_=1.0+clamp((distance(ip_,cameraPosition)-22.0)/60.0,0.0,1.0)*'+(full?'0.9':'1.1')+';\n'+(full?'transformed*=k_;':'transformed.yz*=k_;')+'\n#endif');};m.customProgramCacheKey=()=>'fg'+(full?1:0);return m;};
-    const rockMat=()=>farGrow(new THREE.MeshStandardMaterial({roughness:0.93,color:0xffffff,map:window.__rockTex,bumpMap:window.__rockTex,bumpScale:2.2}),true);
+    const rockMat=()=>farGrow(new THREE.MeshStandardMaterial({roughness:0.93,color:(RT&&RT.isl)?0x5c5650:0xffffff,map:window.__rockTex,bumpMap:window.__rockTex,bumpScale:2.2}),true);
     const roots=[],stones=[],jumps=[],edges=[],hw0=i=>HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7);
     for(let i=(ROUTE?0:iTrail);i<N;i++){
       if(ROUTE&&SURF[i]===0)continue;
@@ -1589,6 +1596,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     const rm=new THREE.InstancedMesh(rootG,farGrow(new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,bumpMap:barkTex,bumpScale:2.5,side:THREE.DoubleSide}),false),Math.max(1,roots.length));rm.count=roots.length;
     roots.forEach((r,i)=>{DUM.rotation.set(0,r.a,0);DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.L,r.r*1.3,r.r*1.3);DUM.updateMatrix();rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.37+r.t*0.36,0.35+r.t*0.33,0.32+r.t*0.29));});   // weniger Rotstich: graubraune Rinde
     rm.castShadow=false;rm.receiveShadow=true;rm.frustumCulled=false;scene.add(rm);
+    if(RT&&RT.isl){for(let i=stones.length-1;i>=0;i--){if(i%3)stones.splice(i,1);else{const r=stones[i];r.w*=0.5;r.hh*=0.5;}}}   // Island: wenige, kleine Steine (keine dicken Waldfindlinge)
     const sm=new THREE.InstancedMesh(stoneG,rockMat(),Math.max(1,stones.length));sm.count=stones.length;
     stones.forEach((r,i)=>{if(r.k){DUM.rotation.order='YXZ';DUM.rotation.set(r.k.p,r.k.y,r.k.r);}else{DUM.rotation.order='XYZ';DUM.rotation.set((rnd()-0.5)*0.5,rnd()*6.283,(rnd()-0.5)*0.5);}DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.w,r.hh,r.zl||r.w*(0.6+rnd()*0.6));DUM.updateMatrix();sm.setMatrixAt(i,DUM.matrix);const q=(r.t*977)%1,c=0.12+Math.pow(r.t,1.3)*0.34;DUM.rotation.order='XYZ';sm.setColorAt(i,q<0.3?TC.setRGB(c*0.97,c*0.98,c*1.04):q<0.55?TC.setRGB(c*1.03,c*1.0,c*0.96):TC.setRGB(c,c,c));});   // Steine grau, jeder in einem anderen Grauton
     sm.castShadow=true;sm.receiveShadow=true;sm.frustumCulled=false;scene.add(sm);
