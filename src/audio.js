@@ -316,7 +316,7 @@ export const AUDIO = (() => {
     if ((kind === 'squeak' && squeakBuf) || (kind === 'drone' && toneBuf)) {   // echte Aufnahmen: Quieken (Huscher hinter dem Baum) und unheimlicher Ton
       const b = kind === 'squeak' ? squeakBuf : toneBuf, src = ctx.createBufferSource(); src.buffer = b;
       if (kind === 'squeak') src.playbackRate.value = 0.94 + Math.random() * 0.14;
-      const g = ctx.createGain(); g.gain.value = (kind === 'squeak' ? 0.55 : 0.5) * v; src.connect(g);
+      const g = ctx.createGain(); g.gain.value = (kind === 'squeak' ? 0.4 : 0.38) * v; src.connect(g);
       if (kind === 'squeak') g.connect(d); else g.connect(master); src.start(t); return;
     }
     if (kind === 'stinger') return;   // synthetischer Schockklang klang wie eine reissende Saite: raus
@@ -341,17 +341,17 @@ export const AUDIO = (() => {
     const pool = VO[who] && VO[who][kind]; if (!ok || !on || !pool || !pool.length) return false;
     const buf = pool[Math.floor(Math.random() * pool.length)], t = ctx.currentTime + 0.03;
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const g = ctx.createGain(); g.gain.value = (vg == null ? 0.8 : vg) * 0.9; let node = g;
+    const g = ctx.createGain(); g.gain.value = (vg == null ? 0.8 : vg) * 0.55; let node = g;
     if (ctx.createStereoPanner) { const sp = ctx.createStereoPanner(); sp.pan.value = p || 0; g.connect(sp); node = sp; }
-    src.connect(g); node.connect(master);
+    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 3000; src.connect(dlp); dlp.connect(g); node.connect(master);   // trocken: gedaempft, damit die Stimme im Wind steckt
     if (!voiceIR) {   // Hall: erzeugter Nachhall (rauschartig, ca. 2,6 s abklingend), damit die Stimmen durch das Windrauschen hallen
       const L = Math.floor(ctx.sampleRate * 2.6); voiceIR = ctx.createBuffer(2, L, ctx.sampleRate);
       for (let c = 0; c < 2; c++) { const d = voiceIR.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6); }
     }
-    const cv = ctx.createConvolver(); cv.buffer = voiceIR; const wet = ctx.createGain(); wet.gain.value = 0.9 * (vg == null ? 0.8 : vg);
+    const cv = ctx.createConvolver(); cv.buffer = voiceIR; const wet = ctx.createGain(); wet.gain.value = 1.0 * (vg == null ? 0.8 : vg);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; src.connect(lp); lp.connect(cv); cv.connect(wet); wet.connect(master);
     src.start(t);
-    if (N.windW) { const wg = N.windW.g.gain; wg.cancelScheduledValues(t); wg.setTargetAtTime(Math.max(0.4, hwL * 2), t, 0.5); wg.setTargetAtTime(hwL, t + buf.duration + 1.2, 2.5); }   // der Wind schwillt mit an
+    if (N.windW) { const wg = N.windW.g.gain; wg.cancelScheduledValues(t); wg.setTargetAtTime(Math.max(0.55, hwL * 2.4), t, 0.4); wg.setTargetAtTime(hwL, t + buf.duration + 1.8, 2.5); }   // der Wind schwillt mit an
     return true;
   }
   function horrorWind(lvl) { hwL = lvl; if (ok && N.windW) N.windW.g.gain.setTargetAtTime(lvl, ctx.currentTime, 1.5); }   // Windbett im Horror-Modus ein/aus

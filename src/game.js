@@ -695,20 +695,20 @@ HOR.sound=now+20000;HOR.drone=now+55000;}
    HOR.lastPos=pos;
    for(let k=0;k<3;k++)if(!HOR.scrDone[k]&&pos>=HOR.scr[k]){HOR.scrDone[k]=1;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5));}}
   const cp=camera.position;
-  if(now>HOR.sound){HOR.sound=now+(18+Math.random()*30)*1000;if(Math.random()<0.3&&now>(HOR.helpT||0)){HOR.helpT=now+90000;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5),'help');}else AUDIO.scare('squeak',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.4+Math.random()*0.3);}   // nur hochgeladene Aufnahmen in diesem Modus
+  if(now>HOR.sound){HOR.sound=now+(40+Math.random()*50)*1000;if(now<(HOR.fxT||0)){HOR.sound=now+8000;}else if(Math.random()<0.3&&now>(HOR.helpT||0)){HOR.fxT=now+12000;HOR.helpT=now+90000;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5),'help');}else AUDIO.scare('squeak',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.4+Math.random()*0.3);}   // nur hochgeladene Aufnahmen in diesem Modus
   if(now>(HOR.gust||0)){HOR.gust=now+(9+Math.random()*14)*1000;AUDIO.horrorWind(0.5);setTimeout(()=>{if(HOR.wind)AUDIO.horrorWind(0.26);},3500+Math.random()*2500);}   // Windboeen: das Heulen schwillt immer wieder an
-  if(now>HOR.drone){HOR.drone=now+(80+Math.random()*60)*1000;AUDIO.scare('drone',0,0.7);}
+  if(now>HOR.drone){HOR.drone=now+(120+Math.random()*80)*1000;if(now<(HOR.fxT||0))HOR.drone=now+10000;else{HOR.fxT=now+12000;AUDIO.scare('drone',0,0.55);}}
   if(HOR.mode===0){if(now>HOR.next)horrorSpawn(now);return;}
   const fig=HOR.fig,fx=fig.position.x,fz=fig.position.z,d=Math.hypot(cp.x-fx,cp.z-fz);
   fig.rotation.y=Math.atan2(cp.x-fx,cp.z-fz);
   const hide=(snd)=>{if(snd==='crack'&&Math.random()<0.5)snd='squeak';   // nicht immer: oft huscht es mit Quieken weg, sonst knackt es
-    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.next=now+(14+Math.random()*20)*1000;};
+    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.next=now+(40+Math.random()*40)*1000;};
   if(HOR.mode===1){
     {const op=Math.min(1,(now-HOR.t0)/3500);if(op!==HOR.op){setFigOp(fig,op);HOR.op=op;}}   // taucht langsam aus der Dunkelheit auf statt aufzuploppen
-    if(!HOR.cued&&d<20){HOR.cued=1;AUDIO.figVoice(fig===HOR.girl?'girl':'man','spawn',horPan(fx,fz),0.5);}   // Stimme erst, wenn man nahe genug ist
+    if(!HOR.cued&&d<20){HOR.cued=1;HOR.fxT=now+12000;AUDIO.figVoice(fig===HOR.girl?'girl':'man','spawn',horPan(fx,fz),0.5);}   // Stimme erst, wenn man nahe genug ist
     const hh=HS[Math.min(N-1,Math.floor(st.pos/SEG))],along=(fx-cp.x)*Math.sin(hh)+(fz-cp.z)*Math.cos(hh);   // >0: Figur noch voraus, <0: schon vorbei
     if(!HOR.passed&&along<0.6&&d<11){   // Vorbeifahrt: Schockmoment. Figur bleibt stehen, dreht sich mit, springt dann ein Stueck auf einen zu, Geraeusch, Herzschlag, Ruck, manchmal Blitz
-      HOR.passed=now;HOR.lx=fx;HOR.lz=fz;
+      HOR.passed=now;HOR.lx=fx;HOR.lz=fz;HOR.fxT=now+14000;
       if(!AUDIO.figVoice(HOR.fig===HOR.girl?'girl':'man','pass',horPan(fx,fz),1))AUDIO.scare(Math.random()<0.5?'squeak':'drone',horPan(fx,fz),1);   // Stimme der Figur (Kind/Mann), sonst Ersatzgeraeusch
       SHK.vy+=0.28;
       if(Math.random()<0.45){[[0,0.38],[90,0.06],[170,0.3],[330,0]].forEach(([dl,o])=>setTimeout(()=>{FLASH.style.opacity=o.toFixed(2);},dl));}}
