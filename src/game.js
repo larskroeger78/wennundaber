@@ -3728,9 +3728,10 @@ function wlRigAnimal(kind,src,map,o){   // Tier mit Skelett (Tripo): Beine, Kopf
   const eb=m.getObjectByName(o.eyeBone),eyes=[1,-1].map(s=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:wlEyeTex(),color:0xe6ffc0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:0}));
     if(eb){const P=new THREE.Vector3(o.eyeAt[0],o.eyeAt[1],o.eyeAt[2]*s);sp.position.copy(eb.worldToLocal(P));eb.add(sp);}sp.scale.setScalar(0.1);return sp;});
   const rig=(a,moving,pitch,dt)=>{
-    a.amp=(a.amp||0)+((moving?(a.wk>0?0.42:0.6):0)-(a.amp||0))*Math.min(1,dt*7);const w=a.t*(a.wk>0?6.5:11),A=a.amp,hs=Math.abs(A)<0.02;
+    a.amp=(a.amp||0)+((moving?(a.fl?0.3:0.17):0)-(a.amp||0))*Math.min(1,dt*7);const w=a.t*(a.fl?7:5),A=a.amp,hs=Math.abs(A)<0.02;   // kleine Beinausschlaege: die Beine hängen nur an einem Gelenk, grosse Winkel lassen sie wegknicken
     if(!hs||a.hsp){legs.forEach(l=>put(l.r,AX,(l.g?-1:1)*A*Math.sin(w)));a.hsp=!hs;}
-    put(HD,AX,pitch*1.1);put(TL,AY,0.25*Math.sin(a.t*(moving?9:1.6)+a.x));
+    put(HD,AX,kind==='doe'?0:pitch*1.1);   // Reh haelt den Kopf gerade (kein schraeger Kopf)
+put(TL,AY,0.25*Math.sin(a.t*(moving?9:1.6)+a.x));
   };
   root.visible=false;scene.add(root);
   return {kind:kind,g:root,body:body,head:head,legs:[],eyes:eyes,mat:mat,boar:!!o.boar,glb:true,rig:rig,sc0:o.sc0};
@@ -3860,7 +3861,8 @@ function wlUpdateOne(a,dt){
     a.grp.panic=false;a.panic=false;if(a.md===undefined)a.md=dist;a.md=Math.min(a.md,dist);
     if(a.nw===undefined)a.nw=3+Math.random()*6;
     if(!(a.wk>0)&&a.ph==='stand'&&a.t>a.nw&&dist>14&&dist<90){a.wk=3+Math.random()*4;a.wy=Math.atan2(dz,-dx)+(Math.random()-0.5)*1.4;a.nw=a.t+a.wk+6+Math.random()*10;}   // ab und zu ein paar ruhige Schritte vom Weg weg (kein Fluchtlauf)
-    if(a.wk>0){a.wk-=dt;let d=a.wy-a.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));a.yaw+=Math.max(-1.4*dt,Math.min(1.4*dt,d*2));const sp=1.0*Math.max(0,Math.cos(d));a.x+=Math.cos(a.yaw)*sp*dt;a.z-=Math.sin(a.yaw)*sp*dt;}
+    if(!a.fl&&a.ph!=='in'&&dist<38){a.fl=1;a.wk=7+Math.random()*3;a.wy=Math.atan2(dz,-dx)+(Math.random()-0.5)*0.8;}   // Fahrer kommt naeher: das Reh trabt ruhig vom Weg weg
+    if(a.wk>0){a.wk-=dt;let d=a.wy-a.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));a.yaw+=Math.max(-1.4*dt,Math.min(1.4*dt,d*2));const sp=(a.fl?2.3:1.0)*Math.max(0,Math.cos(d));a.x+=Math.cos(a.yaw)*sp*dt;a.z-=Math.sin(a.yaw)*sp*dt;}
     else{const want=Math.atan2(-dz,dx);let d=want-a.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));a.yaw+=Math.max(-1.1*dt,Math.min(1.1*dt,d*0.8));}
     if(a.ph==='in'){a.mat.opacity=Math.max(0,Math.min(1,a.t/1.8));if(a.t>=1.8)a.ph='stand';}
     else{
