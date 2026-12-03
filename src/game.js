@@ -754,9 +754,35 @@ function mistFrame(now){
     const cd=camera.position.distanceTo(sp.position),nr=m.nr||14,near=Math.min(1,Math.max(0,(cd-nr)/(nr*2.6)));   // nahe an der Kamera ganz weich ausgeblendet (keine harten Flaechen vorm Rad)
     sp.material.opacity=m.a*fade*near*near*(3-2*near)*(0.75+0.25*Math.sin(t*0.2+m.ph*2));}
 }
+const EYP=[],EYS={x:0,z:0,h:0},EYC=[0xd8ff9a,0xffe08a,0xffb070,0xbfe8ff];let eyNext=0;   // leuchtende Augenpaare im Dickicht (alle dunklen Modi)
+function eyeFrame(now,dt){
+  const on=NIGHT&&typeof st!=='undefined'&&st&&st.pos!==undefined&&running&&!paused&&quality>0;
+  if(!on){EYP.forEach(e=>{if(e.on){e.on=false;e.a.visible=e.b.visible=false;}});return;}
+  if(!eyNext)eyNext=now+8000;
+  if(now>eyNext&&TOTAL-st.pos>80){eyNext=now+(9+Math.random()*16)*1000;
+    for(let t=0;t<12;t++){
+      const s=st.pos+22+Math.random()*45;if(s>TOTAL-50)break;
+      sample(s,EYS);const o=(Math.random()<0.5?-1:1)*(5+Math.random()*9),x=EYS.x-Math.cos(EYS.h)*o,z=EYS.z+Math.sin(EYS.h)*o;
+      if(forestD(x,z)<0.4||inBuilding(x,z))continue;
+      let e=EYP.find(q=>!q.on);
+      if(!e){if(EYP.length>=3)break;const mk=()=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:wlEyeTex(),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:0}));sp.visible=false;scene.add(sp);return sp;};e={a:mk(),b:mk(),on:false};EYP.push(e);}
+      const col=EYC[(Math.random()*EYC.length)|0],gap=0.05+Math.random()*0.05,y=gnd(x,z)+0.18+Math.random()*1.0,px=-Math.sin(EYS.h)*0,sz=0.1+Math.random()*0.06;
+      const ca=camera.position,dx=x-ca.x,dz=z-ca.z,dl=Math.hypot(dx,dz)||1;   // Paar steht quer zur Blickrichtung
+      e.a.position.set(x-dz/dl*gap,y,z+dx/dl*gap);e.b.position.set(x+dz/dl*gap,y,z-dx/dl*gap);
+      e.a.material.color.setHex(col);e.b.material.color.setHex(col);e.a.scale.setScalar(sz);e.b.scale.setScalar(sz);
+      e.x=x;e.z=z;e.t=0;e.life=3+Math.random()*4;e.bl=0.8+Math.random()*1.6;e.on=true;e.a.visible=e.b.visible=true;break;}
+  }
+  EYP.forEach(e=>{if(!e.on)return;
+    e.t+=dt;const cd=Math.hypot(camera.position.x-e.x,camera.position.z-e.z);
+    let o=Math.min(1,e.t/0.7)*Math.min(1,Math.max(0,(e.life-e.t)/0.8))*Math.min(1,Math.max(0,(cd-3)/4));   // weich ein-/ausblenden, beim Herankommen verloeschen sie
+    const bt=e.t%(e.bl+2.2);if(bt>e.bl+2.0)o*=Math.max(0,1-Math.min(1,(bt-e.bl-2.0)/0.1))*0;   // kurzes Blinzeln
+    const fl=0.85+0.15*Math.sin(e.t*7+e.x);
+    e.a.material.opacity=e.b.material.opacity=o*fl;
+    if(e.t>e.life||cd<2.5){e.on=false;e.a.visible=e.b.visible=false;}});
+}
 const _nd=new THREE.Vector3();
 function nightFrame(){
-  mistFrame(performance.now());
+  mistFrame(performance.now());eyeFrame(performance.now(),Math.min(0.1,(nightFrame.pt?performance.now()-nightFrame.pt:16)/1000));nightFrame.pt=performance.now();
   if(!NT.lamp)return;
   const cp=camera.position;
   if(NIGHT){   // im Wald deutlich dunkler (Kronendach), in der Stadt heller (Streulicht von Laternen und Fenstern)
@@ -3656,11 +3682,19 @@ function wlBuildDeer(){
   const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(body);body.add(head);
   const m=WL.deerM.clone(true),S=1.15;m.scale.setScalar(S);const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
   const mat=new THREE.MeshLambertMaterial({map:WL.deerMap,color:0xffffff,emissive:0x1c140e,transparent:true,opacity:0});
+  const uA={value:0},uL={value:0},uP={value:Math.random()*6.283};   // weiche Animation im Vertex-Shader (kein Skelett noetig): Atmen, Gewichtsverlagerung, Kopf nickt/hebt sich beim Blick zum Fahrer
+  mat.onBeforeCompile=sh=>{sh.uniforms.uA=uA;sh.uniforms.uL=uL;sh.uniforms.uP=uP;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uA,uL,uP;').replace('#include <begin_vertex>',`vec3 transformed=position;
+      float hy=clamp((position.y+0.49)/0.98,0.0,1.0),w=smoothstep(0.52,0.82,hy);
+      float ang=w*(0.1*sin(uA*0.7+uP)+0.05*sin(uA*1.9+uP*2.0)+0.16*uL);
+      vec2 q=transformed.xy-vec2(0.0,0.08);float cs=cos(ang),sn=sin(ang);transformed.xy=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs)+vec2(0.0,0.08);
+      transformed.y*=1.0+0.012*sin(uA*1.7+uP);
+      transformed.z+=hy*0.014*sin(uA*0.45+uP*1.3);`);};
   m.traverse(o=>{if(o.isMesh){o.material=mat;o.frustumCulled=false;}});body.add(m);
   const E=[[0.23,0.2,0.12],[0.23,0.2,0.08],[0.1,0.29,-0.14],[0.1,0.29,-0.18]];   // Augen der beiden Tiere (Ricke vorn, Bock dahinter), aus der Modellansicht geschaetzt
   const eyes=E.map(([x,y,z])=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:wlEyeTex(),color:0xe6ffc0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:0}));sp.position.set(x*S,(y+0.35)*S,z*S);body.add(sp);return sp;});
   root.visible=false;scene.add(root);
-  return {kind:'doe',g:root,body:body,head:head,legs:[],eyes:eyes,mat:mat,boar:false,glb:true};
+  return {kind:'doe',g:root,body:body,head:head,legs:[],eyes:eyes,mat:mat,boar:false,glb:true,uA:uA,uL:uL};
 }
 function wlBuild(kind){
   if(kind==='doe'&&WL.deerM)return wlBuildDeer();
@@ -3784,6 +3818,7 @@ function wlUpdateOne(a,dt){
     if(a.gt>(a.panic?1.3:2.2)){wlEnd(a);return;}
   }
   }
+  if(a.uA){a.uA.value=a.t;const lt=(a.ph==='call'?1:(dist<36?0.55:0));a.uL.value+=(lt-a.uL.value)*Math.min(1,dt*1.6);}   // Reh hebt den Kopf, wenn es ruft oder der Fahrer naeher kommt
   const moving=a.ph==='go',sw=moving?Math.sin(a.t*11)*0.55:0;
   a.g.position.set(a.x,gnd(a.x,a.z),a.z);a.g.rotation.y=a.yaw;
   a.legs.forEach((l,i)=>{l.rotation.z=((i%3===0)?1:-1)*sw;});
