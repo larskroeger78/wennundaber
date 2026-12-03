@@ -3696,7 +3696,35 @@ function wlBuildDeer(){
   root.visible=false;scene.add(root);
   return {kind:'doe',g:root,body:body,head:head,legs:[],eyes:eyes,mat:mat,boar:false,glb:true,uA:uA,uL:uL};
 }
+function wlLoadFrisch(){   // Frischling (Tripo-Modell mit Skelett, auf ~0,4 MB reduziert): Wildschweine und Frischlinge, Beine/Kopf/Schwanz werden per Code bewegt
+  new GLTFLoader().load(ASSETS+'models/frischling.glb',gl=>{let map=null;gl.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.map)map=o.material.map;});WL.fM=gl.scene;WL.fMap=map;},undefined,()=>{});
+}
+wlLoadFrisch();
+function wlBuildFrisch(kind){
+  const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(body);body.add(head);
+  const m=SkeletonUtils.clone(WL.fM);m.updateMatrixWorld(true);
+  const adult=kind==='boar',mat=new THREE.MeshLambertMaterial({map:WL.fMap,color:adult?0x6a5648:0xffffff,emissive:0x1c140e,transparent:true,opacity:0});
+  m.traverse(o=>{if(o.isMesh){o.material=mat;o.frustumCulled=false;}});body.add(m);
+  const prep=n=>{const b=m.getObjectByName(n);if(!b)return null;const pq=new THREE.Quaternion();const ch=[];for(let o=b.parent;o&&o!==m;o=o.parent)ch.unshift(o);ch.forEach(o=>pq.multiply(o.quaternion));   // Orientierung des Elternknotens im Modellraum
+    return {b:b,q0:b.quaternion.clone(),pq:pq,pi:pq.clone().invert()};};
+  const FL=prep('bone_17'),FR=prep('bone_23'),HL=prep('tripo0_Right_Limb_2'),HR=prep('bone_40'),HD=prep('tripoHead_0'),TL=prep('bone_31');
+  const AZ=new THREE.Vector3(0,0,1),AY=new THREE.Vector3(0,1,0),tq=new THREE.Quaternion();
+  const put=(r,ax,th)=>{if(!r)return;tq.setFromAxisAngle(ax,th);r.b.quaternion.copy(r.pi).multiply(tq).multiply(r.pq).multiply(r.q0);};   // Drehung um eine Achse im Modellraum (Z = seitlich: Bein/Kopf vor und zurueck)
+  const hb=m.getObjectByName('tripoHead_1');
+  const eyes=[1,-1].map(s=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:wlEyeTex(),color:0xffd9a0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:0}));
+    if(hb)sp.position.copy(hb.worldToLocal(new THREE.Vector3(0.37,0.455,s*0.075)));hb.add(sp);sp.scale.setScalar(0.12);return sp;});
+  const rig=(a,moving,pitch,dt)=>{
+    a.amp=(a.amp||0)+((moving?(a.speed>5?0.78:0.55):0)-(a.amp||0))*Math.min(1,dt*7);
+    const w=a.t*(a.speed>5?15:11),A=a.amp,hs=Math.abs(A)<0.02;
+    if(!hs||a.hsp){put(FL,AZ,A*Math.sin(w));put(HR,AZ,A*Math.sin(w));put(FR,AZ,-A*Math.sin(w));put(HL,AZ,-A*Math.sin(w));a.hsp=!hs;}   // Kreuzgang: diagonale Beinpaare gleichzeitig
+    put(HD,AZ,pitch*0.9+(moving?0.12*Math.sin(w*2):0));
+    put(TL,AY,0.5*Math.sin(a.t*(moving?9:2.2)+a.x));
+  };
+  root.visible=false;scene.add(root);
+  return {kind:kind,g:root,body:body,head:head,legs:[],eyes:eyes,mat:mat,boar:true,glb:true,rig:rig,sc0:adult?1.35:0.62};
+}
 function wlBuild(kind){
+  if((kind==='boar'||kind==='piglet')&&WL.fM)return wlBuildFrisch(kind);
   if(kind==='doe'&&WL.deerM)return wlBuildDeer();
   const mat=new THREE.MeshLambertMaterial({color:0x040303,emissive:0x05070a,transparent:true,opacity:0}),root=new THREE.Group(),body=new THREE.Group();root.add(body);
   const ell=(par,rx,ry,rz,x,y,z,rz2)=>{const m=new THREE.Mesh(wlBlob(),mat);m.scale.set(rx,ry,rz);m.position.set(x,y,z);if(rz2)m.rotation.z=rz2;par.add(m);return m;};
@@ -3745,7 +3773,7 @@ function wlPlace(kind,x,z,grp,delay,sc){
   T.on=true;T.called=false;T.panic=false;T.grp=grp;WL.list.push(T);T.x=x;T.z=z;T.t=-delay;T.ph='in';T.stand=grp.stand+(Math.random()-0.5);T.speed=0;T.blink=1.5+Math.random()*3;
   T.willCall=kind==='piglet'?false:true;T.callAt=Math.random()*0.9;
   T.yaw=Math.atan2(-(camera.position.z-z),camera.position.x-x)+(Math.random()-0.5)*1.1;
-  T.g.position.set(x,gnd(x,z),z);T.g.rotation.y=T.yaw;T.g.visible=true;T.mat.opacity=0;if(T.glb)T.g.scale.setScalar(sc||1);return T;   // sc: Rehkitze sind kleiner
+  T.g.position.set(x,gnd(x,z),z);T.g.rotation.y=T.yaw;T.g.visible=true;T.mat.opacity=0;if(T.glb)T.g.scale.setScalar((T.sc0||1)*(sc||(T.sc0?0.9+Math.random()*0.2:1)));return T;   // sc: Rehkitze sind kleiner
 }
 function wlSpawnAt(kind,s,o){   // Einzeltier (auch fuer Tests)
   sample(s,wlS);const x=wlS.x-Math.cos(wlS.h)*o,z=wlS.z+Math.sin(wlS.h)*o;
@@ -3826,6 +3854,7 @@ function wlUpdateOne(a,dt){
   let pitch=a.boar?-0.32+0.12*Math.sin(a.t*0.8):0.06+0.14*Math.sin(a.t*0.7)-(Math.sin(a.t*0.23)>0.9?0.5:0);
   if(a.ph==='call')pitch=a.kind==='stag'?0.55:a.boar?0.3:0.4;   // Kopf hoch beim Rufen
   a.head.rotation.z=pitch;a.head.rotation.y=0.22*Math.sin(a.t*0.5)*(a.ph==='call'?0.3:1);
+  if(a.rig)a.rig(a,moving,pitch,dt);   // Skelett-Tiere (Frischling): Beine, Kopf, Schwanz
   // Augen: Katzenaugen-Reflexion nur, wenn das Tier den Fahrer ansieht UND vom Lampenkegel getroffen wird
   camera.getWorldDirection(_wd);
   const hy=a.yaw+a.head.rotation.y,fx=Math.cos(hy),fz=-Math.sin(hy),blink=(a.t%a.blink)<0.14?0.1:1;
