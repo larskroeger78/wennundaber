@@ -1595,6 +1595,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
         if(w>0.11&&rnd()<0.6){for(let q=0;q<1+(rnd()*2|0);q++){const ax=x+(rnd()-0.5)*0.5,az=z+(rnd()-0.5)*0.5,w2=w*(0.3+rnd()*0.4),h2=w2*(0.4+rnd()*0.3);stones.push({x:ax,y:gndM(ax,az)+h2*(-0.4+rnd()*0.3),z:az,w:w2,hh:h2,t:rnd()});}}   // kleine Begleitsteine
       }
     }
+    if(RT&&RT.isl)roots.length=0;   // Island: keine Baumwurzeln, nur Steine
     const rm=new THREE.InstancedMesh(rootG,farGrow(new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,bumpMap:barkTex,bumpScale:2.5,side:THREE.DoubleSide}),false),Math.max(1,roots.length));rm.count=roots.length;
     roots.forEach((r,i)=>{DUM.rotation.set(0,r.a,0);DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.L,r.r*1.3,r.r*1.3);DUM.updateMatrix();rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.37+r.t*0.36,0.35+r.t*0.33,0.32+r.t*0.29));});   // weniger Rotstich: graubraune Rinde
     rm.castShadow=false;rm.receiveShadow=true;rm.frustumCulled=false;scene.add(rm);
@@ -1689,7 +1690,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
         const o=(rnd()*2-1)*hw*0.6,x=PX[i]+rx*o,z=PZ[i]+rz*o,a=(0.8+rnd()*1.8)*(Math.abs(GR[i])>=3?0.75:1);
         pudW.push({x:x,y:pgH(x,z),z:z,a:a,b:a*(0.4+rnd()*0.4),r:-h+(rnd()-0.5)*0.5,m:dirt&&rnd()<0.7?1:0,w:1});
       }
-      const nl=dirt?7:3;
+      const nl=(RT&&RT.isl)?0:(dirt?7:3);   // Island: kein Laub
       for(let k=0;k<nl;k++){
         const o=(rnd()<0.6?(rnd()<0.5?-1:1)*(hw*(0.7+rnd()*1.6)):(rnd()*2-1)*hw*1.1),al=(rnd()-0.5)*SEG;
         const x=PX[i]+rx*o+Math.sin(h)*al,z=PZ[i]+rz*o+Math.cos(h)*al;
