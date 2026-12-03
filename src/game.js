@@ -648,26 +648,24 @@ function horPan(x,z){const me=camera.matrixWorld.elements,cp=camera.position;ret
 function horrorPath(){   // im Blitz steht kurz eine Gestalt mitten auf dem Weg, danach ist sie weg
   if(!(NIGHT&&MOON&&NOIR)||HOR.mode!==0||typeof st==='undefined'||!st)return;
   const i=Math.min(N-3,Math.floor(st.pos/SEG)+Math.round((19+Math.random()*10)/SEG)),fig=horrorPick(),h=HS[i],sd=(Math.random()<0.5?-1:1)*(3.6+Math.random()*1.2),x=PX[i]-Math.cos(h)*sd,z=PZ[i]+Math.sin(h)*sd;   // nie auf dem Weg: immer neben der Strecke
-  fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=2;HOR.end=performance.now()+430;HOR.next=performance.now()+(30+Math.random()*30)*1000;
-  if(Math.random()<0.3)AUDIO.scare('stinger',horPan(x,z),0.3);
+  fig.position.set(x,gndM(x,z),z);setFigOp(fig,1);HOR.op=1;fig.visible=true;HOR.mode=2;HOR.end=performance.now()+430;HOR.next=performance.now()+(30+Math.random()*30)*1000;
 }
 function horrorSpawn(now){
   const i0=Math.floor(st.pos/SEG),fig=horrorPick(),r=Math.random();
   if(r<0.14){   // Schreck: taucht ploetzlich dicht am Wegrand auf
     const i=Math.min(N-3,i0+Math.round((8+Math.random()*3)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,x=PX[i]-Math.cos(h)*side*4.0,z=PZ[i]+Math.sin(h)*side*4.0;
-    fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=3;HOR.end=now+1100;HOR.next=now+(35+Math.random()*30)*1000;AUDIO.scare('stinger',horPan(x,z),1);return;}
+    fig.position.set(x,gndM(x,z),z);setFigOp(fig,1);HOR.op=1;fig.visible=true;HOR.mode=3;HOR.end=now+1100;HOR.next=now+(35+Math.random()*30)*1000;AUDIO.figVoice(fig===HOR.girl?'girl':'man','pass',horPan(x,z),0.9);return;}
   if(r<0.55){   // steht einfach am Wegrand (nicht auf dem Weg), bis man nah ist
-    const i=Math.min(N-3,i0+Math.round((16+Math.random()*14)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,d=3.8+Math.random()*1.5,x=PX[i]-Math.cos(h)*side*d,z=PZ[i]+Math.sin(h)*side*d;
-    fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+16000;HOR.close=7+Math.random()*4;HOR.vanish=Math.random()<0.3?'stinger':'crack';HOR.beat=now+1500;
-    if(!AUDIO.figVoice(fig===HOR.girl?'girl':'man','spawn',horPan(x,z),0.45))AUDIO.scare('whisper',horPan(x,z),0.5);return;}
-  const list=window.__treeList||[],i=Math.min(N-3,i0+Math.round((14+Math.random()*16)/SEG)),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),side=Math.random()<0.5?-1:1;
+    const i=Math.min(N-3,i0+Math.round((44+Math.random()*20)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,d=3.8+Math.random()*1.5,x=PX[i]-Math.cos(h)*side*d,z=PZ[i]+Math.sin(h)*side*d;   // weit voraus: taucht langsam aus der Dunkelheit auf, kein Aufploppen
+    fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+30000;HOR.close=7+Math.random()*4;HOR.beat=now+1500;setFigOp(fig,0);HOR.op=0;HOR.t0=now;HOR.cued=0;return;}
+  const list=window.__treeList||[],i=Math.min(N-3,i0+Math.round((40+Math.random()*18)/SEG)),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),side=Math.random()<0.5?-1:1;
   const tx=PX[i]+rx*side*5.5,tz=PZ[i]+rz*side*5.5;let best=null,bd=49;
   for(let k=0;k<list.length;k++){const t=list[k],dx=t.x-tx,dz=t.z-tz,d=dx*dx+dz*dz;if(d<bd){bd=d;best=t;}}
   if(!best){HOR.next=now+8000;return;}
   const ax=best.x-PX[i],az=best.z-PZ[i],al=Math.hypot(ax,az)||1,off=best.rad+0.2,x=best.x+ax/al*off+Math.sin(h)*(best.rad+0.5)*side,z=best.z+az/al*off+Math.cos(h)*(best.rad+0.5)*side;
-  fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+16000;HOR.close=7+Math.random()*4;HOR.vanish=Math.random()<0.3?'stinger':'crack';HOR.beat=now+1500;
-  AUDIO.scare('whisper',horPan(x,z),0.5);
+  fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+30000;HOR.close=7+Math.random()*4;HOR.beat=now+1500;setFigOp(fig,0);HOR.op=0;HOR.t0=now;HOR.cued=0;
 }
+function setFigOp(fig,o){fig.traverse(m=>{if(m.isMesh&&m.material){m.material.transparent=o<1;m.material.opacity=o;m.material.depthWrite=o>=1;}});}
 function horLogo(show,key){   // Modus-Logos (Scary Mode, Sunny Day): am Start eingeblendet, beim Losfahren weich ausgeblendet
   return;   // Logos entfernt (passten nicht zum Stil)
   key=key||'scary';horLogo.m=horLogo.m||{};let el=horLogo.m[key];
@@ -686,18 +684,19 @@ function horrorFrame(now){
      else if(HOR.slogo===1&&(v>0.6||st.pos>=6)){HOR.slogo=2;horLogo(false,HOR.skey);}}}
   const on=NIGHT&&MOON&&NOIR&&running&&!paused&&typeof st!=='undefined'&&st&&st.pos!==undefined;
   if(!NIGHT||!MOON||!NOIR){if(HOR.logo){HOR.logo=0;horLogo(false,HOR.lk);horLogo(false,'horror');}}
-  if(!on){if(HOR.fig&&HOR.fig.visible)HOR.fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.init=0;if(HOR.wind){HOR.wind=0;AUDIO.horrorWind(0);}return;}
+  if(!on){if(HOR.fig&&HOR.fig.visible)HOR.fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.init=0;if(HOR.wind){HOR.wind=0;AUDIO.horrorWind(0);AUDIO.setNoAnim(false);}return;}
   if(!HOR.logo&&st.pos<6&&(st.v||0)<0.5){HOR.logo=1;HOR.lk=Math.random()<0.5?'scary':'horror';horLogo(true,HOR.lk);}   // Start: Logo einblenden (pro Fahrt zufaellig Scary Mode oder Horror Trip)
   else if(HOR.logo===1&&((st.v||0)>0.6||st.pos>=6)){HOR.logo=2;horLogo(false,HOR.lk);}   // sobald man faehrt: ausblenden
   if(!HOR.init){horrorFig();horrorGirl();HOR.init=1;HOR.next=now+9000;   // Modelle schon beim Start des Modus laden, damit nie der Platzhalter-Kasten erscheint
 HOR.sound=now+20000;HOR.drone=now+55000;}
-  if(!HOR.wind){HOR.wind=1;AUDIO.horrorWind(0.2);}   // Windbett
+  if(!HOR.wind){HOR.wind=1;AUDIO.horrorWind(0.26);AUDIO.setNoAnim(true);}   // Windbett (lauter als vorher), keine Tiergeraeusche in diesem Modus
   {const L=N*SEG,pos=st.pos;   // dreimal pro Strecke: ferner Schrei, vom Wind uebertoent
    if(!HOR.scr||pos<(HOR.lastPos||0)-40){const r=()=>Math.random();HOR.scr=[pos+150+r()*250,Math.max(pos+600,(0.42+0.13*r())*L),Math.max(pos+1200,(0.75+0.12*r())*L)];HOR.scrDone=[0,0,0];}   // erster Schrei schon nach 150-400 m, die beiden anderen spaeter
    HOR.lastPos=pos;
    for(let k=0;k<3;k++)if(!HOR.scrDone[k]&&pos>=HOR.scr[k]){HOR.scrDone[k]=1;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5));}}
   const cp=camera.position;
-  if(now>HOR.sound){HOR.sound=now+(18+Math.random()*30)*1000;AUDIO.scare(Math.random()<0.5?'crack':'whisper',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.5+Math.random()*0.35);}
+  if(now>HOR.sound){HOR.sound=now+(18+Math.random()*30)*1000;if(Math.random()<0.3&&now>(HOR.helpT||0)){HOR.helpT=now+90000;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5),'help');}else AUDIO.scare('squeak',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.4+Math.random()*0.3);}   // nur hochgeladene Aufnahmen in diesem Modus
+  if(now>(HOR.gust||0)){HOR.gust=now+(9+Math.random()*14)*1000;AUDIO.horrorWind(0.5);setTimeout(()=>{if(HOR.wind)AUDIO.horrorWind(0.26);},3500+Math.random()*2500);}   // Windboeen: das Heulen schwillt immer wieder an
   if(now>HOR.drone){HOR.drone=now+(80+Math.random()*60)*1000;AUDIO.scare('drone',0,0.7);}
   if(HOR.mode===0){if(now>HOR.next)horrorSpawn(now);return;}
   const fig=HOR.fig,fx=fig.position.x,fz=fig.position.z,d=Math.hypot(cp.x-fx,cp.z-fz);
@@ -705,12 +704,12 @@ HOR.sound=now+20000;HOR.drone=now+55000;}
   const hide=(snd)=>{if(snd==='crack'&&Math.random()<0.5)snd='squeak';   // nicht immer: oft huscht es mit Quieken weg, sonst knackt es
     if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.next=now+(14+Math.random()*20)*1000;};
   if(HOR.mode===1){
-    if(now>HOR.beat&&d<45){HOR.beat=now+5200;AUDIO.scare('heart',0,0.6*(1-d/50));}
+    {const op=Math.min(1,(now-HOR.t0)/3500);if(op!==HOR.op){setFigOp(fig,op);HOR.op=op;}}   // taucht langsam aus der Dunkelheit auf statt aufzuploppen
+    if(!HOR.cued&&d<20){HOR.cued=1;AUDIO.figVoice(fig===HOR.girl?'girl':'man','spawn',horPan(fx,fz),0.5);}   // Stimme erst, wenn man nahe genug ist
     const hh=HS[Math.min(N-1,Math.floor(st.pos/SEG))],along=(fx-cp.x)*Math.sin(hh)+(fz-cp.z)*Math.cos(hh);   // >0: Figur noch voraus, <0: schon vorbei
     if(!HOR.passed&&along<0.6&&d<11){   // Vorbeifahrt: Schockmoment. Figur bleibt stehen, dreht sich mit, springt dann ein Stueck auf einen zu, Geraeusch, Herzschlag, Ruck, manchmal Blitz
       HOR.passed=now;HOR.lx=fx;HOR.lz=fz;
       if(!AUDIO.figVoice(HOR.fig===HOR.girl?'girl':'man','pass',horPan(fx,fz),1))AUDIO.scare(Math.random()<0.5?'squeak':'drone',horPan(fx,fz),1);   // Stimme der Figur (Kind/Mann), sonst Ersatzgeraeusch
-      AUDIO.scare('heart',0,0.9);
       SHK.vy+=0.28;
       if(Math.random()<0.45){[[0,0.38],[90,0.06],[170,0.3],[330,0]].forEach(([dl,o])=>setTimeout(()=>{FLASH.style.opacity=o.toFixed(2);},dl));}}
     if(HOR.passed){

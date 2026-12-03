@@ -6,7 +6,8 @@ export const AUDIO = (() => {
   let rough = 0, thunderBuf = null, blitzBuf = null, tyreBuf = null, hubBuf = null, splashBuf = null, deerBuf = null, boarBuf = null, doeBuf = null, doeT = 120 + Math.random() * 120, wildT = 50 + Math.random() * 60, uhuT = 20 + Math.random() * 40, kitzT = 15 + Math.random() * 40, specT = 25 + Math.random() * 50, birdT = 3, clickAcc = 0, stoneAcc = 0, rainAcc = 0, lastSurf = 0, brakeG = null;
   let voiceIR = null;
   const VO = {};   // Figurenstimmen: VO.man/girl.pass/spawn = Puffer-Listen
-  let screamBuf = null, squeakBuf = null, toneBuf = null, hwL = 0;   // hwL: Grundlautstaerke des Horror-Winds (0 = aus)
+  let helpBuf = null, screamBuf = null, squeakBuf = null, toneBuf = null, hwL = 0;   // hwL: Grundlautstaerke des Horror-Winds (0 = aus)
+  let noAnim = false;   // Horror-Modus: keine Tiergeraeusche
   let animals = true; try { if (localStorage.getItem('miworu_tiere') === '0') animals = false; } catch (e) {}   // Tiergeraeusche (Voegel, Wild, Uhu, Specht) an/aus
   let hubN = 72; const HUBS = [0, 16, 32, 56, 72];   // Freilauf: aus oder Zaehnezahl der Sperrklinken-Zahnscheibe (weniger Zaehne = gröber, klickernder)
   try { const v = localStorage.getItem('miworu_snd'); if (v === '0') on = false; const h = +localStorage.getItem('miworu_hub'); if (HUBS.indexOf(h) >= 0 && localStorage.getItem('miworu_hub') !== null) hubN = h; } catch (e) {}
@@ -103,7 +104,7 @@ export const AUDIO = (() => {
     }
   }
   function call(kind, vg, p) {   // Ruf eines Nachtwild-Tieres kurz vor dem Weggehen (vg 0..1 = Entfernung, p = -1..1 links/rechts)
-    if (!ok || !on || !animals || vg <= 0.02) return; const t = ctx.currentTime + 0.02, d = pan(t, p || 0, vg);
+    if (!ok || !on || !animals || noAnim || vg <= 0.02) return; const t = ctx.currentTime + 0.02, d = pan(t, p || 0, vg);
     const rb = (kind === 'boar' || kind === 'piglet') ? boarBuf : deerBuf;
     if (rb) {   // echte Aufnahme, leise, jedes Tier ruft nur einmal (Rufe duerfen sich ueberlagern)
       const src = ctx.createBufferSource(); src.buffer = rb;
@@ -181,8 +182,9 @@ export const AUDIO = (() => {
       fetch('/assets/audio/rehfiepen.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { doeBuf = buf; }).catch(() => {});
       fetch('/assets/audio/schrei.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { screamBuf = buf; }).catch(() => {});   // Horror-Modus: ferner Schrei
       fetch('/assets/audio/gruselquiek.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { squeakBuf = buf; }).catch(() => {});   // Horror-Modus: Quieken, wenn etwas hinter dem Baum wegfitzt
-      for (const [w, k, files] of [['man', 'pass', ['vm_pass', 'vm_laugh']], ['man', 'spawn', ['vm_spawn']], ['girl', 'pass', ['vg_pass1', 'vg_pass2']], ['girl', 'spawn', ['vg_sp1', 'vg_sp2', 'vg_sp3', 'vg_sp4']]])   // Stimmen der Figuren (Mann / Maedchen), klein gerechnet
+      for (const [w, k, files] of [['man', 'pass', ['vm_pass', 'vm_laugh', 'vm_help']], ['man', 'spawn', ['vm_spawn']], ['girl', 'pass', ['vg_pass1', 'vg_pass2']], ['girl', 'spawn', ['vg_sp1', 'vg_sp2', 'vg_sp3', 'vg_sp4']]])   // Stimmen der Figuren (Mann / Maedchen), klein gerechnet
         for (const f of files) fetch('/assets/audio/' + f + '.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { ((VO[w] = VO[w] || {})[k] = VO[w][k] || []).push(buf); }).catch(() => {});
+      fetch('/assets/audio/ferne_hilfe.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { helpBuf = buf; }).catch(() => {});   // ferner Hilferuf (Mann)
       fetch('/assets/audio/gruselton.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { toneBuf = buf; }).catch(() => {});   // Horror-Modus: unheimlicher Ton
       fetch('/assets/audio/wind_winter.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => {   // Horror-Modus: Windbett, Loop
         const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = 0.3; src.loopEnd = buf.duration - 0.3;
@@ -251,19 +253,19 @@ export const AUDIO = (() => {
     set(N.rain, 0.00756 * s.rain * sm, dt, 1.5); set(N.rain2, 0.00678 * s.rain * sm, dt, 1.5);
     if (N.gust) { set(N.gust, 0.2 * windK * windK, dt, 3); N.gust.f.frequency.value = 260 + 900 * windK; }   // Regen: 40 % leiser
     // Voegel: nur im Wald und nur am Tag
-    birdT -= dt * (animals ? 1 : 0) * (s.forest > 0.35 ? 0.4 + 0.6 * s.forest : 0) * s.day * (1 - 0.95 * s.rain);
+    birdT -= dt * (animals && !noAnim ? 1 : 0) * (s.forest > 0.35 ? 0.4 + 0.6 * s.forest : 0) * s.day * (1 - 0.95 * s.rain);
     // Wild: ab und zu Wildschwein-Grunzen, Rehbock-Schrecken oder Kitz-Fiepen (selten, nur im Wald, am Tag und Abend)
-    wildT -= dt * (animals ? 1 : 0) * (s.forest > 0.35 && s.day > 0.25 && s.rain < 0.6 ? 1 : 0);
+    wildT -= dt * (animals && !noAnim ? 1 : 0) * (s.forest > 0.35 && s.day > 0.25 && s.rain < 0.6 ? 1 : 0);
     if (wildT <= 0) { wildT = 70 + Math.random() * 110; wildlife(t + 0.1); }
     // Nachts (Nightride, Daemmerung): ab und zu Uhu, ferner Specht und rufendes Rehkitz
-    uhuT -= dt * (animals ? 1 : 0) * ((s.night || s.day < 0.35) && s.forest > 0.2 ? 1 : 0);
+    uhuT -= dt * (animals && !noAnim ? 1 : 0) * ((s.night || s.day < 0.35) && s.forest > 0.2 ? 1 : 0);
     if (uhuT <= 0) { uhuT = 60 + Math.random() * 100; uhu(t + 0.1); }
-    specT -= dt * (animals ? 1 : 0) * ((s.night || s.day < 0.35) && s.forest > 0.2 && s.rain < 0.5 ? 1 : 0);
+    specT -= dt * (animals && !noAnim ? 1 : 0) * ((s.night || s.day < 0.35) && s.forest > 0.2 && s.rain < 0.5 ? 1 : 0);
     if (specT <= 0) { specT = 70 + Math.random() * 110; specht(t + 0.1); }
-    kitzT -= dt * (animals ? 1 : 0) * ((s.night || (s.day < 0.35 && s.forest > 0.08)) && s.rain < 0.6 ? (window.__down ? 3 : 1) : 0);   // nachts auch ohne dichten Wald (z. B. Bergkamen)   // bergab oefter: etwa 2-3 Rufe pro Abfahrt
+    kitzT -= dt * (animals && !noAnim ? 1 : 0) * ((s.night || (s.day < 0.35 && s.forest > 0.08)) && s.rain < 0.6 ? (window.__down ? 3 : 1) : 0);   // nachts auch ohne dichten Wald (z. B. Bergkamen)   // bergab oefter: etwa 2-3 Rufe pro Abfahrt
     if (kitzT <= 0) { kitzT = window.__down ? 45 + Math.random() * 60 : 90 + Math.random() * 130; kitz(t + 0.1); }
     // Rehgeiss fiept in weiter Ferne: nur nachts bzw. in der Daemmerung im Wald, sehr selten, leise und dumpf (Entfernung)
-    doeT -= dt * (animals ? 1 : 0) * ((s.night || s.day < 0.35) && s.forest > 0.2 && s.rain < 0.6 ? 1 : 0);
+    doeT -= dt * (animals && !noAnim ? 1 : 0) * ((s.night || s.day < 0.35) && s.forest > 0.2 && s.rain < 0.6 ? 1 : 0);
     if (doeT <= 0) { doeT = 240 + Math.random() * 360; if (doeBuf) { const src = ctx.createBufferSource(); src.buffer = doeBuf; src.playbackRate.value = 0.96 + Math.random() * 0.08;
         const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700; lp.Q.value = 0.5; const gg = ctx.createGain(); gg.gain.value = 0.07; const d = pan(t + 0.1, (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4), 0.5); src.connect(lp); lp.connect(gg); gg.connect(d); src.start(t + 0.1); } }
     if (birdT <= 0) { birdT = 5 + Math.random() * 10; if (s.forest > 0.35) bird(t + Math.random() * 0.3); }
@@ -309,7 +311,8 @@ export const AUDIO = (() => {
     for (let i = 0; i < n; i++) burst(t + 0.1 + i * 0.4 + Math.random() * 0.2, heavy ? 1.8 : 1.3, 'lowpass', 140 + Math.random() * 150, 0.7, 0.4 * k * h * (1 - i * (heavy ? 0.09 : 0.13)));
   }
   function scare(kind, p, vg) {   // Horror-Modus (Schwarzweiss): Knacken, Fluestern, tiefes Dröhnen, Herzschlag, harter Schockklang. p = -1..1 links/rechts, vg = Lautstaerke 0..1
-    if (!ok || !on) return; const t = ctx.currentTime + 0.02, v = vg === undefined ? 1 : vg, d = pan(t, p || 0, 0.9 * v);
+    if (!ok || !on || (kind !== 'squeak' && kind !== 'drone')) return;   // im Horror-Modus nur die hochgeladenen Aufnahmen: keine synthetischen Schlaege, Herzschlaege oder Fluestern
+    const t = ctx.currentTime + 0.02, v = vg === undefined ? 1 : vg, d = pan(t, p || 0, 0.9 * v);
     if ((kind === 'squeak' && squeakBuf) || (kind === 'drone' && toneBuf)) {   // echte Aufnahmen: Quieken (Huscher hinter dem Baum) und unheimlicher Ton
       const b = kind === 'squeak' ? squeakBuf : toneBuf, src = ctx.createBufferSource(); src.buffer = b;
       if (kind === 'squeak') src.playbackRate.value = 0.94 + Math.random() * 0.14;
@@ -317,7 +320,7 @@ export const AUDIO = (() => {
       if (kind === 'squeak') g.connect(d); else g.connect(master); src.start(t); return;
     }
     if (kind === 'stinger') return;   // synthetischer Schockklang klang wie eine reissende Saite: raus
-    if (kind === 'squeak') kind = 'crack';   // ohne Datei: Knacken
+    if (kind === 'squeak') return;   // ohne Datei: nichts
     if (kind === 'crack') {   // Ast knackt: trockener Impuls, kurzes Echo
       burst(t, 0.07, 'highpass', 1800, 0.9, 0.9, d); burst(t + 0.05, 0.12, 'bandpass', 900, 1.4, 0.5, d); thump(t, 160, 60, 0.12, 0.35 * v); burst(t + 0.33, 0.08, 'highpass', 2200, 0.9, 0.22, d);
     } else if (kind === 'whisper') {   // Fluestern: bandgefiltertes Rauschen, das an- und abschwillt
@@ -352,14 +355,14 @@ export const AUDIO = (() => {
     return true;
   }
   function horrorWind(lvl) { hwL = lvl; if (ok && N.windW) N.windW.g.gain.setTargetAtTime(lvl, ctx.currentTime, 1.5); }   // Windbett im Horror-Modus ein/aus
-  function scream(p) {   // ferner Schrei, dumpf und leise; der Wind schwillt an und uebertoent ihn teilweise
-    if (!ok || !on || !screamBuf) return false; const t = ctx.currentTime + 0.05;
-    const src = ctx.createBufferSource(); src.buffer = screamBuf;
+  function scream(p, which) {   // ferner Schrei, dumpf und leise; der Wind schwillt an und uebertoent ihn teilweise
+    const sb = which === 'help' ? helpBuf : screamBuf; if (!ok || !on || !sb) return false; const t = ctx.currentTime + 0.05;
+    const src = ctx.createBufferSource(); src.buffer = sb;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.5;
     const g = ctx.createGain(); g.gain.value = 0.3; let node = g;
     if (ctx.createStereoPanner) { const sp = ctx.createStereoPanner(); sp.pan.value = p || 0; g.connect(sp); node = sp; }
     src.connect(lp); lp.connect(g); node.connect(master); src.start(t);
-    if (N.windW) { const wg = N.windW.g.gain; wg.cancelScheduledValues(t); wg.setTargetAtTime(Math.max(0.45, hwL * 2.2), t, 0.7); wg.setTargetAtTime(hwL, t + screamBuf.duration * 0.75, 2.5); }
+    if (N.windW) { const wg = N.windW.g.gain; wg.cancelScheduledValues(t); wg.setTargetAtTime(Math.max(0.45, hwL * 2.2), t, 0.7); wg.setTargetAtTime(hwL, t + sb.duration * 0.75, 2.5); }
     return true;
   }
   function hold(b) { held = !!b; if (ctx && master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(on && !held ? vol : 0, ctx.currentTime, held ? 0.05 : 0.15); } }
@@ -373,5 +376,5 @@ export const AUDIO = (() => {
   // Browser starten Audio erst nach einer Nutzergeste (Klick, Taste, Touch): beim ersten Mal Kontext anlegen bzw. fortsetzen
   const wake = () => { init(); if (ctx && ctx.state === 'suspended') ctx.resume(); };
   ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, wake, { passive: true }));
-  return { scream, figVoice, horrorWind, scare, call, cycleHub, get animals() { return animals; }, cycleSound, get label() { return label(); }, toggleAnimals() { animals = !animals; try { localStorage.setItem('miworu_tiere', animals ? '1' : '0'); } catch (e) {} return animals; }, get hub() { return hubN; }, splash, init, get suspended() { return !ctx || ctx.state !== 'running'; }, update, setWind, thunder, bump, takeoff, land, edge, gear, toggle, hold, get on() { return on; } };
+  return { setNoAnim(b) { noAnim = !!b; }, scream, figVoice, horrorWind, scare, call, cycleHub, get animals() { return animals; }, cycleSound, get label() { return label(); }, toggleAnimals() { animals = !animals; try { localStorage.setItem('miworu_tiere', animals ? '1' : '0'); } catch (e) {} return animals; }, get hub() { return hubN; }, splash, init, get suspended() { return !ctx || ctx.state !== 'running'; }, update, setWind, thunder, bump, takeoff, land, edge, gear, toggle, hold, get on() { return on; } };
 })();
