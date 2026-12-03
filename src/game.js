@@ -2586,7 +2586,7 @@ function update(dt){
   const vl=Math.min(VLIM[i],dirt?11.1:99),ab=v>vl?Math.min(M*3.5,M*(v-vl)*2.5):0;   // Auto-Bremse vor engen Kurven (greift nur, wenn man schneller ist als das Kurvenlimit)
   const fres=M*GRAV*((dirt?0.012:SURF[i]===1?0.009:0.005)+climb-dh*1.2)+0.5*RHO*CDA*v*v+(down?BRAKE:0)+ab;
   const pe=(egB>0&&egG<egB)?Math.max(0.5,Math.pow(egG/egB,0.8)):1;   // Trainer mit kleinem Bereich (D100): was er an Steigung nicht darstellen kann, tritt man fast widerstandslos, die Watt waeren zu billig. Die Watt fuers Tempo werden um diesen Anteil gekuerzt (KICKR: Faktor 1, nichts aendert sich)
-  const pf=1;   // Watt zaehlen immer voll: gleiche Watt + gleiche Steigung = gleiches Tempo, auf jedem Trainer
+  const pf=(1+pe)/2;   // Mittelweg: Trainer mit kleinem Widerstandsbereich (D100) bekommen an steilen Stellen nur teilweise Vortrieb aus den Watt (bei 6 % ca. 90 %, ab 12 % ca. 78 %), KICKR unveraendert. Vorher: Watt zaehlen immer voll: gleiche Watt + gleiche Steigung = gleiches Tempo, auf jedem Trainer
   if(!click.devs.length&&gear!==0){gear=0;gearHud.k=null;}   // ohne gekoppelte Schaltung immer neutraler Gang (gleiche Basis fuer alle, auch beim Zusammenfahren)
   const gcap=false?1.3*(15.2/3.6)*Math.pow(3.6,(gear+6)/11):99;   // Gang-Hoechsttempo +30 %; Automatik: kein Gang-Limit   // Hoechsttempo, das sich im Gang noch treten laesst (ca. 110 U/min, 29-Zoll-Rad): Gang 1 ~15 km/h, 4 ~21, 7 ~30, 10 ~42, 12 ~55; nur wenn die Schaltung benutzt wird (Click oder +/-)
   const gt=clamp((gcap-v)/1.5,0,1);   // ueber dem Gang-Tempo treibt der Tritt nicht mehr an; Gefaelle und Schwung duerfen schneller sein (Ausrollen)
