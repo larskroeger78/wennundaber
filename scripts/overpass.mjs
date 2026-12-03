@@ -23,7 +23,7 @@ export async function overpass(query, rounds = 3, minElements = 0) {
         if (r.ok) {
           const j = await r.json(), n = (j.elements || []).length, rem = j.remark || '';
           if (/error|timed out|out of memory|too many/i.test(rem)) { console.log('   ', new URL(url).host, 'Meldung:', rem.slice(0, 90)); continue; }
-          if (n < minElements) { console.log('   ', new URL(url).host, 'lieferte nur', n, 'Elemente (zu wenig, gibt es hier mehr) – nächster Server'); continue; }
+          if (n < (process.env.OSM_MIN !== undefined ? +process.env.OSM_MIN : minElements)) { console.log('   ', new URL(url).host, 'lieferte nur', n, 'Elemente (zu wenig, gibt es hier mehr) – nächster Server'); continue; }
           console.log('OK von', new URL(url).host, '·', n, 'Elemente'); return j;
         }
         console.log('   ', new URL(url).host, 'antwortet mit', r.status);

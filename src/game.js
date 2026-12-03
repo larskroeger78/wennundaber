@@ -208,7 +208,7 @@ if(useDem){
 }
 const iTrail=ROUTE?N+1:SEC.indexOf(5);
 const SURF=new Uint8Array(N+1);
-for(let i=0;i<=N;i++)SURF[i]=ROUTE?SEC[i]:(SEC[i]===5?2:0);
+for(let i=0;i<=N;i++)SURF[i]=ROUTE?((RT&&RT.isl&&SEC[i]===0)?1:SEC[i]):(SEC[i]===5?2:0);   // Island: kein Asphalt am Hengill (OSM-Fahrwege = Schotter)
 // Auto-Bremse: Lenken laeuft automatisch, Bremsen auch. Kurvenlimit (m/s) aus dem Streckenverlauf; vor engen Kurven wird rechtzeitig (3 m/s2) heruntergebremst.
 const VLIM=new Float32Array(N+1).fill(40);
 (function(){
@@ -1028,8 +1028,8 @@ function forestD(x,z){
         if(RT&&RT.isl){   // Hengill: dunkler Basalt und Geroell, Moospolster auf flachen, tieferen Lagen, rote Schlackeflecken, oben kahl
           const sl=Math.hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))/4,nA=fbm(x/55+11,z/55+3),nB=fbm(x/9+2,z/9+8),nC=fbm(x/2.2,z/2.2+5),el=NHN0+h;
           let b=mix3(cBas,cBasL,sstep(0.4,0.65,nB));
-          const moss=sstep(0.42,0.6,nA)*(1-sstep(0.35,0.7,sl))*(1-0.7*sstep(520,760,el));
-          b=mix3(b,mix3(cMossI,cMossI2,nB),moss*0.85);
+          const moss=sstep(0.5,0.68,nA)*(1-sstep(0.3,0.6,sl))*(1-0.8*sstep(480,700,el));
+          b=mix3(b,mix3(cMossI,cMossI2,nB),moss*0.6);
           b=mix3(b,cScoria,sstep(0.62,0.78,fbm(x/30+40,z/30+7))*(1-moss*0.7)*0.8);
           const kk=0.82+0.36*nC;c=[b[0]*kk,b[1]*kk,b[2]*kk];M[vi]=1;}
       }else{
@@ -1165,7 +1165,9 @@ if(FERN_RAW&&RT.alp){(function(){
     const sl=Math.hypot(hy(i+1,j)-hy(i-1,j),hy(i,j+1)-hy(i,j-1))/(2*C);   // Neigung (Steigung)
     const n=(Math.sin(x*0.011+z*0.007)+Math.sin(x*0.023-z*0.019)*0.6)*0.5;
     let r,gc,b;
-    if(el<2050&&sl<0.75){r=0.12+n*0.02;gc=0.2+n*0.03;b=0.1;}                           // Bergwald (Zirben/Fichten)
+    if(RT.isl){const mo=Math.max(0,Math.min(1,(540-el)/220))*Math.max(0,1-sl/0.5)*(0.55+0.45*n),sc=Math.max(0,n)*0.5;   // Island: Basalt/Geroell, tiefer etwas Moos, rostige Flecken
+      r=0.17+sc*0.1+mo*0.03;gc=0.155+sc*0.02+mo*0.08;b=0.14-sc*0.03-mo*0.02;}
+    else if(el<2050&&sl<0.75){r=0.12+n*0.02;gc=0.2+n*0.03;b=0.1;}                           // Bergwald (Zirben/Fichten)
     else if(el<2450){const t=Math.min(1,sl/0.8);r=0.30+t*0.12+n*0.03;gc=0.34+t*0.0+n*0.03;b=0.17+t*0.1;}   // Almwiese -> Geroell
     else {const t=Math.min(1,sl/0.9);r=0.40+t*0.04+n*0.03;gc=0.38+n*0.03;b=0.35+n*0.02;}     // Fels
     const sn=Math.max(0,Math.min(1,(el-2750+n*120)/260))*Math.max(0,1-sl/1.1);           // Schnee/Gletscher: hoch und nicht zu steil
@@ -1454,6 +1456,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       if(t.H-t.ch<base){if(t.H<base+2.5&&nD<reach){trees.splice(i,1);continue;}t.ch=Math.max(2,t.H-base);}
     }
   }
+  if(RT&&RT.isl){bushes.length=0;const keep=[];for(let i=0;i<tufts.length;i+=5)keep.push(tufts[i]);tufts.length=0;for(let i=0;i<keep.length;i++)tufts.push(keep[i]);}   // Island: keine Struepper, nur wenige Grasbuescheln
   const trF=trees.filter(t=>t.sp==='f'),trB=trees.filter(t=>t.sp!=='f');
   if(trF.length){
     tiled(trF,firGeo,firMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
@@ -2783,7 +2786,7 @@ function mineHtml(){   // Streckenliste: feste Strecken + eigene GPX-Strecken (Z
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const cur=GPX_ID?'gpx_'+GPX_ID:(!ROUTE?'halde':(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2'));
   const base=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['alpen','Sölden'],['iceland','Iceland']];
-  const RS={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',980]};   // km und Hoehenmeter wie im Startbild (nach Aenderung einer Strecke neu auslesen)
+  const RS={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',983]};   // km und Hoehenmeter wie im Startbild (nach Aenderung einer Strecke neu auslesen)
   const rs=k=>RS[k]?'<small>'+RS[k][0]+' km · '+RS[k][1]+' hm</small>':'';
   let h='<div class="mine"><div class="mh">Strecken</div>'+(hasPass()?'':'<div class="mr" style="grid-column:1/-1"><span class="mn">Weitere Strecken<small>mit einem kleinen Support ab 3 € · oder Community-Code</small></span><button class="main" data-unlock="">Supporten</button></div>')+base.map(b=>'<div class="mr'+(b[0]===cur?' cur':'')+'"><span class="mn">'+b[1]+rs(b[0])+'</span>'+(b[0]===cur?'<span class="act">aktiv</span>':(LOCKED.indexOf(b[0])>=0&&!hasPass()?'<button class="sec" data-unlock="'+b[0]+'">🔒 Supporten</button>':'<button class="sec" data-route="'+b[0]+'">Fahren</button>'))+'</div>').join('');
   return h+'</div>';
