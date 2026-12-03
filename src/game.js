@@ -2571,7 +2571,7 @@ function update(dt){
   }
   const i=Math.min(N-1,Math.floor(st.pos/SEG)),dirt=SURF[i]===2;
   const tr=inputMode==='trainer'&&trainer.connected;
-  update.kbP=update.kbP||0;if(up){if(update.kbP<250)update.kbP=250;update.kbP=Math.min(500,update.kbP+70*dt);}else update.kbP=Math.max(0,update.kbP-220*dt);   // Tastatur: Pfeil hoch startet bei 250 W und steigert sich beim Halten in ca. 3-4 s bis 500 W, Loslassen baut ab
+  update.kbX=update.kbX||0;if(up&&st.v<3.6)update.kbX=Math.min(200,update.kbX+55*dt);else update.kbX=Math.max(0,update.kbX-(up?90:400)*dt);update.kbP=up?300+update.kbX:0;   // Tastatur: normal 300 W; kommt man mit 300 W nicht voran (unter ca. 13 km/h, z. B. am Berg), legt die Leistung beim Halten bis auf 500 W zu und faellt zurueck, sobald es wieder rollt
   if(tr)st.power+=(Math.max(trainer.power,up?update.kbP:0)-st.power)*Math.min(1,dt*6);else st.power+=(update.kbP-st.power)*Math.min(1,dt*2.5);
   const gf=gearF();   // Gang x Schwierigkeit: Normal: leichtester Gang x0,25, schwerster x1,3; Leicht: alles x0,4
   const eg=Math.max(0,(GR[i]>0?GR[i]*gf+Math.max(0,gear)*0.25:Math.max(0,gear)*0.25*(GR[i]>-2?1:0))+(GR[i]>-2?(diff===3?0.8:diff===4?0.5:0):0));   // Abfahrten neutral; Hardcore/Eskalation auch auf flachen Stuecken mit etwas Grundlast
