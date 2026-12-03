@@ -615,7 +615,7 @@ function horrorGirl(){   // zweite Figur: kleines Maedchen (Tripo-Modell, reduzi
   if(HOR.girl)return HOR.girl;
   const g=new THREE.Group();g.visible=false;scene.add(g);HOR.girl=g;g.userData.h=1.15;
   new GLTFLoader().load(ASSETS+'models/scarygirl.glb',gl=>{const m=gl.scene;const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
-    const sc=1.35/Math.max(0.3,bb.max.y-bb.min.y);m.scale.setScalar(sc);m.position.y*=sc;
+    const sc=1.5/Math.max(0.3,bb.max.y-bb.min.y);m.scale.setScalar(sc);m.position.y*=sc;
     m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const old=o.material;o.material=new THREE.MeshBasicMaterial({map:old.map||null,color:0xa8a8a8,fog:false});g.userData.mat=o.material;}});g.add(m);},undefined,()=>{});
   return g;
 }
@@ -623,7 +623,7 @@ function horrorPick(){   // pro Auftritt: Mann oder Maedchen; das Maedchen manch
   const girl=Math.random()<0.45,f=girl?horrorGirl():horrorFig(),o=girl?HOR.fig0:HOR.girl;
   if(HOR.fig&&HOR.fig!==f)HOR.fig.visible=false;
   HOR.fig=f;
-  if(girl&&f.userData.mat)f.userData.mat.color.setHex(Math.random()<0.5?0x202020:0xa8a8a8);   // schemenhaft oder sichtbar
+  if(girl&&f.userData.mat)f.userData.mat.color.setHex(Math.random()<0.2?0x303030:0xffffff);   // schemenhaft oder sichtbar
   return f;
 }
 function horrorFig(){
@@ -719,7 +719,7 @@ HOR.sound=now+20000;HOR.drone=now+55000;}
     else if(now>HOR.end||d>120)hide(null);   // nur wenn man sehr lange nicht ankommt oder weit weg ist (vorher: 30 s, bei langsamer Fahrt war sie dann kurz vor dem Erreichen weg)
   }else if(now>HOR.end)hide(null);
 }
-window.__hor={HOR,horrorSpawn,horrorPath,cam:()=>camera,fwd:()=>{const h=HS[Math.min(N-1,Math.floor(st.pos/SEG))];return [Math.sin(h),Math.cos(h)];},W:()=>[WX,WXFIX,WXSTORM,AMB_SUNNY,NIGHT,running,paused]};
+window.__hor={HOR,horrorSpawn,horrorPath,wlSpawnAt,getWL:()=>WL,cam:()=>camera,fwd:()=>{const h=HS[Math.min(N-1,Math.floor(st.pos/SEG))];return [Math.sin(h),Math.cos(h)];},W:()=>[WX,WXFIX,WXSTORM,AMB_SUNNY,NIGHT,running,paused]};
 const MISTS=[];let MISTON=false;
 function mistFrame(now){
   horrorFrame(now);   // Nebelschwaden im Mondschein: weiche, langsam driftende Schleier knapp ueber dem Boden, nur in Fahrernaehe sichtbar
@@ -3640,7 +3640,22 @@ function wlBlob(){   // Kugel mit leichter Unregelmaessigkeit (Fell, Muskeln): w
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+0.06*Math.sin(x*5.1+y*3.3)*Math.cos(z*4.7+x*2.1)+0.03*Math.sin(y*9+z*7.3);p.setXYZ(i,x*n,y*n,z*n);}
   g.computeVertexNormals();return g;
 }
+function wlLoadDeer(){   // Reh als 3D-Modell (Tripo, auf ~11k Dreiecke reduziert; zeigt ein Paar Ricke + Bock). Bis es geladen ist, wird der Prozedur-Koerper benutzt.
+  new GLTFLoader().load(ASSETS+'models/reh.glb',gl=>{let map=null;gl.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.map)map=o.material.map;});WL.deerM=gl.scene;WL.deerMap=map;},undefined,()=>{});
+}
+wlLoadDeer();
+function wlBuildDeer(){
+  const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(body);body.add(head);
+  const m=WL.deerM.clone(true),S=1.15;m.scale.setScalar(S);const bb=new THREE.Box3().setFromObject(m);m.position.y-=bb.min.y;
+  const mat=new THREE.MeshLambertMaterial({map:WL.deerMap,color:0xffffff,emissive:0x1c140e,transparent:true,opacity:0});
+  m.traverse(o=>{if(o.isMesh){o.material=mat;o.frustumCulled=false;}});body.add(m);
+  const E=[[0.23,0.2,0.12],[0.23,0.2,0.08],[0.1,0.29,-0.14],[0.1,0.29,-0.18]];   // Augen der beiden Tiere (Ricke vorn, Bock dahinter), aus der Modellansicht geschaetzt
+  const eyes=E.map(([x,y,z])=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:wlEyeTex(),color:0xe6ffc0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:0}));sp.position.set(x*S,(y+0.35)*S,z*S);body.add(sp);return sp;});
+  root.visible=false;scene.add(root);
+  return {kind:'doe',g:root,body:body,head:head,legs:[],eyes:eyes,mat:mat,boar:false,glb:true};
+}
 function wlBuild(kind){
+  if(kind==='doe'&&WL.deerM)return wlBuildDeer();
   const mat=new THREE.MeshLambertMaterial({color:0x040303,emissive:0x05070a,transparent:true,opacity:0}),root=new THREE.Group(),body=new THREE.Group();root.add(body);
   const ell=(par,rx,ry,rz,x,y,z,rz2)=>{const m=new THREE.Mesh(wlBlob(),mat);m.scale.set(rx,ry,rz);m.position.set(x,y,z);if(rz2)m.rotation.z=rz2;par.add(m);return m;};
   const limb=(par,a,b,r0,r1)=>{const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length(),m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,L,7,1),mat);
@@ -3684,7 +3699,7 @@ function wlBuild(kind){
   return {kind:kind,g:root,body:body,head:head,legs:legs,eyes:eyes,mat:mat,boar:boar};
 }
 function wlPlace(kind,x,z,grp,delay){
-  const pl=WL.pool[kind]||(WL.pool[kind]=[]);let T=pl.find(q=>!q.on);if(!T){T=wlBuild(kind);T.mat.color.setHex(kind==='boar'||kind==='piglet'?0x0b0907:0x120e0b);pl.push(T);}   // alle als dunkle Schemen im Lampenkegel
+  const pl=WL.pool[kind]||(WL.pool[kind]=[]);let T=pl.find(q=>!q.on);if(!T){T=wlBuild(kind);if(!T.glb)T.mat.color.setHex(kind==='boar'||kind==='piglet'?0x0b0907:0x120e0b);pl.push(T);}   // alle als dunkle Schemen im Lampenkegel
   T.on=true;T.called=false;T.panic=false;T.grp=grp;WL.list.push(T);T.x=x;T.z=z;T.t=-delay;T.ph='in';T.stand=grp.stand+(Math.random()-0.5);T.speed=0;T.blink=1.5+Math.random()*3;
   T.willCall=kind==='piglet'?false:true;T.callAt=Math.random()*0.9;
   T.yaw=Math.atan2(-(camera.position.z-z),camera.position.x-x)+(Math.random()-0.5)*1.1;
@@ -3702,7 +3717,7 @@ function wlSpawnGroup(kind,x,z){   // Wildschweine kommen in Rotten: 2-3 Bachen 
     for(let i=0;i<np;i++)wlPlace('piglet',x+(Math.random()-0.5)*4,z+(Math.random()-0.5)*4,grp,0.3+Math.random()*1.4);
   }else{
     wlPlace(kind,x,z,grp,0);
-    const nx=kind==='doe'?(Math.random()<0.45?1:0)+(Math.random()<0.22?1:0)+(Math.random()<0.1?1:0):(Math.random()<0.3?1:0);   // auch mal mehrere: Rehe bis zu 4, Hirsche manchmal zu zweit
+    const nx=kind==='doe'?(WL.deerM?(Math.random()<0.15?1:0):(Math.random()<0.45?1:0)+(Math.random()<0.22?1:0)+(Math.random()<0.1?1:0)):(Math.random()<0.3?1:0);   // auch mal mehrere: Rehe bis zu 4, Hirsche manchmal zu zweit
     for(let k=0;k<nx;k++)wlPlace(kind==='stag'&&k>0?'doe':kind,x+(2+Math.random()*3)*(k%2?-1:1),z+(Math.random()-0.5)*4,grp,0.5+k*0.4);
   }
   return grp;
