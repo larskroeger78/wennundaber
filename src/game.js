@@ -3706,12 +3706,12 @@ function wlBuild(kind){
   root.scale.setScalar(kind==='piglet'?0.4:1);root.visible=false;scene.add(root);
   return {kind:kind,g:root,body:body,head:head,legs:legs,eyes:eyes,mat:mat,boar:boar};
 }
-function wlPlace(kind,x,z,grp,delay){
+function wlPlace(kind,x,z,grp,delay,sc){
   const pl=WL.pool[kind]||(WL.pool[kind]=[]);let T=pl.find(q=>!q.on);if(!T){T=wlBuild(kind);if(!T.glb)T.mat.color.setHex(kind==='boar'||kind==='piglet'?0x0b0907:0x120e0b);pl.push(T);}   // alle als dunkle Schemen im Lampenkegel
   T.on=true;T.called=false;T.panic=false;T.grp=grp;WL.list.push(T);T.x=x;T.z=z;T.t=-delay;T.ph='in';T.stand=grp.stand+(Math.random()-0.5);T.speed=0;T.blink=1.5+Math.random()*3;
   T.willCall=kind==='piglet'?false:true;T.callAt=Math.random()*0.9;
   T.yaw=Math.atan2(-(camera.position.z-z),camera.position.x-x)+(Math.random()-0.5)*1.1;
-  T.g.position.set(x,gnd(x,z),z);T.g.rotation.y=T.yaw;T.g.visible=true;T.mat.opacity=0;return T;
+  T.g.position.set(x,gnd(x,z),z);T.g.rotation.y=T.yaw;T.g.visible=true;T.mat.opacity=0;if(T.glb)T.g.scale.setScalar(sc||1);return T;   // sc: Rehkitze sind kleiner
 }
 function wlSpawnAt(kind,s,o){   // Einzeltier (auch fuer Tests)
   sample(s,wlS);const x=wlS.x-Math.cos(wlS.h)*o,z=wlS.z+Math.sin(wlS.h)*o;
@@ -3724,9 +3724,14 @@ function wlSpawnGroup(kind,x,z){   // Wildschweine kommen in Rotten: 2-3 Bachen 
     for(let i=0;i<nb;i++)wlPlace('boar',x+(Math.random()-0.5)*5,z+(Math.random()-0.5)*5,grp,i*0.5+Math.random()*0.6);
     for(let i=0;i<np;i++)wlPlace('piglet',x+(Math.random()-0.5)*4,z+(Math.random()-0.5)*4,grp,0.3+Math.random()*1.4);
   }else{
+    if(kind==='doe'&&WL.deerM){   // Rehe: einzeln, zu zweit oder zu dritt (ca. 35/30/35 %), an verschiedenen Stellen, oft mit kleineren Kitzen
+      const q=Math.random(),nx=q<0.35?0:q<0.65?1:2;
+      wlPlace(kind,x,z,grp,0,0.95+Math.random()*0.15);
+      for(let k=0;k<nx;k++){const a=Math.random()*6.283,rr=3.5+Math.random()*5;wlPlace(kind,x+Math.cos(a)*rr,z+Math.sin(a)*rr,grp,0.4+k*0.5+Math.random()*0.5,Math.random()<0.55?0.62+Math.random()*0.13:0.9+Math.random()*0.15);}
+    }else{
     wlPlace(kind,x,z,grp,0);
-    const nx=kind==='doe'?(WL.deerM?(Math.random()<0.15?1:0):(Math.random()<0.45?1:0)+(Math.random()<0.22?1:0)+(Math.random()<0.1?1:0)):(Math.random()<0.3?1:0);   // auch mal mehrere: Rehe bis zu 4, Hirsche manchmal zu zweit
-    for(let k=0;k<nx;k++)wlPlace(kind==='stag'&&k>0?'doe':kind,x+(2+Math.random()*3)*(k%2?-1:1),z+(Math.random()-0.5)*4,grp,0.5+k*0.4);
+    const nx=(Math.random()<0.45?1:0)+(Math.random()<0.22?1:0)+(Math.random()<0.1?1:0);
+    for(let k=0;k<nx;k++)wlPlace(kind,x+(2+Math.random()*3)*(k%2?-1:1),z+(Math.random()-0.5)*4,grp,0.5+k*0.4);}
   }
   return grp;
 }
