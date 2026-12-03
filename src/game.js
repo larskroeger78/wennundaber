@@ -992,8 +992,9 @@ function textTex(txt,bg,fg){
 
 await BOOT('Baue Gelände …',25);
 // ================= Gelände =================
-const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cForest=L3(0x3d4a25),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cRough=L3(0x2b2019),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70);
+const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cForest=L3(0x3d4a25),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cRough=L3(0x2b2019),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70),cBas=L3(0x2a2622),cBasL=L3(0x4d4841),cMossI=L3(0x4f5b2e),cMossI2=L3(0x7a8442),cScoria=L3(0x6e3d28);   // Island: Basalt, Geroell, Moos, rote Schlacke
 function forestD(x,z){
+  if(RT&&RT.isl)return 0;   // Island: kein Wald
   if(ROUTE){
     let f=sstep(0.05,0.2,routePresence(x,z))*(sstep(0.26,0.42,fbm(x/90+3,z/90+9))*0.7+0.3);
     if(LU)f=lerp(f,Math.min(1,lu(LU.FD,x,z)*(0.92+0.2*sstep(0.25,0.55,fbm(x/30+2,z/30+6)))),lu(LU.K,x,z));
@@ -1024,6 +1025,13 @@ function forestD(x,z){
           c=mix3(c,lit,fd*0.9);M[vi]=Math.min(M[vi],1-0.7*fd);}
         c=mix3(c,cField,(1-sstep(0.04,0.22,routePresence(x,z)))*(1-(LU?lu(LU.K,x,z):0)));
         if(LU){c=mix3(c,cField,lu(LU.OP,x,z)*0.75);c=mix3(c,cUrban,lu(LU.UR,x,z)*0.85);c=mix3(c,cWater,lu(LU.WA,x,z)*0.95);}
+        if(RT&&RT.isl){   // Hengill: dunkler Basalt und Geroell, Moospolster auf flachen, tieferen Lagen, rote Schlackeflecken, oben kahl
+          const sl=Math.hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))/4,nA=fbm(x/55+11,z/55+3),nB=fbm(x/9+2,z/9+8),nC=fbm(x/2.2,z/2.2+5),el=NHN0+h;
+          let b=mix3(cBas,cBasL,sstep(0.4,0.65,nB));
+          const moss=sstep(0.42,0.6,nA)*(1-sstep(0.35,0.7,sl))*(1-0.7*sstep(520,760,el));
+          b=mix3(b,mix3(cMossI,cMossI2,nB),moss*0.85);
+          b=mix3(b,cScoria,sstep(0.62,0.78,fbm(x/30+40,z/30+7))*(1-moss*0.7)*0.8);
+          const kk=0.82+0.36*nC;c=[b[0]*kk,b[1]*kk,b[2]*kk];M[vi]=1;}
       }else{
         c=mix3(c,cDry,0.55*(1-sstep(RTOP+30,RTOP+130,r))*sstep(RTOP-2,RTOP+6,r)+0.25*fbm(x/40+8,z/40));
         c=mix3(c,cForest,forestD(x,z)*0.85);
