@@ -648,13 +648,13 @@ function horPan(x,z){const me=camera.matrixWorld.elements,cp=camera.position;ret
 function horrorPath(){   // im Blitz steht kurz eine Gestalt mitten auf dem Weg, danach ist sie weg
   if(!(NIGHT&&MOON&&NOIR)||HOR.mode!==0||typeof st==='undefined'||!st)return;
   const i=Math.min(N-3,Math.floor(st.pos/SEG)+Math.round((19+Math.random()*10)/SEG)),fig=horrorPick(),h=HS[i],sd=(Math.random()<0.5?-1:1)*(3.6+Math.random()*1.2),x=PX[i]-Math.cos(h)*sd,z=PZ[i]+Math.sin(h)*sd;   // nie auf dem Weg: immer neben der Strecke
-  fig.position.set(x,gndM(x,z),z);setFigOp(fig,1);HOR.op=1;fig.visible=true;HOR.mode=2;HOR.end=performance.now()+430;HOR.next=performance.now()+(30+Math.random()*30)*1000;
+  fig.position.set(x,gndM(x,z),z);setFigOp(fig,1);HOR.op=1;fig.visible=true;HOR.mode=2;HOR.end=performance.now()+430;HOR.next=performance.now()+(20+Math.random()*20)*1000;
 }
 function horrorSpawn(now){
   const i0=Math.floor(st.pos/SEG),fig=horrorPick(),r=Math.random();
   if(r<0.14){   // Schreck: taucht ploetzlich dicht am Wegrand auf
     const i=Math.min(N-3,i0+Math.round((8+Math.random()*3)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,x=PX[i]-Math.cos(h)*side*4.0,z=PZ[i]+Math.sin(h)*side*4.0;
-    fig.position.set(x,gndM(x,z),z);setFigOp(fig,1);HOR.op=1;fig.visible=true;HOR.mode=3;HOR.end=now+1100;HOR.next=now+(35+Math.random()*30)*1000;AUDIO.figVoice(fig===HOR.girl?'girl':'man','pass',horPan(x,z),0.9);return;}
+    fig.position.set(x,gndM(x,z),z);setFigOp(fig,1);HOR.op=1;fig.visible=true;HOR.mode=3;HOR.end=now+1100;HOR.next=now+(22+Math.random()*20)*1000;AUDIO.figVoice(fig===HOR.girl?'girl':'man','pass',horPan(x,z),0.9);return;}
   if(r<0.55){   // steht einfach am Wegrand (nicht auf dem Weg), bis man nah ist
     const i=Math.min(N-3,i0+Math.round((44+Math.random()*20)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,d=3.8+Math.random()*1.5,x=PX[i]-Math.cos(h)*side*d,z=PZ[i]+Math.sin(h)*side*d;   // weit voraus: taucht langsam aus der Dunkelheit auf, kein Aufploppen
     fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+150000;HOR.close=7+Math.random()*4;HOR.beat=now+1500;setFigOp(fig,0);HOR.op=0;HOR.t0=now;HOR.cued=0;return;}
@@ -702,7 +702,7 @@ HOR.sound=now+20000;HOR.drone=now+55000;}
   const fig=HOR.fig,fx=fig.position.x,fz=fig.position.z,d=Math.hypot(cp.x-fx,cp.z-fz);
   fig.rotation.y=Math.atan2(cp.x-fx,cp.z-fz);
   const hide=(snd)=>{if(snd==='crack'&&Math.random()<0.5)snd='squeak';   // nicht immer: oft huscht es mit Quieken weg, sonst knackt es
-    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.next=now+(60+Math.random()*50)*1000;};
+    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.next=now+(20+Math.random()*25)*1000;};
   if(HOR.mode===1){
     {const op=Math.min(1,(now-HOR.t0)/3500);if(op!==HOR.op){setFigOp(fig,op);HOR.op=op;}}   // taucht langsam aus der Dunkelheit auf statt aufzuploppen
     if(!HOR.cued&&d<20){HOR.cued=1;HOR.fxT=now+12000;AUDIO.figVoice(fig===HOR.girl?'girl':'man','spawn',horPan(fx,fz),0.5);}   // Stimme erst, wenn man nahe genug ist
