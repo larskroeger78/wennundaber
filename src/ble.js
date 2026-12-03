@@ -41,10 +41,11 @@ export function parsePower(dv, prev) {
 function waitAdv(dev, ms = 6000) {
   return new Promise(res => {
     if (!dev.watchAdvertisements) return res();
-    const done = () => { try { dev.removeEventListener('advertisementreceived', done); } catch (_) {} clearTimeout(t); res(); };
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const done = () => { try { dev.removeEventListener('advertisementreceived', done); } catch (_) {} try { ac && ac.abort(); } catch (_) {} clearTimeout(t); res(); };   // Funk-Suche nach Signal/Zeitablauf wieder beenden (lief sonst weiter und belastete den Rechner)
     const t = setTimeout(done, ms);
     dev.addEventListener('advertisementreceived', done);
-    dev.watchAdvertisements().catch(done);
+    dev.watchAdvertisements(ac ? { signal: ac.signal } : undefined).catch(done);
   });
 }
 

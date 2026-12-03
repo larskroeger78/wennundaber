@@ -4,7 +4,7 @@ export const AUDIO = (() => {
   let ctx = null, master = null, noise = null, on = true, vol = 0.8, ok = false, held = true;   // held: Menue/Pause offen -> alles stumm
   const N = {};              // Dauer-Klaenge: Name -> {g: GainNode, f: BiquadFilter}
   let rough = 0, thunderBuf = null, blitzBuf = null, tyreBuf = null, hubBuf = null, splashBuf = null, deerBuf = null, boarBuf = null, doeBuf = null, doeT = 120 + Math.random() * 120, wildT = 50 + Math.random() * 60, uhuT = 20 + Math.random() * 40, kitzT = 15 + Math.random() * 40, specT = 25 + Math.random() * 50, birdT = 3, clickAcc = 0, stoneAcc = 0, rainAcc = 0, lastSurf = 0, brakeG = null;
-  let voiceIR = null;
+  let voiceIR = null, voiceCV = null;
   const VO = {};   // Figurenstimmen: VO.man/girl.pass/spawn = Puffer-Listen
   let helpBuf = null, screamBuf = null, squeakBuf = null, toneBuf = null, hwL = 0;   // hwL: Grundlautstaerke des Horror-Winds (0 = aus)
   let noAnim = false;   // Horror-Modus: keine Tiergeraeusche
@@ -348,8 +348,9 @@ export const AUDIO = (() => {
       const L = Math.floor(ctx.sampleRate * 2.6); voiceIR = ctx.createBuffer(2, L, ctx.sampleRate);
       for (let c = 0; c < 2; c++) { const d = voiceIR.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6); }
     }
-    const cv = ctx.createConvolver(); cv.buffer = voiceIR; const wet = ctx.createGain(); wet.gain.value = 1.0 * (vg == null ? 0.8 : vg);
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; src.connect(lp); lp.connect(cv); cv.connect(wet); wet.connect(master);
+    if (!voiceCV) { voiceCV = ctx.createConvolver(); voiceCV.buffer = voiceIR; voiceCV.connect(master); }   // ein gemeinsamer Hall fuer alle Stimmen (spart Rechenleistung)
+    const wet = ctx.createGain(); wet.gain.value = 1.0 * (vg == null ? 0.8 : vg);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; src.connect(lp); lp.connect(wet); wet.connect(voiceCV);
     src.start(t);
     if (N.windW) { const wg = N.windW.g.gain; wg.cancelScheduledValues(t); wg.setTargetAtTime(Math.max(0.55, hwL * 2.4), t, 0.4); wg.setTargetAtTime(hwL, t + buf.duration + 1.8, 2.5); }   // der Wind schwillt mit an
     return true;

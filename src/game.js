@@ -657,13 +657,13 @@ function horrorSpawn(now){
     fig.position.set(x,gndM(x,z),z);setFigOp(fig,1);HOR.op=1;fig.visible=true;HOR.mode=3;HOR.end=now+1100;HOR.next=now+(35+Math.random()*30)*1000;AUDIO.figVoice(fig===HOR.girl?'girl':'man','pass',horPan(x,z),0.9);return;}
   if(r<0.55){   // steht einfach am Wegrand (nicht auf dem Weg), bis man nah ist
     const i=Math.min(N-3,i0+Math.round((44+Math.random()*20)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,d=3.8+Math.random()*1.5,x=PX[i]-Math.cos(h)*side*d,z=PZ[i]+Math.sin(h)*side*d;   // weit voraus: taucht langsam aus der Dunkelheit auf, kein Aufploppen
-    fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+30000;HOR.close=7+Math.random()*4;HOR.beat=now+1500;setFigOp(fig,0);HOR.op=0;HOR.t0=now;HOR.cued=0;return;}
+    fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+150000;HOR.close=7+Math.random()*4;HOR.beat=now+1500;setFigOp(fig,0);HOR.op=0;HOR.t0=now;HOR.cued=0;return;}
   const list=window.__treeList||[],i=Math.min(N-3,i0+Math.round((40+Math.random()*18)/SEG)),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),side=Math.random()<0.5?-1:1;
   const tx=PX[i]+rx*side*5.5,tz=PZ[i]+rz*side*5.5;let best=null,bd=49;
   for(let k=0;k<list.length;k++){const t=list[k],dx=t.x-tx,dz=t.z-tz,d=dx*dx+dz*dz;if(d<bd){bd=d;best=t;}}
   if(!best){HOR.next=now+8000;return;}
   const ax=best.x-PX[i],az=best.z-PZ[i],al=Math.hypot(ax,az)||1,off=best.rad+0.2,x=best.x+ax/al*off+Math.sin(h)*(best.rad+0.5)*side,z=best.z+az/al*off+Math.cos(h)*(best.rad+0.5)*side;
-  fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+30000;HOR.close=7+Math.random()*4;HOR.beat=now+1500;setFigOp(fig,0);HOR.op=0;HOR.t0=now;HOR.cued=0;
+  fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+150000;HOR.close=7+Math.random()*4;HOR.beat=now+1500;setFigOp(fig,0);HOR.op=0;HOR.t0=now;HOR.cued=0;
 }
 function setFigOp(fig,o){fig.traverse(m=>{if(m.isMesh&&m.material){m.material.transparent=o<1;m.material.opacity=o;m.material.depthWrite=o>=1;}});}
 function horLogo(show,key){   // Modus-Logos (Scary Mode, Sunny Day): am Start eingeblendet, beim Losfahren weich ausgeblendet
@@ -716,10 +716,10 @@ HOR.sound=now+20000;HOR.drone=now+55000;}
       const k=Math.min(1,(now-HOR.passed)/260),ex=k*k*(3-2*k),dx=cp.x-HOR.lx,dz=cp.z-HOR.lz,dl=Math.hypot(dx,dz)||1,lg=Math.min(1.6,dl*0.5);   // Satz auf den Fahrer zu (1,6 m)
       fig.position.x=HOR.lx+dx/dl*lg*ex;fig.position.z=HOR.lz+dz/dl*lg*ex;fig.position.y=gndM(fig.position.x,fig.position.z);
       if(along<-7||now>HOR.passed+4500)hide(null);}   // erst wenn man weit vorbei ist, ist sie wieder weg
-    else if(now>HOR.end)hide(null);
+    else if(now>HOR.end||d>120)hide(null);   // nur wenn man sehr lange nicht ankommt oder weit weg ist (vorher: 30 s, bei langsamer Fahrt war sie dann kurz vor dem Erreichen weg)
   }else if(now>HOR.end)hide(null);
 }
-window.__hor={HOR,horrorSpawn,horrorPath,cam:()=>camera,W:()=>[WX,WXFIX,WXSTORM,AMB_SUNNY,NIGHT,running,paused]};
+window.__hor={HOR,horrorSpawn,horrorPath,cam:()=>camera,fwd:()=>{const h=HS[Math.min(N-1,Math.floor(st.pos/SEG))];return [Math.sin(h),Math.cos(h)];},W:()=>[WX,WXFIX,WXSTORM,AMB_SUNNY,NIGHT,running,paused]};
 const MISTS=[];let MISTON=false;
 function mistFrame(now){
   horrorFrame(now);   // Nebelschwaden im Mondschein: weiche, langsam driftende Schleier knapp ueber dem Boden, nur in Fahrernaehe sichtbar
@@ -3881,7 +3881,8 @@ requestAnimationFrame(()=>{const b=document.getElementById('boot');if(b){b.class
 
 // Nach dem Neuladen: zuletzt gekoppelten Trainer und Click automatisch wieder verbinden (ohne Auswahlfenster, wenn der Browser es erlaubt)
 {let bleBusy=false;   // Trainer/Click nach Neuladen oder Abbruch immer wieder still verbinden (statt nur einmal 1,5 s nach dem Laden): direkt nach dem Reload sendet das Geraet oft noch nicht wieder
- const bleKeep=async()=>{if(bleBusy||document.hidden)return;bleBusy=true;try{
+ let bleTry=0,bleWas=false;   // hoechstens 8 stille Versuche, danach Ruhe (staendiges Funk-Suchen kostet Leistung); nach einem Abriss gibt es wieder 8
+ const bleKeep=async()=>{if(bleBusy||document.hidden)return;const now=trainer.connected||click.devs.length>0;if(now)bleWas=true;else if(bleWas){bleWas=false;bleTry=0;}if(now&&(trainer.connected||!localStorage.getItem('miworu_trn_id'))&&(click.devs.length||!localStorage.getItem('miworu_clk_ids')))return;if(bleTry>=8)return;bleTry++;bleBusy=true;try{
    if(!trainer.connected&&localStorage.getItem('miworu_trn_id'))await trainer.reconnect();
    if(!click.devs.length&&localStorage.getItem('miworu_clk_ids'))await click.reconnect();
  }catch(_){}bleBusy=false;};
