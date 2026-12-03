@@ -3683,7 +3683,7 @@ function wlLoadDeer(){   // Reh als 3D-Modell (Tripo, auf ~11k Dreiecke reduzier
 wlLoadDeer();
 function wlBuildDeer(){
   const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(body);body.add(head);
-  return wlRigAnimal('doe',WL.deerM,WL.deerMap,{wrapY:-0.911,axis:[0.79,0,0.613],sc0:0.95,color:0xc4c4c4,legs:[['tripo0_Left_Limb_0',0],['tripo1_Right_Limb_0',0],['tripo0_Right_Limb_0',1],['tripo1_Left_Limb_0',1]],head:'tripoHead_1',tail:'bone_20',eyeBone:'tripoHead_1',eyeAt:[0.32,0.9,0.05],boar:false});
+  return wlRigAnimal('doe',WL.deerM,WL.deerMap,{wrapY:-0.911,axis:[0.79,0,0.613],sc0:1.18,color:0xc4c4c4,legs:[['tripo0_Left_Limb_0',0],['tripo1_Right_Limb_0',0],['tripo0_Right_Limb_0',1],['tripo1_Left_Limb_0',1]],head:'tripoHead_1',tail:'bone_20',eyeBone:'tripoHead_1',eyeAt:[0.32,0.9,0.05],boar:false});
 }
 function wlRigAnimal(kind,src,map,o){   // Tier mit Skelett (Tripo): Beine, Kopf und Schwanz werden ueber Knochen-Drehungen bewegt, Licht nur ueber das Szenenlicht (kaum Eigenleuchten)
   const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group(),wrap=new THREE.Group();root.add(body);body.add(head);body.add(wrap);wrap.rotation.y=o.wrapY||0;
