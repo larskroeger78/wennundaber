@@ -4,6 +4,7 @@ export const AUDIO = (() => {
   let ctx = null, master = null, noise = null, on = true, vol = 0.8, ok = false, held = true;   // held: Menue/Pause offen -> alles stumm
   const N = {};              // Dauer-Klaenge: Name -> {g: GainNode, f: BiquadFilter}
   let rough = 0, thunderBuf = null, blitzBuf = null, tyreBuf = null, hubBuf = null, splashBuf = null, deerBuf = null, boarBuf = null, doeBuf = null, doeT = 120 + Math.random() * 120, wildT = 50 + Math.random() * 60, uhuT = 20 + Math.random() * 40, kitzT = 15 + Math.random() * 40, specT = 25 + Math.random() * 50, birdT = 3, clickAcc = 0, stoneAcc = 0, rainAcc = 0, lastSurf = 0, brakeG = null;
+  const VO = {};   // Figurenstimmen: VO.man/girl.pass/spawn = Puffer-Listen
   let screamBuf = null, squeakBuf = null, toneBuf = null, hwL = 0;   // hwL: Grundlautstaerke des Horror-Winds (0 = aus)
   let animals = true; try { if (localStorage.getItem('miworu_tiere') === '0') animals = false; } catch (e) {}   // Tiergeraeusche (Voegel, Wild, Uhu, Specht) an/aus
   let hubN = 72; const HUBS = [0, 16, 32, 56, 72];   // Freilauf: aus oder Zaehnezahl der Sperrklinken-Zahnscheibe (weniger Zaehne = gröber, klickernder)
@@ -179,6 +180,8 @@ export const AUDIO = (() => {
       fetch('/assets/audio/rehfiepen.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { doeBuf = buf; }).catch(() => {});
       fetch('/assets/audio/schrei.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { screamBuf = buf; }).catch(() => {});   // Horror-Modus: ferner Schrei
       fetch('/assets/audio/gruselquiek.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { squeakBuf = buf; }).catch(() => {});   // Horror-Modus: Quieken, wenn etwas hinter dem Baum wegfitzt
+      for (const [w, k, files] of [['man', 'pass', ['vm_pass']], ['man', 'spawn', ['vm_spawn']], ['girl', 'pass', ['vg_pass1', 'vg_pass2']], ['girl', 'spawn', ['vg_sp1', 'vg_sp2', 'vg_sp3', 'vg_sp4']]])   // Stimmen der Figuren (Mann / Maedchen), klein gerechnet
+        for (const f of files) fetch('/assets/audio/' + f + '.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { ((VO[w] = VO[w] || {})[k] = VO[w][k] || []).push(buf); }).catch(() => {});
       fetch('/assets/audio/gruselton.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { toneBuf = buf; }).catch(() => {});   // Horror-Modus: unheimlicher Ton
       fetch('/assets/audio/wind_winter.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => {   // Horror-Modus: Windbett, Loop
         const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = 0.3; src.loopEnd = buf.duration - 0.3;
@@ -330,6 +333,13 @@ export const AUDIO = (() => {
       burst(t, 0.5, 'bandpass', 1500, 0.8, 0.9 * v); thump(t, 110, 40, 0.5, 0.9 * v);
     }
   }
+  function voice(who, kind, p, vg) {   // Stimme der erscheinenden Figur: who 'man' | 'girl', kind 'spawn' (leise beim Auftauchen) | 'pass' (beim Vorbeifahren); true wenn etwas gespielt wurde
+    const pool = VO[who] && VO[who][kind]; if (!ok || !on || !pool || !pool.length) return false;
+    const src = ctx.createBufferSource(); src.buffer = pool[Math.floor(Math.random() * pool.length)];
+    const g = ctx.createGain(); g.gain.value = (vg == null ? 0.8 : vg) * 0.9; let node = g;
+    if (ctx.createStereoPanner) { const sp = ctx.createStereoPanner(); sp.pan.value = p || 0; g.connect(sp); node = sp; }
+    src.connect(g); node.connect(master); src.start(ctx.currentTime + 0.03); return true;
+  }
   function horrorWind(lvl) { hwL = lvl; if (ok && N.windW) N.windW.g.gain.setTargetAtTime(lvl, ctx.currentTime, 1.5); }   // Windbett im Horror-Modus ein/aus
   function scream(p) {   // ferner Schrei, dumpf und leise; der Wind schwillt an und uebertoent ihn teilweise
     if (!ok || !on || !screamBuf) return false; const t = ctx.currentTime + 0.05;
@@ -352,5 +362,5 @@ export const AUDIO = (() => {
   // Browser starten Audio erst nach einer Nutzergeste (Klick, Taste, Touch): beim ersten Mal Kontext anlegen bzw. fortsetzen
   const wake = () => { init(); if (ctx && ctx.state === 'suspended') ctx.resume(); };
   ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, wake, { passive: true }));
-  return { scream, horrorWind, scare, call, cycleHub, get animals() { return animals; }, cycleSound, get label() { return label(); }, toggleAnimals() { animals = !animals; try { localStorage.setItem('miworu_tiere', animals ? '1' : '0'); } catch (e) {} return animals; }, get hub() { return hubN; }, splash, init, get suspended() { return !ctx || ctx.state !== 'running'; }, update, setWind, thunder, bump, takeoff, land, edge, gear, toggle, hold, get on() { return on; } };
+  return { scream, voice, horrorWind, scare, call, cycleHub, get animals() { return animals; }, cycleSound, get label() { return label(); }, toggleAnimals() { animals = !animals; try { localStorage.setItem('miworu_tiere', animals ? '1' : '0'); } catch (e) {} return animals; }, get hub() { return hubN; }, splash, init, get suspended() { return !ctx || ctx.state !== 'running'; }, update, setWind, thunder, bump, takeoff, land, edge, gear, toggle, hold, get on() { return on; } };
 })();

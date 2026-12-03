@@ -659,7 +659,7 @@ function horrorSpawn(now){
   if(r<0.55){   // steht einfach am Wegrand (nicht auf dem Weg), bis man nah ist
     const i=Math.min(N-3,i0+Math.round((16+Math.random()*14)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,d=3.8+Math.random()*1.5,x=PX[i]-Math.cos(h)*side*d,z=PZ[i]+Math.sin(h)*side*d;
     fig.position.set(x,gndM(x,z),z);fig.visible=true;HOR.mode=1;HOR.end=now+16000;HOR.close=7+Math.random()*4;HOR.vanish=Math.random()<0.3?'stinger':'crack';HOR.beat=now+1500;
-    AUDIO.scare('whisper',horPan(x,z),0.5);return;}
+    if(!AUDIO.voice(fig===HOR.girl?'girl':'man','spawn',horPan(x,z),0.45))AUDIO.scare('whisper',horPan(x,z),0.5);return;}
   const list=window.__treeList||[],i=Math.min(N-3,i0+Math.round((14+Math.random()*16)/SEG)),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),side=Math.random()<0.5?-1:1;
   const tx=PX[i]+rx*side*5.5,tz=PZ[i]+rz*side*5.5;let best=null,bd=49;
   for(let k=0;k<list.length;k++){const t=list[k],dx=t.x-tx,dz=t.z-tz,d=dx*dx+dz*dz;if(d<bd){bd=d;best=t;}}
@@ -709,7 +709,8 @@ HOR.sound=now+20000;HOR.drone=now+55000;}
     const hh=HS[Math.min(N-1,Math.floor(st.pos/SEG))],along=(fx-cp.x)*Math.sin(hh)+(fz-cp.z)*Math.cos(hh);   // >0: Figur noch voraus, <0: schon vorbei
     if(!HOR.passed&&along<0.6&&d<11){   // Vorbeifahrt: Schockmoment. Figur bleibt stehen, dreht sich mit, springt dann ein Stueck auf einen zu, Geraeusch, Herzschlag, Ruck, manchmal Blitz
       HOR.passed=now;HOR.lx=fx;HOR.lz=fz;
-      AUDIO.scare(Math.random()<0.5?'squeak':'drone',horPan(fx,fz),1);AUDIO.scare('heart',0,0.9);
+      if(!AUDIO.voice(HOR.fig===HOR.girl?'girl':'man','pass',horPan(fx,fz),1))AUDIO.scare(Math.random()<0.5?'squeak':'drone',horPan(fx,fz),1);   // Stimme der Figur (Kind/Mann), sonst Ersatzgeraeusch
+      AUDIO.scare('heart',0,0.9);
       SHK.vy+=0.28;
       if(Math.random()<0.45){[[0,0.38],[90,0.06],[170,0.3],[330,0]].forEach(([dl,o])=>setTimeout(()=>{FLASH.style.opacity=o.toFixed(2);},dl));}}
     if(HOR.passed){
