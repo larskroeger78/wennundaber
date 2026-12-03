@@ -3248,7 +3248,13 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
     const PYH=40,PYL=O.nodes.filter(n=>n[0]==='pylon').map(n=>({x:n[1],z:n[2],a:null}));
     const pyAt=(x,z)=>{for(let i=0;i<PYL.length;i++)if(Math.hypot(PYL[i].x-x,PYL[i].z-z)<9)return PYL[i];return null;};
     O.lines.forEach(L=>{if(L[0]!=='line')return;const q=L[1];for(let i=0;i+3<q.length;i+=2){const a=pyAt(q[i],q[i+1]),b=pyAt(q[i+2],q[i+3]);if(a||b){const ang=Math.atan2(q[i+2]-q[i],q[i+3]-q[i+1]);if(a&&a.a===null)a.a=ang;if(b&&b.a===null)b.a=ang;}}});
-    O.nodes.forEach(n=>{const k=n[0],x=n[1],z=n[2],y=G(x,z),hh=n[3]||0,rot=rnd()*6.283;
+    const RDV=O.lines.filter(L=>{const e=L[2]||{};return L[0]==='road'&&!e.u&&!e.br&&!/^(footway|cycleway|path|track|pedestrian|steps|service)$/.test(e.h||'');});
+    const pushOff=(x,z)=>{   // Kleinmobiliar (Muelleimer, Baenke, Schilder ...) liegt in den OSM-Daten oft knapp an der Strassenlinie: aus der gerenderten Fahrbahn an den Rand schieben
+      for(let it=0;it<2;it++){let bd=1e9,bx=0,bz=0,bw=6;
+        RDV.forEach(L=>{const q=L[1],w=(L[2]&&L[2].w)||6;for(let i=0;i+3<q.length;i+=2){const ax=q[i],az=q[i+1],dx=q[i+2]-ax,dz=q[i+3]-az,l2=dx*dx+dz*dz||1,t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),px=ax+dx*t,pz=az+dz*t,d=Math.hypot(x-px,z-pz);if(d<w/2+0.6&&d<bd){bd=d;bx=px;bz=pz;bw=w;}}});
+        if(bd>=1e8)break;const m=bw/2+0.9;let ux=x-bx,uz=z-bz,ul=Math.hypot(ux,uz);if(ul<0.05){ux=1;uz=0;ul=1;}x=bx+ux/ul*m;z=bz+uz/ul*m;}
+      return [x,z];};
+    O.nodes.forEach(n=>{const k=n[0];let x=n[1],z=n[2];if(k==='bin'||k==='bench'||k==='sign'||k==='bollard'||k==='lamp'){const pp=pushOff(x,z);x=pp[0];z=pp[1];}const y=G(x,z),hh=n[3]||0,rot=rnd()*6.283;
       if(nearest(allHash,x,z)&&nD<(HW[nI]||2)+(k==='tree'||k==='pylon'||k==='mast'||k==='chimney'?0.9:1.6))return;   // nichts im Fahrbereich (Kleinmobiliar mit mehr Abstand)
       if(k==='lamp'){post(x,z,5.2,0.14,0x4a4d52);box(x+0.45,y+5.2,z,1.0,0.12,0.2,rot,0x4a4d52);box(x+0.9,y+5.1,z,0.5,0.12,0.3,rot,0xfff2c0,1.4);}
       else if(k==='bench'){box(x,y+0.45,z,1.7,0.07,0.5,rot,0x8a6a45);box(x-0.2*Math.sin(rot),y+0.8,z-0.2*Math.cos(rot),1.7,0.45,0.06,rot,0x8a6a45);post(x+0.7*Math.cos(rot),z-0.7*Math.sin(rot),0.45,0.1,0x3a3a3a);post(x-0.7*Math.cos(rot),z+0.7*Math.sin(rot),0.45,0.1,0x3a3a3a);}
@@ -3823,10 +3829,9 @@ function wlSpawnGroup(kind,x,z){   // Wildschweine kommen in Rotten: 2-3 Bachen 
   return grp;
 }
 function wlSpawnTry(){
-  const kinds=['boar','doe'];   // Wildschweine ca. 30 % seltener, Hirsche und Rehe ca. 20 % haeufiger (zusammen mit dem laengeren Abstand unten)
   for(let t=0;t<24;t++){
-    const kind=kinds[(Math.random()*kinds.length)|0],bo=kind==='boar';   // Wildschweine sind niedrig und dunkel: sie stehen naeher und mittiger im Lampenkegel, sonst sieht man sie nie
-    const s=st.pos+(bo?26+Math.random()*22:35+Math.random()*40);if(s>TOTAL-60)break;
+    const kind=Math.random()<0.34?'boar':'doe',bo=kind==='boar';   // Rotten bestehen aus 5-9 Tieren, Rehgruppen aus 1-3: damit beide Arten gleich oft zu sehen sind, kommt eine Rotte seltener   // Wildschweine sind niedrig und dunkel: sie stehen naeher und mittiger im Lampenkegel, sonst sieht man sie nie
+    const s=st.pos+(bo?26+Math.random()*22:30+Math.random()*32);if(s>TOTAL-60)break;
     const si=Math.min(N-1,Math.floor(s/SEG)),asp=SURF[si]===0;
     if(GR[si]>-2&&Math.random()<0.7)continue;   // Schwerpunkt bergab: auf Anstiegen und flachen Stuecken nur selten
     sample(s,wlS);const o=(Math.random()<0.5?-1:1)*(bo?8.5+Math.random()*4:10+Math.random()*7),x=wlS.x-Math.cos(wlS.h)*o,z=wlS.z+Math.sin(wlS.h)*o;   // 10-17 m vom Weg (auf Distanz), beim Wegrennen nie ueber ~30 m
