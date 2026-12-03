@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import './style.css';
 import { makeVan } from './van.js';
+import { straightenLegs } from './deerpose.js';
 import { makeGroup, GROUP_COLORS } from './group.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -208,7 +209,7 @@ if(useDem){
 }
 const iTrail=ROUTE?N+1:SEC.indexOf(5);
 const SURF=new Uint8Array(N+1);
-for(let i=0;i<=N;i++)SURF[i]=ROUTE?((RT&&RT.isl&&SEC[i]===0)?1:SEC[i]):(SEC[i]===5?2:0);   // Island: kein Asphalt am Hengill (OSM-Fahrwege = Schotter)
+for(let i=0;i<=N;i++)SURF[i]=ROUTE?((RT&&RT.isl)?2:SEC[i]):(SEC[i]===5?2:0);   // Island: am Hengill alles schmaler Trampelpfad (kein Asphalt, keine breite Schotterpiste)
 // Auto-Bremse: Lenken laeuft automatisch, Bremsen auch. Kurvenlimit (m/s) aus dem Streckenverlauf; vor engen Kurven wird rechtzeitig (3 m/s2) heruntergebremst.
 const VLIM=new Float32Array(N+1).fill(40);
 (function(){
@@ -464,6 +465,7 @@ window.addEventListener('resize',resize);resize();
 let HDRTEX=null;const WXB={},PUDH={};
 const WXN=['Klar','Nebel','Nieselregen'];let WX=0,WXC=0,WXR=1;   // WXC: Bewoelkung 0..1 (Live), WXR: Regenstaerke (1 = bisheriger Nieselregen, 0.5 leicht, 1.7 stark)
 const WXS={rain:0,fog:0,day:1};
+let PUSHOFF=null;   // Kleinmobiliar-Abstand zu gerenderten Strassen (wird beim Aufbau der Umgebung gesetzt)
 let NIGHT=false,MOON=false,NOIR=false;const NT={emi:[],pools:[],lampPts:[],stars:null,city:null,moon:null,halo:null,lamp:null,lampT:null,flood:null,floodT:null,env:null,bloom:null};   // Nachtfahrt (nur Bergkamen): Taste L
 try{const q=new URLSearchParams(location.search).get('nightride')||new URLSearchParams(location.search).get('nacht');NIGHT=MW&&q==='1';MOON=MW&&(new URLSearchParams(location.search).get('mond')==='1'||localStorage.getItem('miworu_moon')==='1');if(MOON&&MW&&q===null)NIGHT=NIGHT||localStorage.getItem('miworu_night')==='1';NOIR=MOON&&localStorage.getItem('miworu_noir')==='1';}catch(e){}
 var AMB_SUNNY=(()=>{try{const g=k=>localStorage.getItem(k)==='1';return !(g('miworu_wxl')||g('miworu_wxfix')||g('miworu_wxstorm')||g('miworu_wxsnow')||g('miworu_wxaut'));}catch(e){return true;}})();   // Ambiente "Sonnig": immer sonnig und hell, die Tageszeit bestimmt nur Sonnenhoehe und Schatten
@@ -688,22 +690,22 @@ function horrorFrame(now){
   if(!on){if(HOR.fig&&HOR.fig.visible)HOR.fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.init=0;if(HOR.wind){HOR.wind=0;AUDIO.horrorWind(0);AUDIO.setNoAnim(false);}return;}
   if(!HOR.logo&&st.pos<6&&(st.v||0)<0.5){HOR.logo=1;HOR.lk=Math.random()<0.5?'scary':'horror';horLogo(true,HOR.lk);}   // Start: Logo einblenden (pro Fahrt zufaellig Scary Mode oder Horror Trip)
   else if(HOR.logo===1&&((st.v||0)>0.6||st.pos>=6)){HOR.logo=2;horLogo(false,HOR.lk);}   // sobald man faehrt: ausblenden
-  if(!HOR.init){horrorFig();horrorGirl();HOR.init=1;HOR.next=now+9000;   // Modelle schon beim Start des Modus laden, damit nie der Platzhalter-Kasten erscheint
-HOR.sound=now+20000;HOR.drone=now+55000;}
+  if(!HOR.init){horrorFig();horrorGirl();HOR.init=1;HOR.next=now+(150+Math.random()*120)*1000;   // Modelle schon beim Start des Modus laden, damit nie der Platzhalter-Kasten erscheint; erste Erscheinung erst nach 2,5-4,5 min (Ueberraschung statt Dauerbeschallung)
+HOR.sound=now+(110+Math.random()*60)*1000;HOR.drone=now+(240+Math.random()*120)*1000;}
   if(!HOR.wind){HOR.wind=1;AUDIO.horrorWind(0.26);AUDIO.setNoAnim(true);}   // Windbett (lauter als vorher), keine Tiergeraeusche in diesem Modus
   {const L=N*SEG,pos=st.pos;   // dreimal pro Strecke: ferner Schrei, vom Wind uebertoent
-   if(!HOR.scr||pos<(HOR.lastPos||0)-40){const r=()=>Math.random();HOR.scr=[pos+150+r()*250,Math.max(pos+600,(0.42+0.13*r())*L),Math.max(pos+1200,(0.75+0.12*r())*L)];HOR.scrDone=[0,0,0];}   // erster Schrei schon nach 150-400 m, die beiden anderen spaeter
+   if(!HOR.scr||pos<(HOR.lastPos||0)-40){const r=()=>Math.random();HOR.scr=[pos+900+r()*600,Math.max(pos+2200,(0.5+0.13*r())*L),Math.max(pos+3800,(0.78+0.1*r())*L)];HOR.scrDone=[0,0,0];}   // erster ferner Schrei erst nach ca. 1 km, die anderen deutlich spaeter
    HOR.lastPos=pos;
-   for(let k=0;k<3;k++)if(!HOR.scrDone[k]&&pos>=HOR.scr[k]){HOR.scrDone[k]=1;if(Math.random()<0.6)AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5));}}
+   for(let k=0;k<3;k++)if(!HOR.scrDone[k]&&pos>=HOR.scr[k]){HOR.scrDone[k]=1;if(Math.random()<0.5)AUDIO.scream((Math.random()<0.5?-1:1)*(0.4+Math.random()*0.4));}}
   const cp=camera.position;
-  if(now>HOR.sound){HOR.sound=now+(65+Math.random()*65)*1000;if(now<(HOR.fxT||0)){HOR.sound=now+8000;}else if(Math.random()<0.3&&now>(HOR.helpT||0)){HOR.fxT=now+12000;HOR.helpT=now+90000;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5),'help');}else AUDIO.scare('squeak',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.4+Math.random()*0.3);}   // nur hochgeladene Aufnahmen in diesem Modus
+  if(now>HOR.sound){HOR.sound=now+(150+Math.random()*150)*1000;if(now<(HOR.fxT||0)){HOR.sound=now+20000;}else if(Math.random()<0.3&&now>(HOR.helpT||0)){HOR.fxT=now+12000;HOR.helpT=now+90000;AUDIO.scream((Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5),'help');}else AUDIO.scare('squeak',(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),0.4+Math.random()*0.3);}   // nur hochgeladene Aufnahmen in diesem Modus
   if(now>(HOR.gust||0)){HOR.gust=now+(9+Math.random()*14)*1000;AUDIO.horrorWind(0.5);setTimeout(()=>{if(HOR.wind)AUDIO.horrorWind(0.26);},3500+Math.random()*2500);}   // Windboeen: das Heulen schwillt immer wieder an
-  if(now>HOR.drone){HOR.drone=now+(180+Math.random()*120)*1000;if(now<(HOR.fxT||0))HOR.drone=now+10000;else{HOR.fxT=now+12000;AUDIO.scare('drone',0,0.55);}}
+  if(now>HOR.drone){HOR.drone=now+(360+Math.random()*240)*1000;if(now<(HOR.fxT||0))HOR.drone=now+25000;else{HOR.fxT=now+12000;AUDIO.scare('drone',0,0.55);}}
   if(HOR.mode===0){if(now>HOR.next)horrorSpawn(now);return;}
   const fig=HOR.fig,fx=fig.position.x,fz=fig.position.z,d=Math.hypot(cp.x-fx,cp.z-fz);
   fig.rotation.y=Math.atan2(cp.x-fx,cp.z-fz);
   const hide=(snd)=>{if(snd==='crack'&&Math.random()<0.5)snd='squeak';   // nicht immer: oft huscht es mit Quieken weg, sonst knackt es
-    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.next=now+(20+Math.random()*25)*1000;};
+    if(snd)AUDIO.scare(snd,horPan(fx,fz),snd==='stinger'?0.9:0.8);fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.next=now+(75+Math.random()*90)*1000;};
   if(HOR.mode===1){
     {const op=Math.min(1,(now-HOR.t0)/3500);if(op!==HOR.op){setFigOp(fig,op);HOR.op=op;}}   // taucht langsam aus der Dunkelheit auf statt aufzuploppen
     if(!HOR.cued&&d<20){HOR.cued=1;HOR.fxT=now+12000;AUDIO.figVoice(fig===HOR.girl?'girl':'man','spawn',horPan(fx,fz),0.5);}   // Stimme erst, wenn man nahe genug ist
@@ -725,8 +727,8 @@ const MISTS=[];let MISTON=false;
 function mistFrame(now){
   horrorFrame(now);   // Nebelschwaden im Mondschein: weiche, langsam driftende Schleier knapp ueber dem Boden, nur in Fahrernaehe sichtbar
   if(NIGHT&&MOON&&NOIR&&running&&!paused){   // Schwarzweiss: keine Nebelschwaden, dafuer ab und zu ein leichtes, fernes Wetterleuchten
-    if(!mistFrame.nf)mistFrame.nf=now+18000;
-    if(now>mistFrame.nf){mistFrame.nf=now+(55+Math.random()*65)*1000;noirFlash();}}
+    if(!mistFrame.nf)mistFrame.nf=now+(100+Math.random()*60)*1000;
+    if(now>mistFrame.nf){mistFrame.nf=now+(120+Math.random()*120)*1000;noirFlash();}}
   const on=NIGHT&&MOON&&!NOIR&&quality>0&&typeof st!=='undefined'&&st&&st.pos!==undefined;
   if(!on){if(MISTON){MISTS.forEach(m=>{m.sp.visible=false;});MISTON=false;}return;}
   if(!MISTS.length){
@@ -992,7 +994,7 @@ function textTex(txt,bg,fg){
 
 await BOOT('Baue Gelände …',25);
 // ================= Gelände =================
-const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cForest=L3(0x3d4a25),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cRough=L3(0x2b2019),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70),cBas=L3(0x2a2622),cBasL=L3(0x4d4841),cMossI=L3(0x4f5b2e),cMossI2=L3(0x7a8442),cScoria=L3(0x6e3d28);   // Island: Basalt, Geroell, Moos, rote Schlacke
+const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cForest=L3(0x3d4a25),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cRough=L3(0x2b2019),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70),cBas=L3(0x34302b),cBasL=L3(0x5a544c),cMossI=L3(0x4f5b2e),cMossI2=L3(0x7a8442),cScoria=L3(0x5a3526),cMossG1=L3(0x5b6040),cMossG2=L3(0x8d9269),cOchre=L3(0x8f6d2f),cRust=L3(0x7a3f26),cYel=L3(0xa8934a);   // Island: Basalt, Geroell, Moos, rote Schlacke
 function forestD(x,z){
   if(RT&&RT.isl)return 0;   // Island: kein Wald
   if(ROUTE){
@@ -1025,13 +1027,15 @@ function forestD(x,z){
           c=mix3(c,lit,fd*0.9);M[vi]=Math.min(M[vi],1-0.7*fd);}
         c=mix3(c,cField,(1-sstep(0.04,0.22,routePresence(x,z)))*(1-(LU?lu(LU.K,x,z):0)));
         if(LU){c=mix3(c,cField,lu(LU.OP,x,z)*0.75);c=mix3(c,cUrban,lu(LU.UR,x,z)*0.85);c=mix3(c,cWater,lu(LU.WA,x,z)*0.95);}
-        if(RT&&RT.isl){   // Hengill: dunkler Basalt und Geroell, Moospolster auf flachen, tieferen Lagen, rote Schlackeflecken, oben kahl
+        if(RT&&RT.isl){   // Hengill: dunkler Basalt/Geroell, trocken graugruenes Moos (Racomitrium) in Mulden, farbige Rhyolith-Haenge (ocker/rost/gelb) an Steilhaengen mittlerer Hoehe, nur wenig rote Schlacke
           const sl=Math.hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))/4,nA=fbm(x/55+11,z/55+3),nB=fbm(x/9+2,z/9+8),nC=fbm(x/2.2,z/2.2+5),el=NHN0+h;
-          let b=mix3(cBas,cBasL,sstep(0.4,0.65,nB));
-          const moss=sstep(0.5,0.68,nA)*(1-sstep(0.3,0.6,sl))*(1-0.8*sstep(480,700,el));
-          b=mix3(b,mix3(cMossI,cMossI2,nB),moss*0.6);
-          b=mix3(b,cScoria,sstep(0.62,0.78,fbm(x/30+40,z/30+7))*(1-moss*0.7)*0.8);
-          const kk=0.82+0.36*nC;c=[b[0]*kk,b[1]*kk,b[2]*kk];M[vi]=1;}
+          let b=mix3(cBas,cBasL,sstep(0.35,0.65,nB));
+          const moss=sstep(0.46,0.64,nA)*(1-sstep(0.3,0.6,sl))*(1-0.8*sstep(480,700,el));
+          b=mix3(b,mix3(cMossG1,cMossG2,sstep(0.3,0.7,nB)),moss*0.7);
+          const rh=sstep(0.58,0.74,fbm(x/70+90,z/70+20))*sstep(0.1,0.35,sl)*sstep(360,500,el)*(1-sstep(760,860,el));
+          b=mix3(b,mix3(cOchre,mix3(cRust,cYel,sstep(0.4,0.7,nB)),sstep(0.45,0.65,fbm(x/40+5,z/40+60))),rh*0.75);
+          b=mix3(b,cScoria,sstep(0.7,0.82,fbm(x/30+40,z/30+7))*(1-moss)*0.5);
+          const kk=0.8+0.4*nC;c=[b[0]*kk,b[1]*kk,b[2]*kk];M[vi]=1;}
       }else{
         c=mix3(c,cDry,0.55*(1-sstep(RTOP+30,RTOP+130,r))*sstep(RTOP-2,RTOP+6,r)+0.25*fbm(x/40+8,z/40));
         c=mix3(c,cForest,forestD(x,z)*0.85);
@@ -1150,7 +1154,7 @@ function forestD(x,z){
   }
   window.__fineChunks=FINES.length;
   window.__terrainChunks=chunks.length;
-  applyPhoto(tm,'forrest_ground_01',1.75,1.75,{arm:true,normalScale:1.2,onDiffuse:()=>{chunks.forEach(c=>c.g.setAttribute('color',c.c2));}});
+  applyPhoto(tm,(RT&&RT.isl)?'asphalt_02':'forrest_ground_01',(RT&&RT.isl)?2.6:1.75,(RT&&RT.isl)?2.6:1.75,{arm:true,normalScale:1.2,onDiffuse:()=>{chunks.forEach(c=>c.g.setAttribute('color',c.c2));}});
 })();
 // Alpen: grobes Fern-Gelaende (Bergpanorama), nach Hoehe und Neigung gefaerbt: Wald, Alm, Fels, Schnee
 if(FERN_RAW&&RT.alp){(function(){
@@ -1165,8 +1169,14 @@ if(FERN_RAW&&RT.alp){(function(){
     const sl=Math.hypot(hy(i+1,j)-hy(i-1,j),hy(i,j+1)-hy(i,j-1))/(2*C);   // Neigung (Steigung)
     const n=(Math.sin(x*0.011+z*0.007)+Math.sin(x*0.023-z*0.019)*0.6)*0.5;
     let r,gc,b;
-    if(RT.isl){const mo=Math.max(0,Math.min(1,(540-el)/220))*Math.max(0,1-sl/0.5)*(0.55+0.45*n),sc=Math.max(0,n)*0.5;   // Island: Basalt/Geroell, tiefer etwas Moos, rostige Flecken
-      r=0.17+sc*0.1+mo*0.03;gc=0.155+sc*0.02+mo*0.08;b=0.14-sc*0.03-mo*0.02;}
+    if(RT.isl){   // Island: dunkles Basaltgrau mit Schichtung, graugruenes Moos tief/flach, Rhyolith-Farbtupfer (ocker/rost) an Steilhaengen mittlerer Hoehe
+      const nb=(Math.sin(x*0.004+z*0.003)+Math.sin(x*0.009-z*0.007)*0.7+Math.sin(x*0.021+z*0.017)*0.4)/2.1*0.5+0.5,   // grobes Rauschen 0..1
+        band=0.9+0.1*Math.sin(el*0.35+nb*3),mo=Math.max(0,Math.min(1,(560-el)/240))*Math.max(0,1-sl/0.45)*Math.max(0,Math.min(1,(nb-0.35)*3)),
+        rh=Math.max(0,Math.min(1,(nb-0.55)*5))*Math.max(0,Math.min(1,(sl-0.1)*4))*Math.max(0,Math.min(1,(el-360)/140))*(el<780?1:0.3),
+        ty=Math.max(0,Math.min(1,(Math.sin(x*0.013-z*0.011)+1)/2));
+      r=0.135*band;gc=0.128*band;b=0.12*band;
+      r+=(0.36-r)*mo*0.6;gc+=(0.38-gc)*mo*0.6;b+=(0.26-b)*mo*0.6;   // trocken graugruen
+      r+=((0.5-0.12*ty)-r)*rh*0.7;gc+=((0.36+0.1*ty)-gc)*rh*0.7;b+=((0.17+0.02*ty)-b)*rh*0.7;}   // Rhyolith: rost -> ocker/gelb
     else if(el<2050&&sl<0.75){r=0.12+n*0.02;gc=0.2+n*0.03;b=0.1;}                           // Bergwald (Zirben/Fichten)
     else if(el<2450){const t=Math.min(1,sl/0.8);r=0.30+t*0.12+n*0.03;gc=0.34+t*0.0+n*0.03;b=0.17+t*0.1;}   // Almwiese -> Geroell
     else {const t=Math.min(1,sl/0.9);r=0.40+t*0.04+n*0.03;gc=0.38+n*0.03;b=0.35+n*0.02;}     // Fels
@@ -1221,7 +1231,12 @@ const asphaltMat=new THREE.MeshStandardMaterial({map:texAsphalt,roughness:0.85,s
 applyPhoto(asphaltMat,'asphalt_02',1,2,{arm:true,color:new THREE.Color(1.1,1.1,1.1)});
 if(!ROUTE)ribbon(0,Math.min(N,iTrail+4),1,asphaltMat,8,0.05);
 const trailMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});seaPatch(trailMat,'trl',false);
-applyPhoto(trailMat,'forest_ground_04',1,1.6,{arm:true,color:new THREE.Color(1.25,1.2,1.15),onDiffuse:()=>{
+if(RT&&RT.isl){   // Island: kein Foto, sondern ungleichmaessiger grauer Basaltkies; Spur wirkt wie ein ausgetretener Pfad, nicht wie eine Strasse
+  const T=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#4f4a44';g.fillRect(0,0,w,h);speckle(g,w,h,5200,['#3a3631','#5d574f','#6b645a','#2f2c28','#7a7266','#4a443d','#5a4a3c'],1,4);speckle(g,w,h,260,['#8a8174','#262320','#6c5a48'],3,7);},true);
+  T.repeat.set(1,2.4);trailMat.map=T;trailMat.color.setRGB(1.1,1.08,1.05);trailMat.roughness=1;
+  trailMat.alphaMap=canvasTex(64,4,(g,w,h)=>{const ag=g.createLinearGradient(0,0,w,0);ag.addColorStop(0,'#000');ag.addColorStop(0.3,'#bbb');ag.addColorStop(0.5,'#fff');ag.addColorStop(0.7,'#bbb');ag.addColorStop(1,'#000');g.fillStyle=ag;g.fillRect(0,0,w,h);},true);
+  trailMat.alphaMap.encoding=THREE.LinearEncoding;trailMat.needsUpdate=true;}
+else applyPhoto(trailMat,'forest_ground_04',1,1.6,{arm:true,color:new THREE.Color(1.25,1.2,1.15),onDiffuse:()=>{
   trailMat.alphaMap=canvasTex(64,4,(g,w,h)=>{const ag=g.createLinearGradient(0,0,w,0);ag.addColorStop(0,'#000');ag.addColorStop(0.2,'#fff');ag.addColorStop(0.8,'#fff');ag.addColorStop(1,'#000');g.fillStyle=ag;g.fillRect(0,0,w,h);},true);
   trailMat.alphaMap.encoding=THREE.LinearEncoding;trailMat.needsUpdate=true;}});
 if(!ROUTE)ribbon(iTrail-2,N,1.7,trailMat,5,0.07);
@@ -1230,7 +1245,7 @@ else{
   applyPhoto(gravelMat,'forest_ground_04',1,1.6,{arm:true,color:new THREE.Color(1.65,1.58,1.45),onDiffuse:()=>{
     gravelMat.alphaMap=canvasTex(64,4,(g,w,h)=>{const ag=g.createLinearGradient(0,0,w,0);ag.addColorStop(0,'#000');ag.addColorStop(0.25,'#fff');ag.addColorStop(0.75,'#fff');ag.addColorStop(1,'#000');g.fillStyle=ag;g.fillRect(0,0,w,h);},true);
     gravelMat.alphaMap.encoding=THREE.LinearEncoding;gravelMat.needsUpdate=true;}});
-  surfRuns((sf,a,b)=>{ribbon(Math.max(0,a-2),Math.min(N,b+2),sf===0?1:(sf===1?1.5:1.3),sf===0?asphaltMat:(sf===1?gravelMat:trailMat),sf===0?8:5,sf===0?0.05:0.07);});
+  surfRuns((sf,a,b)=>{ribbon(Math.max(0,a-2),Math.min(N,b+2),sf===0?1:(sf===1?1.5:((RT&&RT.isl)?0.9:1.3)),sf===0?asphaltMat:(sf===1?gravelMat:trailMat),sf===0?8:5,sf===0?0.05:0.07);});
 }
 
 await BOOT('Pflanze Bäume und Büsche …',40);
@@ -2301,16 +2316,25 @@ if(OSM){
     const shp=new THREE.Shape();for(let i=0;i<n;i++){const x=a.p[i*2],y=-a.p[i*2+1];i?shp.lineTo(x,y):shp.moveTo(x,y);}
     const g=new THREE.ShapeGeometry(shp);g.rotateX(-Math.PI/2);g.translate(0,lo+0.12,0);scene.add(new THREE.Mesh(g,wm));
   });
-  const bm=new THREE.MeshStandardMaterial({color:0x3b4a40,roughness:0.3,metalness:0,transparent:true,opacity:0.62,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,side:THREE.DoubleSide});   // Bach: dunkles, traubes Wasser statt blauem Streifen
-  const bed=new THREE.MeshStandardMaterial({color:0x4a4636,roughness:1,transparent:true,opacity:0.7,polygonOffset:true,polygonOffsetFactor:-0.5,polygonOffsetUnits:-0.5,side:THREE.DoubleSide});   // feuchtes Bachbett / Ufer
-  OSM.lines.forEach(l=>{   // Baeche: schmal, unregelmaessig in Breite und Lauf, mit nassem Ufersaum
-    const n=l.p.length/2;if(n<2)return;
+  const bm=new THREE.MeshStandardMaterial({color:(RT&&RT.isl)?0x1d272b:0x3b4a40,roughness:0.55,metalness:0,envMapIntensity:0.3,transparent:true,opacity:(RT&&RT.isl)?0.8:0.62,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});   // Bach: dunkles, traubes Wasser statt blauem Streifen
+  const bed=new THREE.MeshStandardMaterial({color:(RT&&RT.isl)?0x2c2926:0x4a4636,roughness:1,envMapIntensity:0.3,transparent:true,opacity:0.7,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide});   // feuchtes Bachbett / Ufer
+  OSM.lines.forEach(l=>{   // Baeche: schmal, unregelmaessig in Breite und Lauf, mit nassem Ufersaum; fein unterteilt und dem Gelaende folgend (keine eckigen, flachen Platten)
+    const n0=l.p.length/2;if(n0<2)return;
+    const cr=(p0,p1,p2,p3,t)=>0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
+    const PX2=[],PZ2=[];
+    for(let i=0;i<n0-1;i++){const i0=Math.max(0,i-1),i3=Math.min(n0-1,i+2),L=Math.hypot(l.p[i*2+2]-l.p[i*2],l.p[i*2+3]-l.p[i*2+1]),st=Math.max(1,Math.min(60,Math.ceil(L/1.5)));
+      for(let k=0;k<st;k++){const t=k/st;PX2.push(cr(l.p[i0*2],l.p[i*2],l.p[i*2+2],l.p[i3*2],t));PZ2.push(cr(l.p[i0*2+1],l.p[i*2+1],l.p[i*2+3],l.p[i3*2+1],t));}}
+    PX2.push(l.p[n0*2-2]);PZ2.push(l.p[n0*2-1]);
+    const n=PX2.length;if(n<2||n>4000)return;
+    const lw=Math.min(RT&&RT.isl?2.2:99,l.w),GY=PX2.map((x,i)=>gnd(x,PZ2[i]));for(let it=0;it<3;it++)for(let i=1;i<n-1;i++)GY[i]=(GY[i-1]+GY[i]*2+GY[i+1])/4;   // Hoehe laengs des Laufs glaetten
+    const near=i=>ROUTE&&nearest(allHash,PX2[i],PZ2[i])&&nD<(HW[nI]||2)+0.9;   // auf dem Weg selbst kein Wasserband: dort ist es eine Furt
     const mk=(wf,dy,mat)=>{const pos=[],idx=[];
-      for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=l.p[b*2]-l.p[a*2],dz=l.p[b*2+1]-l.p[a*2+1],d=Math.hypot(dx,dz)||1,x0=l.p[i*2],z0=l.p[i*2+1];
-        const wob=0.3*Math.sin(x0*0.37+z0*0.23)+0.2*Math.sin(x0*0.9-z0*1.1),w=Math.max(0.35,l.w*wf*(0.7+0.5*(0.5+0.5*Math.sin(x0*0.21+z0*0.33)))),nx=-dz/d,nz=dx/d,x=x0+nx*wob,z=z0+nz*wob,y=gnd(x,z)+dy;
-        pos.push(x+nx*w/2,gnd(x+nx*w/2,z+nz*w/2)+dy,z+nz*w/2,x-nx*w/2,gnd(x-nx*w/2,z-nz*w/2)+dy,z-nz*w/2);if(i<n-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
+      for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=PX2[b]-PX2[a],dz=PZ2[b]-PZ2[a],d=Math.hypot(dx,dz)||1,x0=PX2[i],z0=PZ2[i];
+        const wob=0.3*Math.sin(x0*0.37+z0*0.23)+0.2*Math.sin(x0*0.9-z0*1.1),w=Math.max(0.35,lw*wf*(0.7+0.5*(0.5+0.5*Math.sin(x0*0.21+z0*0.33)))),nx=-dz/d,nz=dx/d,x=x0+nx*wob,z=z0+nz*wob,y=GY[i]+dy;
+        pos.push(x+nx*w/2,Math.max(gnd(x+nx*w/2,z+nz*w/2)+0.03,y-0.0)+0.0,z+nz*w/2,x-nx*w/2,Math.max(gnd(x-nx*w/2,z-nz*w/2)+0.03,y)+0.0,z-nz*w/2);
+        if(i<n-1&&!near(i)&&!near(i+1)){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);};
-    mk(1.1,0.04,bed);mk(0.5,0.06,bm);
+    mk(1.1,0.1,bed);mk(0.5,0.14,bm);
   });
 }
 await BOOT('Starte Physik …',88);
@@ -3308,6 +3332,7 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
         RDV.forEach(L=>{const q=L[1],w=(L[2]&&L[2].w)||6;for(let i=0;i+3<q.length;i+=2){const ax=q[i],az=q[i+1],dx=q[i+2]-ax,dz=q[i+3]-az,l2=dx*dx+dz*dz||1,t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),px=ax+dx*t,pz=az+dz*t,d=Math.hypot(x-px,z-pz);if(d<w/2+0.6&&d<bd){bd=d;bx=px;bz=pz;bw=w;}}});
         if(bd>=1e8)break;const m=bw/2+0.9;let ux=x-bx,uz=z-bz,ul=Math.hypot(ux,uz);if(ul<0.05){ux=1;uz=0;ul=1;}x=bx+ux/ul*m;z=bz+uz/ul*m;}
       return [x,z];};
+    PUSHOFF=pushOff;
     O.nodes.forEach(n=>{const k=n[0];let x=n[1],z=n[2];if(k==='bin'||k==='bench'||k==='sign'||k==='bollard'||k==='lamp'){const pp=pushOff(x,z);x=pp[0];z=pp[1];}const y=G(x,z),hh=n[3]||0,rot=rnd()*6.283;
       if(nearest(allHash,x,z)&&nD<(HW[nI]||2)+(k==='tree'||k==='pylon'||k==='mast'||k==='chimney'?0.9:1.6))return;   // nichts im Fahrbereich (Kleinmobiliar mit mehr Abstand)
       if(k==='lamp'){post(x,z,5.2,0.14,0x4a4d52);box(x+0.45,y+5.2,z,1.0,0.12,0.2,rot,0x4a4d52);box(x+0.9,y+5.1,z,0.5,0.12,0.3,rot,0xfff2c0,1.4);}
@@ -3442,7 +3467,8 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
         let side=(((n[1]*7.3+n[2]*3.1)|0)%2)?1:-1;
         const onRt=(sg)=>{const qx=r.px+nx*sg*(r.w/2+0.9),qz=r.pz+nz*sg*(r.w/2+0.9);return !!(nearest(allHash,qx,qz)&&nD<(HW[nI]||2)+1.6);};   // Mast/Schild darf nicht auf der Fahrstrecke landen (Strecke laeuft oft neben der OSM-Strasse)
         if(onRt(side)){if(onRt(-side))return;side=-side;}
-        const ox=r.px+nx*side*(r.w/2+0.9),oz=r.pz+nz*side*(r.w/2+0.9),oy=G(ox,oz),face=Math.atan2(-nx*side,-nz*side);
+        let ox=r.px+nx*side*(r.w/2+0.9),oz=r.pz+nz*side*(r.w/2+0.9);{const pp=pushOff(ox,oz);if(Math.hypot(pp[0]-ox,pp[1]-oz)>2.5)return;ox=pp[0];oz=pp[1];}   // nicht auf einer kreuzenden Strasse stehen lassen
+        const oy=G(ox,oz),face=Math.atan2(-nx*side,-nz*side);
         if(k==='signal'){   // Ampelmast mit dreifeldigem Signalgeber (rot/gelb/gruen), Blickrichtung zur Fahrbahn
           box(ox,oy+1.75,oz,0.14,3.5,0.14,0,0x3b3d40);box(ox-nx*side*0.3,oy+3.2,oz-nz*side*0.3,0.34,1.05,0.28,face,0x232527);
           [[2.95,0xd23a2e],[3.2,0xe0b030],[3.45,0x3aa84a]].forEach(c=>box(ox-nx*side*0.46,oy+c[0],oz-nz*side*0.46,0.2,0.2,0.04,face,c[1]));}
@@ -3723,21 +3749,27 @@ if(MW&&OBJ_RAW){
       for(let i=0;i+3<q.length&&L2.length<90;i+=2){const ax=q[i],az=q[i+1],bx=q[i+2],bz=q[i+3],l=Math.hypot(bx-ax,bz-az);if(l<1)continue;const ux=(bx-ax)/l,uz=(bz-az)/l;
         while(nx<runL+l&&L2.length<90){const t=nx-runL;nx+=42;const x0=ax+ux*t,z0=az+uz*t;if(!offRoute(x0,z0,w)||!houseNear(x0,z0,45))continue;
           const sg=(L2.length%2?1:-1),px=x0-uz*sg*(w/2+1.3),pz=z0+ux*sg*(w/2+1.3);if(carInHouse(px,pz,0.8)||inBuilding(px,pz))continue;
+          if(PUSHOFF){const pp=PUSHOFF(px,pz);if(Math.hypot(pp[0]-px,pp[1]-pz)>0.3)continue;}   // Laterne nicht auf eine kreuzende Strasse
           L2.push({x:px,z:pz,hx:px+uz*sg*1.3,hz:pz-ux*sg*1.3,a:Math.atan2(ux,uz)});}
         runL+=l;}});
     if(L2.length){const pm=new THREE.MeshStandardMaterial({color:0x4a4d52,roughness:0.7,metalness:0.4}),hm=new THREE.MeshStandardMaterial({color:0xfff2c0,emissive:0xffe9a8,emissiveIntensity:NIGHT?3.2:0.35,roughness:0.6});hm.userData.dI=0.35;hm.userData.nI=3.2;NT.emi.push(hm);
       const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06,0.09,5.6,8),pm,L2.length),head=new THREE.InstancedMesh(new THREE.BoxGeometry(0.9,0.14,0.32),hm,L2.length),D=new THREE.Object3D();
       L2.forEach((l,k)=>{const y=gnd(l.x,l.z);D.rotation.set(0,0,0);D.position.set(l.x,y+2.8,l.z);D.updateMatrix();pole.setMatrixAt(k,D.matrix);D.rotation.set(0,l.a,0);D.position.set(l.hx,y+5.5,l.hz);D.updateMatrix();head.setMatrixAt(k,D.matrix);NT.lampPts.push([l.hx,l.hz]);});
       [pole,head].forEach(m=>{m.castShadow=true;m.frustumCulled=false;scene.add(m);});}
-    if(NT.lampPts.length){const pl=new THREE.InstancedMesh(new THREE.PlaneGeometry(17,17).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:NT.poolTex,color:0xffd49a,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),NT.lampPts.length),D=new THREE.Object3D();
-      NT.lampPts.forEach((p,k)=>{D.position.set(p[0],gnd(p[0],p[1])+0.16,p[1]);D.updateMatrix();pl.setMatrixAt(k,D.matrix);});pl.frustumCulled=false;pl.visible=NIGHT;scene.add(pl);NT.pools.push(pl);}
+    if(NT.lampPts.length){   // Lichtflecken folgen dem Gelaende (Netz statt flacher Platte): keine harten Abrisskanten, wo die Platte vom Hang geschnitten wurde
+      const R=8.5,S=14,PP=[],UU=[],II=[];let vb=0;
+      NT.lampPts.forEach(p=>{for(let a=0;a<=S;a++)for(let b=0;b<=S;b++){const x=p[0]+(a/S*2-1)*R,z=p[1]+(b/S*2-1)*R;PP.push(x,gnd(x,z)+0.24,z);UU.push(a/S,b/S);}
+        for(let a=0;a<S;a++)for(let b=0;b<S;b++){const i0=vb+a*(S+1)+b;II.push(i0,i0+1,i0+S+1,i0+1,i0+S+2,i0+S+1);}vb+=(S+1)*(S+1);});
+      const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(PP,3));pg.setAttribute('uv',new THREE.Float32BufferAttribute(UU,2));pg.setIndex(II);
+      const pl=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:NT.poolTex,color:0xffd49a,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+      pl.frustumCulled=false;pl.visible=NIGHT;scene.add(pl);NT.pools.push(pl);}
     if(NIGHT)nightApply();}
 }
 window.__vans=VANS;
 const vo={x:0,y:0,z:0,h:0};
 // ---- Nachtwild: schemenhaft Wildschwein, Hirsch und Reh im dunklen Wald (nur Nightride), nur ab und zu. Echte 3D-Koerper (kein Bild),
 // kaum beleuchtet, tauchen aus der Dunkelheit auf und verschwinden wieder. Die Augen reflektieren das Licht der Stirnlampe (Katzenaugen-Effekt).
-const WL={list:[],wait:5+Math.random()*8,pool:{},eyeTex:null,get a(){return this.list[0]||null;}};
+const WL={list:[],wait:10+Math.random()*16,pool:{},eyeTex:null,get a(){return this.list[0]||null;}};
 const wlS={x:0,y:0,z:0,h:0},_wv=V3(0,0,0),_wc=V3(0,0,0),_wd=V3(0,0,0);
 function wlEyeTex(){
   if(WL.eyeTex)return WL.eyeTex;
@@ -3756,13 +3788,14 @@ function wlLoadDeer(){   // Reh als 3D-Modell (Tripo, auf ~11k Dreiecke reduzier
 wlLoadDeer();
 function wlBuildDeer(){
   const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(body);body.add(head);
-  return wlRigAnimal('doe',WL.deerM,WL.deerMap,{wrapY:-0.911,axis:[0.79,0,0.613],sc0:1.18,color:0xc4c4c4,legs:[['tripo0_Left_Limb_0',0],['tripo1_Right_Limb_0',0],['tripo0_Right_Limb_0',1],['tripo1_Left_Limb_0',1]],head:'tripoHead_1',tail:'bone_20',eyeBone:'tripoHead_1',eyeAt:[0.32,0.9,0.05],boar:false});
+  return wlRigAnimal('doe',WL.deerM,WL.deerMap,{wrapY:-0.911,axis:[0.79,0,0.613],sc0:1.42,color:0xc4c4c4,legs:[['tripo0_Left_Limb_0',0],['tripo1_Right_Limb_0',0],['tripo0_Right_Limb_0',1],['tripo1_Left_Limb_0',1]],head:'tripoHead_1',tail:'bone_20',eyeBone:'tripoHead_1',eyeAt:[0.32,0.9,0.05],boar:false});
 }
 function wlRigAnimal(kind,src,map,o){   // Tier mit Skelett (Tripo): Beine, Kopf und Schwanz werden ueber Knochen-Drehungen bewegt, Licht nur ueber das Szenenlicht (kaum Eigenleuchten)
   const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group(),wrap=new THREE.Group();root.add(body);body.add(head);body.add(wrap);wrap.rotation.y=o.wrapY||0;
   const m=SkeletonUtils.clone(src);wrap.add(m);
   const mat=new THREE.MeshLambertMaterial({map:map,color:o.color,emissive:0x070504,transparent:true,opacity:0});
   m.traverse(x=>{if(x.isMesh){x.material=mat;x.frustumCulled=false;}});
+  if(kind==='doe'){root.updateMatrixWorld(true);straightenLegs(m,o.legs.map(l=>l[0]));}   // Modell steht in Schrittpose (wirkt wie gebrochene X-Beine): Beine senkrecht stellen
   const AX=new THREE.Vector3(...o.axis).normalize(),AY=new THREE.Vector3(0,1,0),tq=new THREE.Quaternion();
   const prep=n=>{const b=m.getObjectByName(n);if(!b)return null;const pq=new THREE.Quaternion(),ch=[];for(let x=b.parent;x&&x!==m;x=x.parent)ch.unshift(x);ch.forEach(x=>pq.multiply(x.quaternion));return {b:b,q0:b.quaternion.clone(),pq:pq,pi:pq.clone().invert()};};
   const put=(r,ax,th)=>{if(!r)return;tq.setFromAxisAngle(ax,th);r.b.quaternion.copy(r.pi).multiply(tq).multiply(r.pq).multiply(r.q0);};
@@ -3959,8 +3992,8 @@ function updateWildlife(dt){
   WL.list.slice().forEach(a=>wlUpdateOne(a,dt));
   WL.wait-=dt/1.21;
   if(WL.wait>0||st.v<2||st.lift)return;
-  const ng=new Set(WL.list.map(q=>q.grp)).size;if(ng>=3){WL.wait=3;return;}
-  if(wlSpawnTry())WL.wait=(ng<2&&Math.random()<0.45)?2+Math.random()*4:6+Math.random()*14;   // oefter: alle ~15-45 s, manchmal zwei kurz nacheinander
+  const ng=new Set(WL.list.map(q=>q.grp)).size;if(ng>=2){WL.wait=6;return;}
+  if(wlSpawnTry())WL.wait=(ng<1&&Math.random()<0.45)?4+Math.random()*8:12+Math.random()*28;   // halb so oft wie vorher   // oefter: alle ~15-45 s, manchmal zwei kurz nacheinander
   else WL.wait=1.5;
 }
 function updateVans(dt){   // fahrende Autos: kommen entgegen, bremsen rechtzeitig bis zum Stand und warten, bis der Fahrer vorbei ist. Nie Kontakt.
