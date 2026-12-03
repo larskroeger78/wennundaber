@@ -736,6 +736,14 @@ function mistFrame(now){
       const sp=new THREE.Sprite(mat);const sz=30+r()*48;sp.scale.set(sz,sz*(0.26+r()*0.16),1);sp.position.set(x,gnd(x,z)+0.9+r()*1.8,z);sp.visible=false;sp.renderOrder=4;scene.add(sp);
       MISTS.push({sp:sp,i:i,s:i*SEG,x0:x,z0:z,y0:sp.position.y,ph:r()*6.283,sp2:0.06+r()*0.08,a:0.16+r()*0.16});
     }
+    for(let i=20;i<N-20;i+=40+((r()*30)|0)){   // zusaetzlich grosse, flache Nebelbaenke (alle ~100 m, je 2-3 uebereinander versetzt), beim Einfahren sehr weich
+      const nb=2+((r()*2)|0),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),ob=(r()*2-1)*10;
+      for(let b=0;b<nb;b++){
+        const o=ob+(r()*2-1)*9,x=PX[i+b*3]+rx*o,z=PZ[i+b*3]+rz*o,mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0,color:0x8a9cc0,fog:false,depthTest:false});
+        const sp=new THREE.Sprite(mat),sz=80+r()*70;sp.scale.set(sz,sz*(0.2+r()*0.1),1);sp.position.set(x,gnd(x,z)+0.7+r()*1.2,z);sp.visible=false;sp.renderOrder=4;scene.add(sp);
+        MISTS.push({sp:sp,i:i,s:(i+b*3)*SEG,x0:x,z0:z,y0:sp.position.y,ph:r()*6.283,sp2:0.03+r()*0.04,a:0.2+r()*0.12,nr:24});
+      }
+    }
   }
   MISTON=true;const t=now/1000,p=st.pos;
   for(let k=0;k<MISTS.length;k++){const m=MISTS[k],d=m.s-p,sp=m.sp;
@@ -743,7 +751,7 @@ function mistFrame(now){
     sp.visible=true;
     sp.position.x=m.x0+Math.sin(t*m.sp2+m.ph)*5;sp.position.z=m.z0+Math.cos(t*m.sp2*0.8+m.ph)*5;sp.position.y=m.y0+Math.sin(t*0.13+m.ph)*0.25;
     const fade=Math.min(1,(d+30)/40)*(1-Math.min(1,Math.max(0,(d-220)/80)));
-    const cd=camera.position.distanceTo(sp.position),near=Math.min(1,Math.max(0,(cd-14)/36));   // nahe an der Kamera ganz weich ausgeblendet (keine harten Flaechen vorm Rad)
+    const cd=camera.position.distanceTo(sp.position),nr=m.nr||14,near=Math.min(1,Math.max(0,(cd-nr)/(nr*2.6)));   // nahe an der Kamera ganz weich ausgeblendet (keine harten Flaechen vorm Rad)
     sp.material.opacity=m.a*fade*near*near*(3-2*near)*(0.75+0.25*Math.sin(t*0.2+m.ph*2));}
 }
 const _nd=new THREE.Vector3();
