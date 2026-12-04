@@ -666,11 +666,12 @@ function horrorFig(){
 }
 function horPan(x,z){const me=camera.matrixWorld.elements,cp=camera.position;return Math.max(-1,Math.min(1,((x-cp.x)*me[0]+(z-cp.z)*me[2])/Math.max(8,Math.hypot(x-cp.x,z-cp.z))));}
 function horrorPath(){   // im Blitz steht kurz eine Gestalt mitten auf dem Weg, danach ist sie weg
-  if(!(NIGHT&&MOON&&NOIR)||HOR.mode!==0||typeof st==='undefined'||!st)return;
+  if(!HORROR_ON||!(NIGHT&&MOON&&NOIR)||HOR.mode!==0||typeof st==='undefined'||!st)return;   // war der Rest, der bei Blitzen noch Figuren zeigte
   const i=Math.min(N-3,Math.floor(st.pos/SEG)+Math.round((19+Math.random()*10)/SEG)),fig=horrorPick(),h=HS[i],sd=(Math.random()<0.5?-1:1)*(3.6+Math.random()*1.2),x=PX[i]-Math.cos(h)*sd,z=PZ[i]+Math.sin(h)*sd;   // nie auf dem Weg: immer neben der Strecke
   fig.position.set(x,gndM(x,z),z);setFigOp(fig,1);HOR.op=1;fig.visible=true;HOR.mode=2;HOR.end=performance.now()+430;HOR.next=performance.now()+(20+Math.random()*20)*1000;
 }
 function horrorSpawn(now){
+  if(!HORROR_ON)return;
   const i0=Math.floor(st.pos/SEG),fig=horrorPick(),r=Math.random();
   if(r<0.14){   // Schreck: taucht ploetzlich dicht am Wegrand auf
     const i=Math.min(N-3,i0+Math.round((8+Math.random()*3)/SEG)),h=HS[i],side=Math.random()<0.5?-1:1,x=PX[i]-Math.cos(h)*side*4.0,z=PZ[i]+Math.sin(h)*side*4.0;
@@ -705,6 +706,7 @@ function horrorFrame(now){
      else if(HOR.slogo===1&&(v>0.6||st.pos>=6)){HOR.slogo=2;horLogo(false,HOR.skey);}}}
   const on=NIGHT&&MOON&&NOIR&&running&&!paused&&typeof st!=='undefined'&&st&&st.pos!==undefined;
   if(!NIGHT||!MOON||!NOIR){if(HOR.logo){HOR.logo=0;horLogo(false,HOR.lk);horLogo(false,'horror');}}
+  if(!HORROR_ON){[HOR.fig,HOR.fig0,HOR.girl].forEach(f=>{if(f){f.visible=false;if(f.parent)f.parent.remove(f);}});HOR.fig=HOR.fig0=HOR.girl=null;HOR.mode=0;}   // Sicherheitsnetz: nie Figuren (Mann, Maedchen) im Schwarzweiss-Modus
   if(!on){if(HOR.fig&&HOR.fig.visible)HOR.fig.visible=false;HOR.mode=0;HOR.passed=0;HOR.init=0;if(HOR.wind){HOR.wind=0;AUDIO.horrorWind(0);AUDIO.setNoAnim(false);}return;}
   if(HORROR_ON&&!HOR.logo&&st.pos<6&&(st.v||0)<0.5){HOR.logo=1;HOR.lk=Math.random()<0.5?'scary':'horror';horLogo(true,HOR.lk);}   // Start: Logo einblenden (pro Fahrt zufaellig Scary Mode oder Horror Trip)
   else if(HOR.logo===1&&((st.v||0)>0.6||st.pos>=6)){HOR.logo=2;horLogo(false,HOR.lk);}   // sobald man faehrt: ausblenden
@@ -1221,8 +1223,9 @@ function ribbon(i0,i1,wScale,mat,vLen,lift){
   for(let k=0;k<cnt;k++){
     const i=i0+k,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),w=HW[i]*wScale;
     const sh=1-0.55*STEEP[i];
+    const sd=i*SEG,irr=mat!==asphaltMat,nl=irr?1+0.26*Math.sin(sd*0.31+1.7)+0.17*Math.sin(sd*0.83+4.2)+0.1*Math.sin(sd*1.9+0.6):1,nr=irr?1+0.26*Math.sin(sd*0.27+5.1)+0.17*Math.sin(sd*0.91+2.4)+0.1*Math.sin(sd*2.1+3.3):1,wob=irr?0.16*w*Math.sin(sd*0.19+2.2)+0.08*w*Math.sin(sd*0.57+0.4):0;   // Wege ausser Asphalt: Raender links/rechts unabhaengig unregelmaessig, Mitte leicht maeandernd
     for(let c=0;c<C5;c++){   // quer in 5 Punkten, jeder liegt auf dem Gelaende (die Mitte sank sonst unter den Boden und schaute als eckiger Fleck durch)
-      const t=(c/(C5-1))*2-1,o=k*C5+c,x=PX[i]+rx*w*t,z=PZ[i]+rz*w*t;
+      const t=(c/(C5-1))*2-1,o=k*C5+c,tw=w*(t<0?nl:nr),x=PX[i]+rx*(tw*t+wob),z=PZ[i]+rz*(tw*t+wob);
       pos[o*3]=x;pos[o*3+2]=z;pos[o*3+1]=PY[i]+lift;
       if(useDem){const gg=gnd(x,z)+lift+0.08;pos[o*3+1]=Math.min(PY[i]+lift+0.6,Math.max(PY[i]+lift-0.6,gg));}
       uv[o*2]=(t+1)/2;uv[o*2+1]=i*SEG/vLen;
@@ -1796,7 +1799,7 @@ if(MW){
         DM.position.set(l.x+ax*1.9,y+5.45,l.z+az*1.9);DM.updateMatrix();head.setMatrixAt(k,DM.matrix);NT.lampPts.push([l.x+ax*1.9,l.z+az*1.9]);});
       [pole,arm,head].forEach(m=>{m.castShadow=true;m.frustumCulled=false;scene.add(m);});}}
   // Spurrillen: zwei dunkle Streifen in Schotter- und Trailabschnitten, an den Raendern leicht aufgehellt (Gras in der Mitte)
-  {const rp=[],ri=[];let vi=0;
+  if(false){const rp=[],ri=[];let vi=0;   // abgeschaltet: wirkte wie Autospuren; zum Reaktivieren auf true
     for(let i=2;i<N-2;i++){if(SURF[i]<1||SURF[i+1]<1){continue;}
       const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),w=SURF[i]===2?0.14:0.11;
       [-0.62,0.62].forEach(o=>{for(let k=0;k<2;k++){const e=k?1:0,j=i+e,hh=HS[j],rx2=-Math.cos(hh),rz2=Math.sin(hh);const ox=Math.min(0.62,HW[j]*0.5)*Math.sign(o);
@@ -2540,7 +2543,7 @@ function updateCockFx(now,deg){
   const sf=Math.max(0,_sv.x*SUN.x+_sv.z*SUN.z)/Math.max(0.001,Math.hypot(SUN.x,SUN.z)),day=WXS.day==null?1:WXS.day;
   const clear=(1-WXS.fog*0.6)*(1-WXS.rain*0.5)*(WX===2?0.15:1),forest=Math.min(1,CKENV.fd||0);
   const gx=50+deg*2.2+Math.sin(now*0.0003)*6,glint=day*clear*(0.18+0.5*sf*sf)*(1-forest*0.55)+WXS.rain*0.14;
-  CKS.style.backgroundPosition=gx.toFixed(1)+'% 0';CKS.style.opacity=Math.min(0.85,glint).toFixed(2);
+  CKS.style.backgroundPosition=gx.toFixed(1)+'% 0';CKS.style.opacity='0';   // Himmelsreflex auf dem Rahmen abgeschaltet (stoerte); zum Reaktivieren: Math.min(0.85,glint).toFixed(2)
   {
     const fxv=quality>1?'block':'none';if(fxv!==CKENV.fxv){CKENV.fxv=fxv;CKS.style.display=CKG.style.display=fxv;}}
   if(now-CKGT>70){CKGT=now;CKGI=(CKGI+1)%4;CKG.style.backgroundImage=GRAINS[CKGI];CKG.style.backgroundPosition=((Math.random()*128)|0)+'px '+((Math.random()*128)|0)+'px';}
