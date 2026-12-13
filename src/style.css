@@ -282,3 +282,18 @@ body.vitw #vit{display:block}body.vitw #mini{display:none!important}
 #vit .vn{margin-top:6px;font-size:9px;opacity:.5;text-align:center}
 body.phone #vit{display:none!important}
 @media (max-width:760px){#vit{width:170px;left:14px;bottom:14px}#vit .vh b{font-size:34px}}
+
+/* Menues: groessere Schrift */
+.wz{gap:16px}
+.wz-q{font-size:clamp(34px,4.4vw,58px)}
+.wz-s{font-size:19px;max-width:680px}
+.wz-g{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.wz-t{min-height:128px;padding:16px 10px}
+.wz-t .wz-i{font-size:44px}.wz-t b{font-size:22px}.wz-t small{font-size:15px}
+.wz-in{font-size:30px;padding:14px 16px}
+.wz-nav button{font-size:21px;padding:14px 22px}.wz-nav .main{font-size:30px}
+.wz-sum{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.wz-sum button{font-size:19px;padding:10px 14px}.wz-sum small{font-size:13px}
+.wz button,.wz .btn{font-size:19px}
+.mine.rcg{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.rcb .mn{font-size:20px}.rcb .mn small{font-size:14px}.rcb button,.rcb .act{font-size:16px;padding:8px 10px}.rci .vid{font-size:15px}
