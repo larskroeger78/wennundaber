@@ -3016,7 +3016,7 @@ function menu(title,sub){
   document.getElementById('grpb').onclick=()=>{const c=window.prompt('Groupride-Code für die gemeinsame Fahrt (alle Freunde geben denselben Code ein, leer = aus):',GRP_CODE);if(c===null)return;GRP_CODE=c.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);try{localStorage.setItem('miworu_group',GRP_CODE);}catch(_){}grpJoin();menu(title,sub);};
   function bindMine(){
     document.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>showUnlock(b.getAttribute('data-unlock')||null));
-    document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{const r=b.getAttribute('data-route');location.href=location.pathname+(r?'?route='+r:'')+'#go';});
+    document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{const r=b.getAttribute('data-route');releaseBle();setTimeout(()=>{location.href=location.pathname+(r?'?route='+r:'')+'#go';},450);});   // Strecke laden = Seite neu laden: Trainer vorher sauber trennen, damit er sofort wieder funkt und die neue Seite ihn findet
     document.querySelectorAll('[data-video]').forEach(b=>b.onclick=()=>openVideo(b.getAttribute('data-video')));
     document.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>{window.__regIdx=(window.__regIdx||0)+(+b.getAttribute('data-reg'));const m=document.querySelector('.mine');if(m){m.outerHTML=mineHtml();bindMine();}});
   }
@@ -4141,13 +4141,19 @@ requestAnimationFrame(()=>{const b=document.getElementById('boot');if(b){b.class
  ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,show));}
 
 // Nach dem Neuladen: zuletzt gekoppelten Trainer und Click automatisch wieder verbinden (ohne Auswahlfenster, wenn der Browser es erlaubt)
+function releaseBle(){   // Funkverbindungen vor dem Neuladen/Verlassen sauber trennen (sonst haelt der Trainer die alte Verbindung noch einige Sekunden und ist fuer die neue Seite unsichtbar)
+  try{if(trainer.dev&&trainer.dev.gatt&&trainer.dev.gatt.connected)trainer.dev.gatt.disconnect();}catch(_){}
+  try{click.devs.forEach(d=>{try{d.dev.gatt.disconnect();}catch(_){}});}catch(_){}
+  try{if(hrm.dev&&hrm.dev.gatt&&hrm.dev.gatt.connected)hrm.dev.gatt.disconnect();}catch(_){}
+}
+addEventListener('pagehide',e=>{if(!e.persisted)releaseBle();});
 {let bleBusy=false;   // Trainer/Click nach Neuladen oder Abbruch immer wieder still verbinden (statt nur einmal 1,5 s nach dem Laden): direkt nach dem Reload sendet das Geraet oft noch nicht wieder
  let bleTry=0,bleWas=false;   // hoechstens 8 stille Versuche, danach Ruhe (staendiges Funk-Suchen kostet Leistung); nach einem Abriss gibt es wieder 8
- const bleKeep=async()=>{if(bleBusy||document.hidden)return;const now=trainer.connected||click.devs.length>0;if(now)bleWas=true;else if(bleWas){bleWas=false;bleTry=0;}if(now&&(trainer.connected||!localStorage.getItem('miworu_trn_id'))&&(click.devs.length||!localStorage.getItem('miworu_clk_ids')))return;if(bleTry>=8)return;bleTry++;bleBusy=true;try{
+ const bleKeep=async()=>{if(bleBusy||document.hidden)return;const now=trainer.connected||click.devs.length>0;if(now)bleWas=true;else if(bleWas){bleWas=false;bleTry=0;}if(now&&(trainer.connected||!localStorage.getItem('miworu_trn_id'))&&(click.devs.length||!localStorage.getItem('miworu_clk_ids')))return;if(bleTry>=14)return;bleTry++;bleBusy=true;try{
    if(!trainer.connected&&localStorage.getItem('miworu_trn_id'))await trainer.reconnect();
    if(!click.devs.length&&localStorage.getItem('miworu_clk_ids'))await click.reconnect();
  }catch(_){}bleBusy=false;};
- setTimeout(bleKeep,1500);setInterval(bleKeep,7000);}
+ setTimeout(bleKeep,800);setInterval(bleKeep,4000);}
 if(!(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)))setTimeout(()=>{hrm.reconnect();},9000);   // am iPad (Bluefy) kein stilles Wiederverbinden des Gurts: dort per Knopf koppeln   // Brustgurt erst nach Trainer und Click verbinden, damit sich die Bluetooth-Suchen nicht gegenseitig stoeren
 
 // E-Bike-Schalter auch in der oberen Leiste (neben Nightride): Kopie des Nightride-Knopfes, wird nach jedem Neuaufbau der Leiste ergaenzt
