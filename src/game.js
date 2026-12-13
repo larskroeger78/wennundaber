@@ -4315,6 +4315,7 @@ function loop(now){
     if(!st)return;
     if(st.t<lastT-1){kcal=0;water=0;hrS=0;hrN=0;hrE=72;}lastT=st.t;
     const P=Math.max(0,st.power||0),on=running&&!paused;
+    document.body.classList.toggle('vitoff',!(on&&!st.done));   // Uhr nur waehrend der Fahrt (nicht in Menues, Pause, Fahrtende)
     if(on){kcal+=P*dt/1000;water+=(P>20?300+3*P:100)*dt/3600;}   // Arbeit in kJ entspricht bei ~24 % Wirkungsgrad etwa gleich vielen kcal; Schweiss grob 0,3 L/h + 3 ml/h je Watt
     const real=hrm.connected&&hrm.live&&hrm.bpm>30;
     if(on&&!real){const tgt=Math.min(185,62+0.42*P);hrE+=(tgt-hrE)*(1-Math.exp(-dt/(tgt>hrE?40:70)));}
@@ -4329,7 +4330,7 @@ function loop(now){
       '<div class="vc vhr"><span class="vhi" style="animation-duration:'+(60/Math.max(40,bpm)).toFixed(2)+'s">♥</span><div class="vv"><b>'+(real?'':'~')+bpm+'</b><small>BPM</small><u style="color:'+ZC[z]+'">Z'+(z+1)+'</u></div><div class="ve" style="background-image:url(&quot;data:image/svg+xml,'+ecg+'&quot;);animation-duration:'+(60/Math.max(40,bpm)*1.6).toFixed(2)+'s"></div></div>'+
       '<div class="vrow"><div class="vc"><small>Ø BPM</small><b>'+(hrN>5?Math.round(hrS/hrN):'–')+'</b></div><div class="vc vk"><span>🔥</span><div><b>'+Math.round(kcal)+'</b><small>kcal</small></div></div></div>'+
       '<div class="vc vw"><span class="vr" style="background:conic-gradient(#2fb4ff '+(pct*360).toFixed(0)+'deg,#1d3a52 0)"><i>💧</i></span><div><small>Wasser</small><b>'+w+'</b></div></div>'+
-      '</div></div>';
+      '</div><div class="vdirt"><i class="vm" style="opacity:'+Math.min(0.42,CKBD*0.55).toFixed(2)+'"></i><i class="vwd" style="opacity:'+Math.min(0.6,CKWET*0.6).toFixed(2)+'"></i></div></div>';
     {const sc=vit.clientWidth*0.661/565,d=vit.firstChild&&vit.querySelector('.vd');if(d&&sc>0)d.style.transform='scale('+sc.toFixed(4)+')';}
   },500);
 }
