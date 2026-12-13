@@ -1549,7 +1549,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     }
   }
   if(RT&&RT.isl){bushes.length=0;const keep=[];for(let i=0;i<tufts.length;i+=5)keep.push(tufts[i]);tufts.length=0;for(let i=0;i<keep.length;i++)tufts.push(keep[i]);}   // Island: keine Struepper, nur wenige Grasbuescheln
-  if(SPEC==='fir')trees.forEach(t=>{t.nr=!!(nearest(allHash,t.x,t.z)&&nD<-1&&(t.sp==='f'||!(CAN&&SPEC==='fir')));});   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
+  if(SPEC==='fir')trees.forEach(t=>{t.nr=!!(nearest(allHash,t.x,t.z)&&nD<36&&(t.sp==='f'||!(CAN&&SPEC==='fir')));});   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
   const trF=trees.filter(t=>t.sp==='f'),trB=trees.filter(t=>t.sp!=='f');
   if(trF.length){
     tiled(trF.filter(t=>!t.nr),firGeo,firMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
@@ -1572,7 +1572,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   if(nearT.length){
     firN.geos.forEach((G,v)=>{tiled(nearT.filter((t,i)=>i%3===v),G,firN.mat,(t,i,m,cx,cz)=>{
       DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw/4.2,t.ch/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
-      const tb=0.85+rnd()*0.3;m.setColorAt(i,TC.setRGB(tb*(0.92+rnd()*0.1),tb,tb*(0.9+rnd()*0.1)));},false,null);});
+      const tb=0.95+rnd()*0.25;m.setColorAt(i,TC.setRGB(tb*(0.92+rnd()*0.1),tb,tb*(0.9+rnd()*0.1)));},false,null);});
     tiled(nearT,firN.coreG,firN.coreMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw/4.2,t.ch/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);},false,null);
   }
   tiled(bushes,foliageGeo,leafMat,(b,i,m,cx,cz)=>{
@@ -2513,7 +2513,7 @@ if(WXLIVE)setTimeout(wxFetch,600);else if(WXFIX||WXSTORM){WX=2;setTimeout(wxAppl
 const M=95,CDA=0.38,RHO=1.2,GRAV=9.81,PMAX=300,BRAKE=260;
 const keys={};
 let running=false,inputMode='keyboard',st;
-const trainer=new Trainer(),click=new ClickPad(),hrm=new HeartRate(),REC=new Rec();let paused=false,gear=0,bleMsg='',lastMenu=null;   // gear: virtuelle Schaltung = Widerstand in %-Steigung (+/-)
+const trainer=new Trainer(),click=new ClickPad(),hrm=new HeartRate(),REC=new Rec(),VIT={hr:0,kcal:0};let paused=false,gear=0,bleMsg='',lastMenu=null;   // gear: virtuelle Schaltung = Widerstand in %-Steigung (+/-)
 let gearUsed=false,toastT=0,AUTOM=false;
 const DIFFN={1:'Leicht',2:'Normal',3:'Hardcore',4:'Eskalation'};
 let diff=1;try{const v=+localStorage.getItem('miworu_diff');if(v>=1&&v<=4)diff=v;}catch(e){}   // Schwierigkeit: 1 Leicht (Steigungen zählen 40 %), 2 Normal
@@ -2642,7 +2642,7 @@ function updateCockFx(now,deg){
 function applyCockpit(){const el=document.getElementById('cockpit');el.src='/assets/ui/cockpit2.png';el.classList.add('c2');}
 applyCockpit();
 const cockpitEl=document.getElementById('cockpit'),glowEl=document.getElementById('glow'),_cd=new THREE.Vector3(),_sv=new THREE.Vector3();
-function reset(){SHK.y=SHK.vy=SHK.r=SHK.vr=0;SHK.i=0;SHK.fi=0;SHK.w=SHK.wv=0;SHK.air=null;st={pos:0,v:0,x:0.4,power:0,t:0,crank:0.6,wheel:0,lean:0,bar:0,pitch:0,done:false};REC.reset();resetJoggers();vanWait=12;VANS&&VANS.forEach(v=>{if(!v.parked){v.active=false;v.g.visible=false;}});}
+function reset(){VIT.hr=0;VIT.kcal=0;SHK.y=SHK.vy=SHK.r=SHK.vr=0;SHK.i=0;SHK.fi=0;SHK.w=SHK.wv=0;SHK.air=null;st={pos:0,v:0,x:0.4,power:0,t:0,crank:0.6,wheel:0,lean:0,bar:0,pitch:0,done:false};REC.reset();resetJoggers();vanWait=12;VANS&&VANS.forEach(v=>{if(!v.parked){v.active=false;v.g.visible=false;}});}
 reset();
 // Vollbild: Esc beendet es (Browser), auf dem Tablet gibt es dafuer das X oben links
 const isFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
@@ -2767,7 +2767,7 @@ function update(dt){
   }
   if(false&&MW&&DARK&&!NIGHT&&st.t-(update.darkT===undefined?-99:update.darkT)>40){update.darkT=st.t;toastEl.textContent='Es ist dunkel · Taste L: Nightride einschalten (Licht an)';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),4500);}   // Hinweis, wenn es dunkel ist und das Licht noch aus ist
   {   // Aufzeichnung fuer den Strava-Export (ca. 1x pro Sekunde): bewusst OHNE Koordinaten, die hinterlegten Strecken werden nicht herausgegeben
-    REC.add(st.t,{d:st.pos,alt:NHN0+PY[Math.min(N,Math.floor(st.pos/SEG))],v:st.v,w:st.power,cad:(tr&&trainer.cadence)||0,hr:hrm.live?hrm.bpm:0});
+    REC.add(st.t,{d:st.pos,alt:NHN0+PY[Math.min(N,Math.floor(st.pos/SEG))],v:st.v,w:st.power,cad:(tr&&trainer.cadence)||0,hr:hrm.live&&hrm.bpm>30?hrm.bpm:Math.round(VIT.hr),kc:VIT.kcal});
   }
   // Ruppeln: Wurzeln und Steine unter dem Rad geben Stöße, Schotter/Trail rauschen leicht
   while(SHK.i<BUMPS.length&&BUMPS[SHK.i].s<st.pos){
@@ -4320,11 +4320,17 @@ function loop(now){
     if(on&&!real){const tgt=Math.min(185,62+0.42*P);hrE+=(tgt-hrE)*(1-Math.exp(-dt/(tgt>hrE?40:70)));}
     const bpm=real?hrm.bpm:Math.round(hrE);
     if(on&&bpm>30){hrS+=bpm*dt;hrN+=dt;}
+    VIT.hr=bpm;VIT.kcal=kcal;
     const z=Math.max(0,Math.min(4,Math.floor((bpm/190-0.5)/0.1))),w=water<1000?Math.round(water)+' ml':(water/1000).toFixed(2).replace('.',',')+' L';
-    vit.innerHTML='<div class="vh"><span class="vhi" style="animation-duration:'+(60/Math.max(40,bpm)).toFixed(2)+'s">♥</span><b>'+(real?'':'~')+bpm+'</b><small>bpm</small><em style="color:'+ZC[z]+'">Z'+(z+1)+'</em></div>'+
-      '<div class="vz">'+ZC.map((c,k)=>'<i style="background:'+c+';opacity:'+(k===z?1:0.25)+'"></i>').join('')+'</div>'+
-      '<div class="vg"><div><b>'+Math.round(kcal)+'</b><small>kcal</small></div><div><b>'+w+'</b><small>Wasser</small></div><div><b>'+(hrN>5?Math.round(hrS/hrN):'–')+'</b><small>Ø bpm</small></div></div>'+
-      '<div class="vn">'+(real?'Puls: Brustgurt · Wasser geschätzt':'Puls und Wasser aus Watt geschätzt')+'</div>';
+    const clk=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),pct=Math.max(0,Math.min(1,water/1500)),bt=hrm.connected?'#4aa3ff':'#6b6f76';
+    const ecg=encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60"><path d="M0 34 L40 34 L50 28 L58 34 L80 34 L88 40 L96 6 L106 54 L114 34 L140 34 L150 26 L162 34 L200 34" fill="none" stroke="#ff3b4d" stroke-width="3.5" stroke-linejoin="round"/></svg>');
+    vit.innerHTML='<img src="'+ASSETS+'vitals_case.webp" alt="" draggable="false"><div class="vs"><div class="vd">'+
+      '<div class="vt"><span class="vb"><i></i></span><span class="vbt" style="color:'+bt+'">ᛒ</span><em>'+clk+'</em></div>'+
+      '<div class="vc vhr"><span class="vhi" style="animation-duration:'+(60/Math.max(40,bpm)).toFixed(2)+'s">♥</span><div class="vv"><b>'+(real?'':'~')+bpm+'</b><small>BPM</small><u style="color:'+ZC[z]+'">Z'+(z+1)+'</u></div><div class="ve" style="background-image:url(&quot;data:image/svg+xml,'+ecg+'&quot;);animation-duration:'+(60/Math.max(40,bpm)*1.6).toFixed(2)+'s"></div></div>'+
+      '<div class="vrow"><div class="vc"><small>Ø BPM</small><b>'+(hrN>5?Math.round(hrS/hrN):'–')+'</b></div><div class="vc vk"><span>🔥</span><div><b>'+Math.round(kcal)+'</b><small>kcal</small></div></div></div>'+
+      '<div class="vc vw"><span class="vr" style="background:conic-gradient(#2fb4ff '+(pct*360).toFixed(0)+'deg,#1d3a52 0)"><i>💧</i></span><div><small>Wasser</small><b>'+w+'</b></div></div>'+
+      '</div></div>';
+    {const sc=vit.clientWidth*0.661/565,d=vit.firstChild&&vit.querySelector('.vd');if(d&&sc>0)d.style.transform='scale('+sc.toFixed(4)+')';}
   },500);
 }
 window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
