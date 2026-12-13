@@ -3611,7 +3611,7 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
       const q=L[1],ex=L[2]||{},w=ex.w||5,hw=ex.h,paved=!ex.u&&hw!=='service'||(hw==='service'&&!ex.u);
       if(ex.u||ex.br)return;
       const pts=[];for(let i=0;i+3<q.length;i+=2){const ax=q[i],az=q[i+1],bx=q[i+2],bz=q[i+3],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(l/2));for(let t=(i?1:0);t<=n;t++)pts.push([ax+(bx-ax)*t/n,az+(bz-az)*t/n]);}
-      const mid=(hw==='primary'||hw==='secondary'||hw==='tertiary'||hw==='trunk'||(hw==='unclassified'&&w>=5.4)),edge=(hw==='primary'||hw==='secondary'||hw==='trunk'),kerb=(hw==='residential'||hw==='living_street'||hw==='tertiary'||hw==='unclassified');
+      const mid=(hw==='primary'||hw==='secondary'||hw==='tertiary'||hw==='trunk'||(hw==='unclassified'&&w>=5.4)),edge=(hw==='primary'||hw==='secondary'||hw==='trunk'),kerb=(hw==='residential'||hw==='living_street'||hw==='tertiary')&&w>=4;   // nur echte Strassen, keine Zufahrten
       const hrAt=i=>HW[i]*(SURF[i]===0?1:SURF[i]===1?1.5:1.7);
       const nearI=p=>{const f=nearest(allHash,p[0],p[1]);return f?{d:nD,i:nI}:null;};
       let dist=0;
@@ -3628,7 +3628,7 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
         const ya=G(a[0],a[1]),yb=G(b[0],b[1]),lift=0.13;
         const cA=[a[0]+nx*w/2,a[1]+nz*w/2],dA=[a[0]-nx*w/2,a[1]-nz*w/2],cB=[b[0]+nx*w/2,b[1]+nz*w/2],dB=[b[0]-nx*w/2,b[1]-nz*w/2];
         const hA1=G(cA[0],cA[1])+lift,hA2=G(dA[0],dA[1])+lift,hB1=G(cB[0],cB[1])+lift,hB2=G(dB[0],dB[1])+lift;
-        const sh=0.9+0.12*fbm(a[0]/4,a[1]/4),pth=(hw==='footway'||hw==='cycleway'||hw==='pedestrian'),cb=pth?0.5:0.4;   // Wege heller als Fahrbahnen
+        const sh=0.9+0.12*fbm(a[0]/4,a[1]/4),pth=(hw==='footway'||hw==='cycleway'||hw==='pedestrian'),cb=pth?0.5:0.46;   // Wege heller als Fahrbahnen
         {const lat=(P_,Q_,t)=>[P_[0]+(Q_[0]-P_[0])*t,P_[1]+(Q_[1]-P_[1])*t];
           const sa=[cA,lat(cA,dA,1/3),lat(cA,dA,2/3),dA],sb=[cB,lat(cB,dB,1/3),lat(cB,dB,2/3),dB],hh=(c)=>G(c[0],c[1])+lift;
           for(let m=0;m<3;m++){const a1=sa[m],a2=sa[m+1],b1=sb[m],b2=sb[m+1];
@@ -3637,9 +3637,9 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
           [[x0+nn[0],y0,z0+nn[1]],[x0-nn[0],y0,z0-nn[1]],[x1+nn[0],y1,z1+nn[1]],[x0-nn[0],y0,z0-nn[1]],[x1-nn[0],y1,z1-nn[1]],[x1+nn[0],y1,z1+nn[1]]].forEach(v=>{MP.push(v[0],v[1],v[2]);MC.push(col[0],col[1],col[2]);});};
         if(mid&&((dist/6)|0)%2===0)flat(a[0],a[1],b[0],b[1],0.14,[0.85,0.85,0.8],ya+0.16,yb+0.16);
         if(edge){const o=w/2-0.35;flat(a[0]+nx*o,a[1]+nz*o,b[0]+nx*o,b[1]+nz*o,0.12,[0.8,0.8,0.76],G(a[0]+nx*o,a[1]+nz*o)+0.16,G(b[0]+nx*o,b[1]+nz*o)+0.16);flat(a[0]-nx*o,a[1]-nz*o,b[0]-nx*o,b[1]-nz*o,0.12,[0.8,0.8,0.76],G(a[0]-nx*o,a[1]-nz*o)+0.16,G(b[0]-nx*o,b[1]-nz*o)+0.16);}
-        if(kerb&&i%1===0){const ang=Math.atan2(dx,dz)-Math.PI/2,ca=[a[0]+nx*(w/2+0.12),a[1]+nz*(w/2+0.12)],cb=[a[0]-nx*(w/2+0.12),a[1]-nz*(w/2+0.12)];
-          box((ca[0]+b[0]+nx*(w/2+0.12))/2,Math.max(hA1,hB1)-0.02,(ca[1]+b[1]+nz*(w/2+0.12))/2,l+0.05,0.2,0.25,ang,0x9b9b96);
-          box((cb[0]+b[0]-nx*(w/2+0.12))/2,Math.max(hA2,hB2)-0.02,(cb[1]+b[1]-nz*(w/2+0.12))/2,l+0.05,0.2,0.25,ang,0x9b9b96);}
+        if(kerb&&i%1===0){/* flacher Bordstein: 3,5 cm hoch, 18 cm breit (vorher 20 x 25 cm = Klotzreihen) */const ang=Math.atan2(dx,dz)-Math.PI/2,ca=[a[0]+nx*(w/2+0.12),a[1]+nz*(w/2+0.12)],cb=[a[0]-nx*(w/2+0.12),a[1]-nz*(w/2+0.12)];
+          box((ca[0]+b[0]+nx*(w/2+0.12))/2,Math.max(hA1,hB1)+0.005,(ca[1]+b[1]+nz*(w/2+0.12))/2,l+0.05,0.035,0.18,ang,0x86847f);
+          box((cb[0]+b[0]-nx*(w/2+0.12))/2,Math.max(hA2,hB2)+0.005,(cb[1]+b[1]-nz*(w/2+0.12))/2,l+0.05,0.035,0.18,ang,0x86847f);}
         if(ex.sw&&!pth){   // Buergersteige (OSM sidewalk=*): hellgraue, leicht erhoehte Streifen mit Randstein
           [[1,nx,nz],[2,-nx,-nz]].forEach(([bit,sx,sz])=>{if(!(ex.sw&bit))return;const off=w/2+0.1+0.85,c0=[a[0]+sx*off,a[1]+sz*off],c1=[b[0]+sx*off,b[1]+sz*off];
             flat(c0[0],c0[1],c1[0],c1[1],1.7,[0.34,0.34,0.33],G(c0[0],c0[1])+0.2,G(c1[0],c1[1])+0.2);
@@ -3687,15 +3687,14 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
     parkSegs.forEach(L=>{   // Parkplaetze (OSM amenity=parking): Flaeche aus Asphalt/Schotter, Randstein und Stellplatzlinien
       const q=L[1],ex=L[2]||{},n=q.length/2;if(n<4)return;
       let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,area=0;for(let i=0;i<n;i++){x0=Math.min(x0,q[i*2]);x1=Math.max(x1,q[i*2]);z0=Math.min(z0,q[i*2+1]);z1=Math.max(z1,q[i*2+1]);const j=(i+1)%n;area+=q[i*2]*q[j*2+1]-q[j*2]*q[i*2+1];}
-      area=Math.abs(area)/2;if(area<40||x1-x0>250||z1-z0>250)return;
+      area=Math.abs(area)/2;if(area<140||x1-x0>250||z1-z0>250)return;   // kleine Flaechen (Einfahrten, Stellplatz am Haus) weglassen
       const inP=(x,z)=>{let c=false;for(let u=0,w=n-1;u<n;w=u++){if((q[u*2+1]>z)!==(q[w*2+1]>z)&&x<(q[w*2]-q[u*2])*(z-q[u*2+1])/(q[w*2+1]-q[u*2+1])+q[u*2])c=!c;}return c;};
-      const col=ex.u?[0.3,0.27,0.22]:[0.12,0.125,0.13],cs=1.6,lift=0.1;
+      const col=ex.u?[0.3,0.27,0.22]:[0.34,0.34,0.35],cs=1.6,lift=0.1;   // Asphaltgrau statt Schwarz
       if(!DOP_RAW)for(let x=x0;x<x1;x+=cs)for(let z=z0;z<z1;z+=cs){if(!inP(x+cs/2,z+cs/2))continue;   // mit Luftbild: kein schwarzer Fuellflaeche, das Foto zeigt den echten Belag
         if(nearest(allHash,x+cs/2,z+cs/2)&&nD<HW[nI]+1.2)continue;   // nicht ueber die eigene Strecke legen: dort bleibt der Weg sichtbar, keine schwarzen Keile ueber dem Asphaltweg
         const sh=0.92+0.1*fbm(x/5,z/5),P4=[[x,z],[x+cs,z],[x,z+cs],[x+cs,z],[x+cs,z+cs],[x,z+cs]];
         P4.forEach(v=>{RP.push(v[0],G(v[0],v[1])+lift,v[1]);RC.push(col[0]*sh,col[1]*sh,col[2]*sh);});}
-      // Randstein entlang der Kante
-      if(!DOP_RAW)for(let i=0;i<n;i++){const j=(i+1)%n;flat(q[i*2],q[i*2+1],q[j*2],q[j*2+1],0.22,[0.5,0.5,0.48],G(q[i*2],q[i*2+1])+lift+0.04,G(q[j*2],q[j*2+1])+lift+0.04);}
+      // kein Randstein: die hellen Klötze an der Kante sahen auf Haengen wie Treppenstufen aus
       if(!ex.u&&area>150){   // Stellplatzlinien: ausgerichtet an der laengsten Kante, Reihen 5 m tief, 6 m Fahrgasse
         let bl=0,ang=0;for(let i=0;i<n;i++){const j=(i+1)%n,dx=q[j*2]-q[i*2],dz=q[j*2+1]-q[i*2+1],l=Math.hypot(dx,dz);if(l>bl){bl=l;ang=Math.atan2(dz,dx);}}
         const ux=Math.cos(ang),uz=Math.sin(ang),vx=-uz,vz=ux,cx=(x0+x1)/2,cz=(z0+z1)/2,R=Math.hypot(x1-x0,z1-z0)/2+2;
