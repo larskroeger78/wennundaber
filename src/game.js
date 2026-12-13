@@ -1258,24 +1258,31 @@ else{
     gravelMat.alphaMap=canvasTex(64,4,(g,w,h)=>{const ag=g.createLinearGradient(0,0,w,0);ag.addColorStop(0,'#000');ag.addColorStop(0.25,'#fff');ag.addColorStop(0.75,'#fff');ag.addColorStop(1,'#000');g.fillStyle=ag;g.fillRect(0,0,w,h);},true);
     gravelMat.alphaMap.encoding=THREE.LinearEncoding;gravelMat.needsUpdate=true;}});
   surfRuns((sf,a,b)=>{ribbon(Math.max(0,a-2),Math.min(N,b+2),sf===0?1:(sf===1?1.5:((RT&&RT.isl)?0.9:1.3)),sf===0?asphaltMat:(sf===1?gravelMat:trailMat),sf===0?8:5,sf===0?0.05:0.07);});
-  // Asphalt: beidseitig Bordsteinkante (ca. 12 cm hoch, 15 cm breit) und daneben ein kleiner Entwaesserungsgraben (ca. 25 cm breit, 15 cm tief)
-  const kerbMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  const KP=[[0,0,0.62],[0.005,0.12,0.7],[0.15,0.12,0.74],[0.155,0.0,0.5],[0.27,-0.115,0.3],[0.4,-0.115,0.3],[0.58,0.035,0.36],[1.1,null,0.4]];   // [Abstand vom Fahrbahnrand, Hoehe rel. Fahrbahn, Helligkeit]
+  // Asphalt: schmaler, flacher Bordstein (2 cm hoch, 18 cm breit, feine Steinstruktur, Fugen nur alle 2 m) nur an normalen Strassen: nicht in Kurven, nicht auf Parkplaetzen/Plaetzen (breit oder viele Wegstuecke dicht nebeneinander)
+  const kerbTex=canvasTex(64,128,(g,w,h)=>{g.fillStyle='#8d8a84';g.fillRect(0,0,w,h);for(let i=0;i<420;i++){const v=rnd();g.fillStyle='rgba('+(v<0.5?'70,68,64':'215,212,205')+','+(0.10+rnd()*0.16)+')';g.fillRect(rnd()*w,rnd()*h,1+rnd()*2.5,1+rnd()*2);}g.fillStyle='rgba(60,58,54,0.45)';g.fillRect(0,h-2,w,2);},true);
+  const kerbMat=new THREE.MeshLambertMaterial({map:kerbTex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+  const KP=[[0,0,0],[0.004,0.02,0.02],[0.18,0.02,0.9],[0.185,0,1]];   // [Abstand vom Fahrbahnrand, Hoehe rel. Fahrbahn, u]
+  const kOK=new Uint8Array(N+1),kCell=new Map();
+  for(let i=0;i<=N;i++){const k=Math.floor(PX[i]/8)+','+Math.floor(PZ[i]/8);let a=kCell.get(k);if(!a)kCell.set(k,a=[]);a.push(i);}
+  for(let i=0;i<N;i++){
+    let ok=SURF[i]===0&&Math.abs(KV[i])<0.035&&HW[i]<5;
+    if(ok){const cx=Math.floor(PX[i]/8),cz=Math.floor(PZ[i]/8);
+      for(let dx=-1;dx<=1&&ok;dx++)for(let dz=-1;dz<=1&&ok;dz++){const a=kCell.get((cx+dx)+','+(cz+dz));if(a)for(let q=0;q<a.length;q++){const j=a[q];if(Math.abs(j-i)>30&&Math.hypot(PX[j]-PX[i],PZ[j]-PZ[i])<10){ok=false;break;}}}}
+    kOK[i]=ok?1:0;}
+  for(let i=1;i<N-1;i++)if(kOK[i]&&!kOK[i-1]&&!kOK[i+1])kOK[i]=0;
   function kerbStrip(i0,i1){
     const cnt=i1-i0+1,P=KP.length;
     for(let sd=-1;sd<=1;sd+=2){
-      const pos=new Float32Array(cnt*P*3),cl=new Float32Array(cnt*P*3),idx=[];
-      for(let k=0;k<cnt;k++){
-        const i=i0+k,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),w=HW[i]*sd;
-        const ex=PX[i]+rx*w,ez=PZ[i]+rz*w;let yR=PY[i]+0.05;if(useDem)yR=Math.min(PY[i]+0.65,Math.max(PY[i]-0.55,gnd(ex,ez)+0.13));
-        for(let c=0;c<P;c++){
-          const d=KP[c][0],x=PX[i]+rx*(w+sd*d),z=PZ[i]+rz*(w+sd*d),o=(k*P+c)*3,g=gnd(x,z);
-          let y=KP[c][1]===null?g+0.01:yR+KP[c][1];if(c>=4)y=Math.max(y,g+0.005);
-          pos[o]=x;pos[o+1]=y;pos[o+2]=z;const b=KP[c][2];cl[o]=b;cl[o+1]=b*0.98;cl[o+2]=b*0.92;
-        }
-        if(k<cnt-1)for(let c=0;c<P-1;c++){const a=k*P+c,b=a+1,d2=a+P,e=d2+1;if(sd>0)idx.push(a,b,d2,b,e,d2);else idx.push(a,d2,b,b,d2,e);}
-      }
-      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(cl,3));g.setIndex(idx);g.computeVertexNormals();
+      const pos=[],uv=[],idx=[];let vc=0;
+      for(let i=i0;i<i1;i++){
+        if(!(kOK[i]&&kOK[i+1])){continue;}
+        for(let e=0;e<2;e++){const ii=i+e,h=HS[ii],rx=-Math.cos(h),rz=Math.sin(h),w=HW[ii]*sd;
+          const ex=PX[ii]+rx*w,ez=PZ[ii]+rz*w;let yR=PY[ii]+0.05;if(useDem)yR=Math.min(PY[ii]+0.65,Math.max(PY[ii]-0.55,gnd(ex,ez)+0.13));
+          for(let c=0;c<P;c++){const d=KP[c][0];pos.push(PX[ii]+rx*(w+sd*d),yR+KP[c][1]+0.004,PZ[ii]+rz*(w+sd*d));uv.push(KP[c][2],ii*SEG/2);}}
+        for(let c=0;c<P-1;c++){const a=vc+c,b=a+1,d2=a+P,e2=d2+1;if(sd>0)idx.push(a,b,d2,b,e2,d2);else idx.push(a,d2,b,b,d2,e2);}
+        vc+=2*P;}
+      if(!idx.length)continue;
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
       const m=new THREE.Mesh(g,kerbMat);m.receiveShadow=true;scene.add(m);
     }
   }
@@ -1349,6 +1356,42 @@ const texBirch=canvasTex(64,128,(g,w,h)=>{
 },true);
 texBirch.repeat.set(1,3);
 const firMat=new THREE.MeshLambertMaterial({map:texFir,side:THREE.DoubleSide});seaPatch(firMat,'fir',true);
+// Nah-Tanne (LOD): einzelne haengende Zweige als Alpha-Karten (Mittelrippe, Seitentriebe, Nadelbesatz), nach Fotovorlage; Krone 12 m hoch, Radius ca. 3,6 m (Nennmass)
+const firN=(function(){
+  let sd=7;const fr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  const cv=document.createElement('canvas');cv.width=128;cv.height=256;const g=cv.getContext('2d');
+  const rib=(x0,y0,x1,y1,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();};
+  rib(64,254,64,6,'#4a3a2a',2.2);
+  for(let k=0;k<26;k++){const t=k/25,y=244-t*226,len=(56*(1-0.82*Math.pow(t,1.15)))+3;
+    for(const sg of[-1,1]){const ex=64+sg*len*0.92,ey=y-len*0.55;rib(64,y,ex,ey,'#34502a',1.4);
+      const nn=Math.max(3,Math.round(len/4.5));
+      for(let n=1;n<=nn;n++){const u=n/nn,px=64+(ex-64)*u,py=y+(ey-y)*u,nl=8+6*(1-t*0.5)+fr()*3;
+        for(const q of[-1,1]){const an=Math.atan2(ey-y,ex-64)+q*(0.95+fr()*0.3);
+          g.strokeStyle='hsl('+(104+fr()*20)+','+(38+fr()*22)+'%,'+(20+fr()*14+(t>0.8?10:0)+(u>0.85?9:0))+'%)';g.lineWidth=2.3;
+          g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.cos(an)*nl,py+Math.sin(an)*nl);g.stroke();}}}}
+  for(let n=0;n<14;n++){const y=6+n*3.2;for(const q of[-1,1]){g.strokeStyle='hsl(112,48%,36%)';g.lineWidth=1.7;g.beginPath();g.moveTo(64,y);g.lineTo(64+q*7,y-5);g.stroke();}}
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  const mat=new THREE.MeshLambertMaterial({map:tex,alphaTest:0.45,side:THREE.DoubleSide});
+  function geo(seed){
+    sd=seed;const pos=[],uv=[],ix=[];let vc=0;const crown=12,N=15,Rmax=3.3+fr()*0.5;
+    for(let i=0;i<N;i++){
+      const f=i/(N-1),y0=f*crown*0.93,R=Rmax*Math.pow(1-f,0.92)+0.3,B=i<3?8:(i<9?7:6),off=fr()*6.28;
+      for(let b=0;b<B;b++){
+        const a=off+(b+fr()*0.5-0.25)/B*6.2832,L=R*(0.8+0.3*fr()),w=Math.max(0.7,L*0.62),ca=Math.cos(a),sa=Math.sin(a);
+        for(const rho of[-0.36,0.36]){
+          const b0=vc;
+          for(let k=0;k<=3;k++){const t=k/3,d=0.12+t*L,y=y0+L*(0.07*t-0.30*t*t)+(fr()-0.5)*0.03;
+            for(const side of[-1,1]){const o=side*w*0.5*(0.35+0.65*Math.min(1,t*3));
+              pos.push(ca*d-sa*o*Math.cos(rho),y+Math.abs(o)*Math.sin(rho)*side,sa*d+ca*o*Math.cos(rho));uv.push(side<0?0:1,t);vc++;}}
+          for(let k=0;k<3;k++){const q=b0+k*2;ix.push(q,q+1,q+2,q+1,q+3,q+2);}
+        }
+      }
+    }
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setIndex(ix);G.computeVertexNormals();return G;
+  }
+  const coreG=new THREE.ConeGeometry(0.72,12,10,1,true);coreG.translate(0,6,0);
+  return {mat:mat,geos:[geo(11),geo(23),geo(37)],coreG:coreG,coreMat:new THREE.MeshLambertMaterial({color:0x1d3a1b,side:THREE.DoubleSide})};
+})();
 const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
 
 (function plant(){
@@ -1506,15 +1549,16 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     }
   }
   if(RT&&RT.isl){bushes.length=0;const keep=[];for(let i=0;i<tufts.length;i+=5)keep.push(tufts[i]);tufts.length=0;for(let i=0;i<keep.length;i++)tufts.push(keep[i]);}   // Island: keine Struepper, nur wenige Grasbuescheln
+  if(SPEC==='fir')trees.forEach(t=>{t.nr=!!(nearest(allHash,t.x,t.z)&&nD<-1&&(t.sp==='f'||!(CAN&&SPEC==='fir')));});   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
   const trF=trees.filter(t=>t.sp==='f'),trB=trees.filter(t=>t.sp!=='f');
   if(trF.length){
-    tiled(trF,firGeo,firMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
+    tiled(trF.filter(t=>!t.nr),firGeo,firMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
       const tb=1.1+rnd()*0.6;m.setColorAt(i,TC.setRGB(tb*(0.85+rnd()*0.2),tb,tb*(0.8+rnd()*0.2)));},true,null);
     tiled(trF,trunkGeo,trunkMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(t.rad,t.H-t.ch*0.45,t.rad);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
       const tg=0.65+rnd()*0.6;m.setColorAt(i,TC.setRGB(tg,tg*0.97,tg*0.92));},true,null);
   }
   const SPB=(CAN&&SPEC==='fir')?null:SPEC;   // Laubbaeume in Nadelwald-Strecken: normale Laubdarstellung
-  tiled(trB,SPB==='fir'?firGeo:foliageGeo,SPB==='fir'?firMat:leafMat,(t,i,m,cx,cz)=>{
+  tiled(SPB==='fir'?trB.filter(t=>!t.nr):trB,SPB==='fir'?firGeo:foliageGeo,SPB==='fir'?firMat:leafMat,(t,i,m,cx,cz)=>{
     DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
     if(SPB==='fir'){const tb=1.1+rnd()*0.6;m.setColorAt(i,TC.setRGB(tb*(0.85+rnd()*0.2),tb,tb*(0.8+rnd()*0.2)));}
     else if(SPB==='birch'){const tb=0.95+rnd()*0.4;m.setColorAt(i,TC.setRGB(tb*1.08,tb*1.12,tb*0.6));}
@@ -1524,6 +1568,13 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(t.rad,t.H-t.ch*0.45,t.rad);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
     const tg=SPB==='birch'?0.85+rnd()*0.25:0.65+rnd()*0.6;m.setColorAt(i,TC.setRGB(tg,tg*0.97,tg*0.92));
   },true,null);
+  const nearT=trees.filter(t=>t.nr);
+  if(nearT.length){
+    firN.geos.forEach((G,v)=>{tiled(nearT.filter((t,i)=>i%3===v),G,firN.mat,(t,i,m,cx,cz)=>{
+      DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw/4.2,t.ch/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
+      const tb=0.85+rnd()*0.3;m.setColorAt(i,TC.setRGB(tb*(0.92+rnd()*0.1),tb,tb*(0.9+rnd()*0.1)));},false,null);});
+    tiled(nearT,firN.coreG,firN.coreMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw/4.2,t.ch/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);},false,null);
+  }
   tiled(bushes,foliageGeo,leafMat,(b,i,m,cx,cz)=>{
     DUM.rotation.set(0,rnd()*6.283,0);DUM.position.set(b.x-cx,b.y,b.z-cz);DUM.scale.set(b.w,b.h,b.w);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
     const bb=0.75+rnd()*0.4;m.setColorAt(i,TC.setRGB(bb,bb*1.05,bb*0.7));
@@ -2195,11 +2246,11 @@ if(OSM){
   const hitsRoute=P=>{   // Strecke laeuft durch das Gebaeude (oder dicht an der Wand): entfernen
     if(P.length<6)return false;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
     for(let i=0;i<P.length;i+=2){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);z0=Math.min(z0,P[i+1]);z1=Math.max(z1,P[i+1]);}
-    for(let cx=Math.floor((x0-1)/CELL);cx<=Math.floor((x1+1)/CELL);cx++)for(let cz=Math.floor((z0-1)/CELL);cz<=Math.floor((z1+1)/CELL);cz++){
+    for(let cx=Math.floor((x0-8)/CELL);cx<=Math.floor((x1+8)/CELL);cx++)for(let cz=Math.floor((z0-8)/CELL);cz<=Math.floor((z1+8)/CELL);cz++){
       const a=allHash.get((cx+500)*1000+cz+500);if(!a)continue;
-      for(let k=0;k<a.length;k++){const x=PX[a[k]],z=PZ[a[k]];if(x<x0-1||x>x1+1||z<z0-1||z>z1+1)continue;
+      for(let k=0;k<a.length;k++){const x=PX[a[k]],z=PZ[a[k]];if(x<x0-8||x>x1+8||z<z0-8||z>z1+8)continue;
         {let c=false;for(let u=0,w=P.length-2;u<P.length;w=u,u+=2){if((P[u+1]>z)!==(P[w+1]>z)&&x<(P[w]-P[u])*(z-P[u+1])/(P[w+1]-P[u+1])+P[u])c=!c;}if(c)return true;}
-        for(let i=0;i<P.length;i+=2){const ax=P[i],az=P[i+1],bx=P[(i+2)%P.length],bz=P[(i+3)%P.length],dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),ex=ax+dx*t-x,ez=az+dz*t-z;if(ex*ex+ez*ez<0.64)return true;}
+        for(let i=0;i<P.length;i+=2){const ax=P[i],az=P[i+1],bx=P[(i+2)%P.length],bz=P[(i+3)%P.length],dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),ex=ax+dx*t-x,ez=az+dz*t-z;{const hq=Math.max(0.8,(HW[a[k]]||2)+0.5);if(ex*ex+ez*ez<hq*hq)return true;}}
       }}
     return false;};
   const buildLod2=()=>{
@@ -2216,7 +2267,7 @@ if(OSM){
         t=THREE.ShapeUtils.triangulateShape(pr,[]);}
       return {t:t,n:[nx/l,ny/l,nz/l]};
     };
-    let curTop=0;const pushT=(arr,carr,V,t,col,sh)=>{t.forEach(tr=>tr.forEach(k=>{arr.push(V[k][0],V[k][1],V[k][2]);carr.push(col.r*sh,col.g*sh,col.b*sh);if(arr===wP){wT.push(curTop);wU.push(curU0);wLn.push(curL);}else if(arr===wP2)wT2.push(curTop);}));};
+    let curTop=0;const pushT=(arr,carr,V,t,col,sh)=>{t.forEach(tr=>tr.forEach(k=>{arr.push(V[k][0],V[k][1],V[k][2]);carr.push(col.r*sh,col.g*sh,col.b*sh);if(arr===wP){wT.push(curTop-0.6);wU.push(curU0);wLn.push(curL);}else if(arr===wP2)wT2.push(curTop);}));};
     const flatC=new THREE.Color(0x5f5c59);
     const RSG=new Map(),RK=(x,z)=>Math.floor(x/60)*100000+Math.floor(z/60);ROADSEG.forEach(r=>{const x0=Math.floor((Math.min(r[0],r[2])-60)/60),x1=Math.floor((Math.max(r[0],r[2])+60)/60),z0=Math.floor((Math.min(r[1],r[3])-60)/60),z1=Math.floor((Math.max(r[1],r[3])+60)/60);if((x1-x0+1)*(z1-z0+1)>400)return;for(let a=x0;a<=x1;a++)for(let c=z0;c<=z1;c++){const k=a*100000+c;(RSG.get(k)||RSG.set(k,[]).get(k)).push(r);}});
     const houseExtras=(Hh,pitched)=>{   // Tuer zur Strasse, Stufe, Vordach, Schornstein, Muelltonnen, Vorgartenhecke
