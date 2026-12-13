@@ -1297,33 +1297,28 @@ applyPhoto(trunkMat,'tree_bark_03',2,7,{normal:false,color:new THREE.Color(0.75,
 const DUM=new THREE.Object3D(),TC=new THREE.Color();
 // Baumart je Strecke: Wuppertal/Hagen/Iserlohn dichte Fichten (Nadelwald), Bergkamen Birken; andere Strecken wie bisher
 const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?'fir':(RT===ROUTES.tour2?'birch':null);
-const firGeo=(function(){   // Nordmanntanne nach Foto: Astkraenze aus einzelnen, leicht haengenden Zweigen (Luecken dazwischen, dunkler Kern), keine geschlossenen Kegelschirme
-  const pos=[],nrm=[],uv=[],T=9,hs=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v);};
-  const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0],U[q][1]);const l=Math.hypot(N[0],N[1],N[2]);nrm.push(N[0]/l,N[1]/l,N[2]/l);}};
+const firGeo=(function(){   // dichte Tanne: 8 ueberlappende, unten ausgefranste Aststockwerke plus geschlossener Kern, keine Luecken zwischen den Stockwerken
+  const pos=[],nrm=[],uv=[],S=12,T=7,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
+  const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0],U[q][1]);const l=Math.hypot(N[q][0],N[q][1],N[q][2]);nrm.push(N[q][0]/l,N[q][1]/l,N[q][2]/l);}};
   for(let i=0;i<T;i++){
-    const f=i/(T-1),yb=0.06+i*0.098,R=0.60*(1-f*0.86),B=i<3?7:(i<6?9:11);
-    for(let k=0;k<B;k++){
-      const a=(k+hs(k,i)*0.6-0.3+(i%2)*0.5)/B*6.2832,len=R*(0.8+0.3*hs(i,k+5)),w=0.12*len+0.05,dr=0.05+0.05*hs(k,i+9);
-      const ca=Math.cos(a),sa=Math.sin(a),px=-sa,pz=ca;
-      const pt=(d,o,y)=>[ca*d+px*o,y,sa*d+pz*o];
-      const y0=yb+0.07,y1=yb+0.04,y2=yb-dr;   // Zweig steigt kaum an, Spitze haengt leicht
-      const A=pt(0.04,-w*0.4,y0),Bq=pt(0.04,w*0.4,y0),C=pt(len*0.55,-w,y1),D=pt(len*0.55,w,y1),E=pt(len,0,y2);
-      const n=[ca*0.35,1,sa*0.35];
-      tri([A,Bq,C],[[0.2,0],[0.8,0],[0,0.55]],n);tri([Bq,D,C],[[0.8,0],[1,0.55],[0,0.55]],n);tri([C,D,E],[[0,0.55],[1,0.55],[0.5,1]],n);
+    const yb=i*0.1,hh=0.3,r=0.54*(1-i*0.105),ph=i*0.7;
+    for(let k=0;k<S;k++){
+      const a0=ph+k/S*6.2832,a1=ph+(k+1)/S*6.2832,am=(a0+a1)/2,j0=jt(k%S,i),j1=jt((k+1)%S,i);
+      const P=[[Math.cos(a0)*r*j0,yb-(k%2?0.03:0),Math.sin(a0)*r*j0],[Math.cos(a1)*r*j1,yb-((k+1)%2?0.03:0),Math.sin(a1)*r*j1],[Math.cos(am)*r*0.05,yb+hh,Math.sin(am)*r*0.05]];
+      tri(P,[[k/S*2,i*0.12],[(k+1)/S*2,i*0.12],[(k+0.5)/S*2,i*0.12+0.35]],[[Math.cos(a0),0.55,Math.sin(a0)],[Math.cos(a1),0.55,Math.sin(a1)],[Math.cos(am),0.9,Math.sin(am)]]);
     }
   }
-  for(let k=0;k<6;k++){const a0=k/6*6.2832,a1=(k+1)/6*6.2832,am=(a0+a1)/2;   // dunkler Kern
-    tri([[Math.cos(a0)*0.2,0.05,Math.sin(a0)*0.2],[Math.cos(a1)*0.2,0.05,Math.sin(a1)*0.2],[0,1,0]],[[0,0.05],[0.2,0.05],[0.1,0.2]],[Math.cos(am),0.9,Math.sin(am)]);}
+  for(let k=0;k<6;k++){const a0=k/6*6.2832,a1=(k+1)/6*6.2832,am=(a0+a1)/2;   // Kern
+    tri([[Math.cos(a0)*0.2,0.05,Math.sin(a0)*0.2],[Math.cos(a1)*0.2,0.05,Math.sin(a1)*0.2],[0,1,0]],[[k/6,0.2],[(k+1)/6,0.2],[(k+0.5)/6,0.6]],[[Math.cos(a0),0.4,Math.sin(a0)],[Math.cos(a1),0.4,Math.sin(a1)],[Math.cos(am),0.9,Math.sin(am)]]);}
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   return g;
 })();
-const texFir=canvasTex(128,128,(g,w,h)=>{   // Zweigspray: Mittelrippe laengs (v), Nadeln fischgraetenartig, Spitze heller wie Neutrieb
-  g.fillStyle='#1f3d1c';g.fillRect(0,0,w,h);
-  for(let i=0;i<900;i++){const y=rnd()*h,x=rnd()*w,l=5+rnd()*9,s=rnd()<0.5?-1:1,an=Math.PI/2+s*(0.5+rnd()*0.6),t=1-y/h;
-    g.strokeStyle='hsl('+(100+rnd()*22)+','+(34+rnd()*20)+'%,'+(15+rnd()*16+(y>h*0.6?8:0))+'%)';g.lineWidth=1+rnd()*0.9;
+const texFir=canvasTex(128,128,(g,w,h)=>{
+  g.fillStyle='#3c6530';g.fillRect(0,0,w,h);
+  for(let i=0;i<520;i++){const x=rnd()*w,y=rnd()*h,l=6+rnd()*14,an=Math.PI/2+(rnd()-0.5)*1.6;
+    g.strokeStyle='hsl('+(100+rnd()*28)+','+(28+rnd()*22)+'%,'+(14+rnd()*22)+'%)';g.lineWidth=1+rnd()*1.5;
     g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(an)*l,y+Math.sin(an)*l);g.stroke();}
-  g.strokeStyle='#4a3a26';g.lineWidth=1.5;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();
 },true);
 const texBirch=canvasTex(64,128,(g,w,h)=>{
   g.fillStyle='#e4e1d8';g.fillRect(0,0,w,h);
@@ -1346,11 +1341,11 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     if(RT&&RT.isl)return;   // Island (Hengill): baumlose Vulkanlandschaft, nur Moos, Geroell und Lavafelder
     let alpK=1;if(RT&&RT.alp){const el=NHN0+gnd(x,z);if(el>2260)return;alpK=1-0.55*sstep(1750,2250,el);}   // Alpen: Baumgrenze bei rund 2250 m, darunter werden die Nadelbaeume (Fichte/Zirbe) mit der Hoehe kleiner
     let H=(7+rnd()*7)*scale,cw=(3.6+rnd()*3.4)*scale,ch=H*(0.5+rnd()*0.18);
-    if(SPEC==='fir'){H=(15+rnd()*11)*scale;cw=(3.2+rnd()*2.0)*scale;ch=Math.max(H*0.25,Math.min(H*0.95,H-(1.8+rnd()*1.0)));}   // wie im Foto: freier Stamm nur bis ca. 2 m, dann beginnt der Astkranz
+    if(SPEC==='fir'){H=(15+rnd()*11)*scale;cw=(3.2+rnd()*2.0)*scale;ch=Math.max(H*0.25,Math.min(H*(0.84+rnd()*0.08),H-8.3));}   // Nadeln erst ab ca. 8 m Hoehe: man faehrt weit unter den Aesten durch
     else if(SPEC==='birch'){H=(9+rnd()*6)*scale;cw=(2.8+rnd()*2.2)*scale;ch=H*(0.5+rnd()*0.15);}
     if(alpK<1){H*=alpK;cw*=0.65+0.35*alpK;ch=Math.max(H*0.25,Math.min(ch,H-Math.min(8.3,H*0.6)));}
     if(SPEC==='fir'&&nearest(allHash,x,z)&&nD<10)cw*=0.7;
-    if(nearest(allHash,x,z)&&(ROUTE?SURF[nI]===2:nI>=iTrail-3)&&nD<8){H=Math.max(H,9+rnd()*3);ch=Math.min(ch,H-(SPEC==='fir'?3.6:4.8));}
+    if(nearest(allHash,x,z)&&(ROUTE?SURF[nI]===2:nI>=iTrail-3)&&nD<8){H=Math.max(H,9+rnd()*3);ch=Math.min(ch,H-(SPEC==='fir'?8.8:4.8));}
     trees.push({x:x,y:gnd(x,z)-0.2,z:z,H:H,cw:cw,ch:ch,rad:(SPEC==='birch'?0.07+rnd()*0.07:SPEC==='fir'?0.16+rnd()*0.12:0.11+rnd()*0.14),rot:rnd()*6.283});
   }
   if(!ROUTE)for(let gx=-560;gx<=560;gx+=7)for(let gz=-560;gz<=560;gz+=7){
@@ -1371,7 +1366,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       if(h<5.5){if(rnd()<0.85)bushes.push({x:x,y:gnd(x,z)-0.1,z:z,w:Math.max(0.9,r*1.7),h:Math.max(0.7,h*0.75)});continue;}
       const ratio=h/Math.max(1,r),dark=nMed>0&&nir>0&&nir<nMed*0.8;
       const bright=nMed>0&&nir>nMed*1.12,fir=SPEC==='fir'?!(bright&&ratio<5.5):(h>9&&((ratio>6.5)||(dark&&ratio>3.6)));   // schmal und hoch (und im Infrarot dunkel) = Nadelbaum
-      if(fir){trees.push({sp:'f',x:x,y:gnd(x,z)-0.2,z:z,H:h,cw:Math.max(2,r*2.1),ch:Math.max(h*0.3,Math.min(h*0.95,h-(SPEC==='fir'?1.8+rnd()*1.0:4.3))),rad:0.16+rnd()*0.1,rot:rnd()*6.283});continue;}
+      if(fir){trees.push({sp:'f',x:x,y:gnd(x,z)-0.2,z:z,H:h,cw:Math.max(2,r*2.1),ch:Math.max(h*0.3,Math.min(h*(0.82+rnd()*0.08),h-4.3)),rad:0.16+rnd()*0.1,rot:rnd()*6.283});continue;}
       const ch=h*(0.5+rnd()*0.15);
       trees.push({sp:'b',x:x,y:gnd(x,z)-0.2,z:z,H:h,cw:Math.max(1.6,r*1.55),ch:Math.min(ch,h-2.2),rad:0.07+rnd()*0.07,rot:rnd()*6.283});
     }
