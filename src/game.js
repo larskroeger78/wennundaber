@@ -1258,6 +1258,28 @@ else{
     gravelMat.alphaMap=canvasTex(64,4,(g,w,h)=>{const ag=g.createLinearGradient(0,0,w,0);ag.addColorStop(0,'#000');ag.addColorStop(0.25,'#fff');ag.addColorStop(0.75,'#fff');ag.addColorStop(1,'#000');g.fillStyle=ag;g.fillRect(0,0,w,h);},true);
     gravelMat.alphaMap.encoding=THREE.LinearEncoding;gravelMat.needsUpdate=true;}});
   surfRuns((sf,a,b)=>{ribbon(Math.max(0,a-2),Math.min(N,b+2),sf===0?1:(sf===1?1.5:((RT&&RT.isl)?0.9:1.3)),sf===0?asphaltMat:(sf===1?gravelMat:trailMat),sf===0?8:5,sf===0?0.05:0.07);});
+  // Asphalt: beidseitig Bordsteinkante (ca. 12 cm hoch, 15 cm breit) und daneben ein kleiner Entwaesserungsgraben (ca. 25 cm breit, 15 cm tief)
+  const kerbMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const KP=[[0,0,0.62],[0.005,0.12,0.7],[0.15,0.12,0.74],[0.155,0.0,0.5],[0.27,-0.115,0.3],[0.4,-0.115,0.3],[0.58,0.035,0.36],[1.1,null,0.4]];   // [Abstand vom Fahrbahnrand, Hoehe rel. Fahrbahn, Helligkeit]
+  function kerbStrip(i0,i1){
+    const cnt=i1-i0+1,P=KP.length;
+    for(let sd=-1;sd<=1;sd+=2){
+      const pos=new Float32Array(cnt*P*3),cl=new Float32Array(cnt*P*3),idx=[];
+      for(let k=0;k<cnt;k++){
+        const i=i0+k,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),w=HW[i]*sd;
+        const ex=PX[i]+rx*w,ez=PZ[i]+rz*w;let yR=PY[i]+0.05;if(useDem)yR=Math.min(PY[i]+0.65,Math.max(PY[i]-0.55,gnd(ex,ez)+0.13));
+        for(let c=0;c<P;c++){
+          const d=KP[c][0],x=PX[i]+rx*(w+sd*d),z=PZ[i]+rz*(w+sd*d),o=(k*P+c)*3,g=gnd(x,z);
+          let y=KP[c][1]===null?g+0.01:yR+KP[c][1];if(c>=4)y=Math.max(y,g+0.005);
+          pos[o]=x;pos[o+1]=y;pos[o+2]=z;const b=KP[c][2];cl[o]=b;cl[o+1]=b*0.98;cl[o+2]=b*0.92;
+        }
+        if(k<cnt-1)for(let c=0;c<P-1;c++){const a=k*P+c,b=a+1,d2=a+P,e=d2+1;if(sd>0)idx.push(a,b,d2,b,e,d2);else idx.push(a,d2,b,b,d2,e);}
+      }
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(cl,3));g.setIndex(idx);g.computeVertexNormals();
+      const m=new THREE.Mesh(g,kerbMat);m.receiveShadow=true;scene.add(m);
+    }
+  }
+  surfRuns((sf,a,b)=>{if(sf===0)kerbStrip(Math.max(0,a-2),Math.min(N,b+2));});
 }
 
 await BOOT('Pflanze Bäume und Büsche …',40);
