@@ -2191,12 +2191,11 @@ if(OSM){
         const upper=!ground&&Math.random()<0.07,type=upper?3:(Math.random()*5)|0;   // 3 = Balkontuer
         let ww=[1.15,0.75,1.7,1.0,1.2][type]*px*R(0.92,1.08),wh=(type===3?2.0:ground?1.35:1.5)*px*R(0.94,1.06);
         if(type===3)ww=1.0*px;
-        const y0=type===3?cy+0.55*px-wh:cy-wh/2;
-        x.fillStyle='#dcd6c9';x.fillRect(cx-ww/2-12,y0-12,ww+24,wh+24);   // Laibung: Mauertiefe rund ums Fenster, oben und links im Schatten, rechts hell
-        x.fillStyle='rgba(40,35,28,0.38)';x.fillRect(cx-ww/2-12,y0-12,ww+24,9);
-        x.fillStyle='rgba(40,35,28,0.24)';x.fillRect(cx-ww/2-12,y0-12,9,wh+24);
-        x.fillStyle='rgba(255,255,255,0.28)';x.fillRect(cx+ww/2+3,y0-3,9,wh+15);
-        x.fillStyle='rgba(60,52,42,0.22)';x.fillRect(cx-ww/2-12,y0+wh+3,ww+24,9);
+        const y0=Math.max(66,type===3?cy+0.55*px-wh:cy-wh/2);   // oberste Reihe: mindestens rund 0,8 m Abstand zur Dachkante (Balkontueren reichten bis ganz nach oben)
+        {const RV=20,ox0=cx-ww/2-RV,oy0=y0-RV,ox1=cx+ww/2+RV,oy1=y0+wh+RV,ix0=cx-ww/2-4,iy0=y0-4,ix1=cx+ww/2+4,iy1=y0+wh+4;   // Laibung: Mauertiefe rund ums Fenster als vier Trapeze (oben dunkel, links schattig, rechts hell, unten Sims im Licht)
+          const quad=(c,a1,a2,b1,b2,c1,c2,d1,d2)=>{x.fillStyle=c;x.beginPath();x.moveTo(a1,a2);x.lineTo(b1,b2);x.lineTo(c1,c2);x.lineTo(d1,d2);x.closePath();x.fill();};
+          quad('#8a8272',ox0,oy0,ox1,oy0,ix1,iy0,ix0,iy0);quad('#a39a89',ox0,oy0,ix0,iy0,ix0,iy1,ox0,oy1);quad('#cbc4b4',ox1,oy0,ix1,iy0,ix1,iy1,ox1,oy1);quad('#d8d2c4',ox0,oy1,ox1,oy1,ix1,iy1,ix0,iy1);
+          x.strokeStyle='rgba(50,44,36,0.4)';x.lineWidth=1.5;x.strokeRect(ox0,oy0,ox1-ox0,oy1-oy0);}
         x.fillStyle=Math.random()<0.8?'#ece8df':'#d4cdbf';x.fillRect(cx-ww/2-4,y0-4,ww+8,wh+8);
         const gr=x.createLinearGradient(0,y0,0,y0+wh),k=R(0,1);gr.addColorStop(0,'rgb('+(95+k*45)+','+(125+k*40)+','+(150+k*35)+')');gr.addColorStop(0.5,'rgb('+(48+k*25)+','+(62+k*22)+','+(80+k*20)+')');gr.addColorStop(1,'rgb(30,40,52)');
         FW.push([cx-ww/2,y0,ww,wh]);x.fillStyle=gr;x.fillRect(cx-ww/2,y0,ww,wh);
@@ -2238,7 +2237,7 @@ if(OSM){
   const uvWall=(g,plain,tw)=>{const p=g.attributes.position,nr=g.attributes.normal,bt=g.attributes.btop,wuA=g.attributes.wu,wlA=g.attributes.wl,uv=new Float32Array(p.count*2);
     for(let v=0;v<p.count;v++){
       if(plain||Math.abs(nr.getY(v))>0.5){uv[v*2]=0.03;uv[v*2+1]=0.03;continue;}   // Dachflaechen/Kappen: neutraler Fleck der Fassadentextur
-      const nx=nr.getX(v),nz=nr.getZ(v),tx=-nz,tz=nx,wl=wlA?wlA.getX(v):0;uv[v*2]=wl>0?((p.getX(v)*tx+p.getZ(v)*tz)-wuA.getX(v))/wl*Math.max(1,Math.round(wl/3))/8:(p.getX(v)*tx+p.getZ(v)*tz)/(tw||24);uv[v*2+1]=bt?1+Math.min(0,(p.getY(v)-bt.getX(v))/6):p.getY(v)/6;}   // Fensterreihen von der Traufe nach unten gezaehlt: nie von der Dachkante abgeschnitten
+      const nx=nr.getX(v),nz=nr.getZ(v),tx=-nz,tz=nx,wl=wlA?wlA.getX(v):0;uv[v*2]=wl>0?((p.getX(v)*tx+p.getZ(v)*tz)-wuA.getX(v))/wl*Math.max(1,Math.round(wl/3))/8:(p.getX(v)*tx+p.getZ(v)*tz)/(tw||24);uv[v*2+1]=bt?1+Math.min(0,(p.getY(v)-bt.getX(v)+0.3)/6):p.getY(v)/6;}   // Fensterreihen von der Traufe nach unten gezaehlt: nie von der Dachkante abgeschnitten
 
     g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(bt)g.deleteAttribute('btop');if(wuA){g.deleteAttribute('wu');g.deleteAttribute('wl');}};
   const setTop=(g,y)=>{const n=g.attributes.position.count,a=new Float32Array(n).fill(y);g.setAttribute('btop',new THREE.BufferAttribute(a,1));};
@@ -2267,7 +2266,7 @@ if(OSM){
         t=THREE.ShapeUtils.triangulateShape(pr,[]);}
       return {t:t,n:[nx/l,ny/l,nz/l]};
     };
-    let curTop=0;const pushT=(arr,carr,V,t,col,sh)=>{t.forEach(tr=>tr.forEach(k=>{arr.push(V[k][0],V[k][1],V[k][2]);carr.push(col.r*sh,col.g*sh,col.b*sh);if(arr===wP){wT.push(curTop-0.6);wU.push(curU0);wLn.push(curL);}else if(arr===wP2)wT2.push(curTop);}));};
+    let curTop=0;const pushT=(arr,carr,V,t,col,sh)=>{t.forEach(tr=>tr.forEach(k=>{arr.push(V[k][0],V[k][1],V[k][2]);carr.push(col.r*sh,col.g*sh,col.b*sh);if(arr===wP){wT.push(curTop);wU.push(curU0);wLn.push(curL);}else if(arr===wP2)wT2.push(curTop);}));};
     const flatC=new THREE.Color(0x5f5c59);
     const RSG=new Map(),RK=(x,z)=>Math.floor(x/60)*100000+Math.floor(z/60);ROADSEG.forEach(r=>{const x0=Math.floor((Math.min(r[0],r[2])-60)/60),x1=Math.floor((Math.max(r[0],r[2])+60)/60),z0=Math.floor((Math.min(r[1],r[3])-60)/60),z1=Math.floor((Math.max(r[1],r[3])+60)/60);if((x1-x0+1)*(z1-z0+1)>400)return;for(let a=x0;a<=x1;a++)for(let c=z0;c<=z1;c++){const k=a*100000+c;(RSG.get(k)||RSG.set(k,[]).get(k)).push(r);}});
     const houseExtras=(Hh,pitched)=>{   // Tuer zur Strasse, Stufe, Vordach, Schornstein, Muelltonnen, Vorgartenhecke
