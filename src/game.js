@@ -1298,16 +1298,14 @@ const DUM=new THREE.Object3D(),TC=new THREE.Color();
 // Baumart je Strecke: Wuppertal/Hagen/Iserlohn dichte Fichten (Nadelwald), Bergkamen Birken; andere Strecken wie bisher
 const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?'fir':(RT===ROUTES.tour2?'birch':null);
 const firGeo=(function(){   // dichte Tanne: 8 ueberlappende, unten ausgefranste Aststockwerke plus geschlossener Kern, keine Luecken zwischen den Stockwerken
-  const pos=[],nrm=[],uv=[],S=10,T=7,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
-  const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0]*2.5,U[q][1]*2.5);const l=Math.hypot(N[q][0],N[q][1],N[q][2]);nrm.push(N[q][0]/l,N[q][1]/l,N[q][2]/l);}};
-  for(let i=0;i<T;i++){   // jedes Stockwerk: innerer Kegel + je Sektor ein nach aussen haengender Ast (Spitze tiefer als der Ansatz), zwischen den Aesten Luecken: Sternform statt geschlossenem Schirm
-    const yb=i*0.1,hh=0.3,r=0.56*(1-i*0.105),ph=i*0.7,rm=0.5;
+  const pos=[],nrm=[],uv=[],S=12,T=7,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
+  const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0],U[q][1]);const l=Math.hypot(N[q][0],N[q][1],N[q][2]);nrm.push(N[q][0]/l,N[q][1]/l,N[q][2]/l);}};
+  for(let i=0;i<T;i++){
+    const yb=i*0.1,hh=0.3,r=0.54*(1-i*0.105),ph=i*0.7;
     for(let k=0;k<S;k++){
-      const a0=ph+k/S*6.2832,a1=ph+(k+1)/S*6.2832,am=(a0+a1)/2,j=jt(k%S,i),ja=jt((k+3)%S,i+2);
-      const ym=yb+hh*0.6-(k%2?0.02:0),Cc=[0,yb+hh,0],M0=[Math.cos(a0)*r*rm,ym,Math.sin(a0)*r*rm],M1=[Math.cos(a1)*r*rm,ym,Math.sin(a1)*r*rm];
-      const Tp=[Math.cos(am+(ja-0.85)*0.25)*r*(0.8+0.35*j),yb-0.07-(k%2?0.03:0),Math.sin(am+(ja-0.85)*0.25)*r*(0.8+0.35*j)];
-      tri([Cc,M0,M1],[[(k+0.5)/S*2,i*0.12+0.35],[k/S*2,i*0.12+0.15],[(k+1)/S*2,i*0.12+0.15]],[[0,1,0],[Math.cos(a0),0.8,Math.sin(a0)],[Math.cos(a1),0.8,Math.sin(a1)]]);
-      tri([M0,M1,Tp],[[k/S*2,i*0.12+0.15],[(k+1)/S*2,i*0.12+0.15],[(k+0.5)/S*2,i*0.12]],[[Math.cos(a0),0.7,Math.sin(a0)],[Math.cos(a1),0.7,Math.sin(a1)],[Math.cos(am),0.45,Math.sin(am)]]);
+      const a0=ph+k/S*6.2832,a1=ph+(k+1)/S*6.2832,am=(a0+a1)/2,j0=jt(k%S,i),j1=jt((k+1)%S,i);
+      const P=[[Math.cos(a0)*r*j0,yb-(k%2?0.03:0),Math.sin(a0)*r*j0],[Math.cos(a1)*r*j1,yb-((k+1)%2?0.03:0),Math.sin(a1)*r*j1],[Math.cos(am)*r*0.05,yb+hh,Math.sin(am)*r*0.05]];
+      tri(P,[[k/S*2,i*0.12],[(k+1)/S*2,i*0.12],[(k+0.5)/S*2,i*0.12+0.35]],[[Math.cos(a0),0.55,Math.sin(a0)],[Math.cos(a1),0.55,Math.sin(a1)],[Math.cos(am),0.9,Math.sin(am)]]);
     }
   }
   for(let k=0;k<6;k++){const a0=k/6*6.2832,a1=(k+1)/6*6.2832,am=(a0+a1)/2;   // Kern
@@ -2043,6 +2041,7 @@ function downAt(sPos){   // Abfahrtsstueck? mittleres Gefaelle +-30 m unter -4 %
   const i0=Math.floor(sPos/SEG);let a=0,n=0;for(let i=Math.max(0,i0-15);i<=Math.min(N-1,i0+15);i+=3){a+=GR[i];n++;}return n>0&&a/n<-4;
 }
 function updateJoggers(dt){
+  {joggers.forEach(j=>{if(j.active||j.g.visible){j.active=false;j.g.visible=false;}j.wait=1e9;});return;}   // Jogger/Joggerin sind abgeschaltet: tauchen auf keiner Strecke und in keinem Ambiente mehr auf
   if(WX===2||NIGHT){joggers.forEach(j=>{if(j.active||j.g.visible){j.active=false;j.g.visible=false;}j.wait=Math.max(j.wait,8);});return;}   // bei Regen und in der Dunkelheit ist niemand joggen
   const sMax=ROUTE?TOTAL-40:(iTrail-30)*SEG;
   joggers.forEach(j=>{
