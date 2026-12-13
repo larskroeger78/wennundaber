@@ -1297,28 +1297,32 @@ applyPhoto(trunkMat,'tree_bark_03',2,7,{normal:false,color:new THREE.Color(0.75,
 const DUM=new THREE.Object3D(),TC=new THREE.Color();
 // Baumart je Strecke: Wuppertal/Hagen/Iserlohn dichte Fichten (Nadelwald), Bergkamen Birken; andere Strecken wie bisher
 const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?'fir':(RT===ROUTES.tour2?'birch':null);
-const firGeo=(function(){   // dichte Tanne: 8 ueberlappende, unten ausgefranste Aststockwerke plus geschlossener Kern, keine Luecken zwischen den Stockwerken
-  const pos=[],nrm=[],uv=[],S=12,T=7,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
+const firGeo=(function(){   // Fichte neu: dunkler Kern plus Wirtel aus haengenden Nadelzweigen (Karten mit Alpha-Textur), die nach aussen abfallen; dazwischen Luecken wie beim echten Baum
+  const pos=[],nrm=[],uv=[],T=10,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return v-Math.floor(v);};
   const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0],U[q][1]);const l=Math.hypot(N[q][0],N[q][1],N[q][2]);nrm.push(N[q][0]/l,N[q][1]/l,N[q][2]/l);}};
   for(let i=0;i<T;i++){
-    const yb=i*0.1,hh=0.3,r=0.54*(1-i*0.105),ph=i*0.7;
-    for(let k=0;k<S;k++){
-      const a0=ph+k/S*6.2832,a1=ph+(k+1)/S*6.2832,am=(a0+a1)/2,j0=jt(k%S,i),j1=jt((k+1)%S,i);
-      const P=[[Math.cos(a0)*r*j0,yb-(k%2?0.03:0),Math.sin(a0)*r*j0],[Math.cos(a1)*r*j1,yb-((k+1)%2?0.03:0),Math.sin(a1)*r*j1],[Math.cos(am)*r*0.05,yb+hh,Math.sin(am)*r*0.05]];
-      tri(P,[[k/S*2,i*0.12],[(k+1)/S*2,i*0.12],[(k+0.5)/S*2,i*0.12+0.35]],[[Math.cos(a0),0.55,Math.sin(a0)],[Math.cos(a1),0.55,Math.sin(a1)],[Math.cos(am),0.9,Math.sin(am)]]);
+    const yb=0.05+i*0.093,r=0.62*(1-i*0.085),F=i<3?9:(i<7?8:6),ph=i*0.83;
+    for(let k=0;k<F;k++){
+      const a=ph+(k+(jt(k,i)-0.5)*0.5)/F*6.2832,ca=Math.cos(a),sa=Math.sin(a),L=r*(0.8+0.35*jt(k+3,i)),dr=0.1+0.1*jt(k+7,i)+0.05*(1-i/T),hw=0.14*(0.8+0.5*jt(k+1,i))*(1-i*0.05);
+      const px=-sa*hw,pz=ca*hw,rx=ca*0.03,rz=sa*0.03,tx=ca*L,tz=sa*L,yr=yb+0.02,yt=yb-dr;
+      const A=[rx-px*0.5,yr,rz-pz*0.5],B=[rx+px*0.5,yr,rz+pz*0.5],C=[tx+px,yt,tz+pz],D=[tx-px,yt,tz-pz],n=[ca*0.45,0.9,sa*0.45];
+      tri([A,B,C],[[0,0],[0,1],[1,1]],[n,n,n]);tri([A,C,D],[[0,0],[1,1],[1,0]],[n,n,n]);
     }
   }
-  for(let k=0;k<6;k++){const a0=k/6*6.2832,a1=(k+1)/6*6.2832,am=(a0+a1)/2;   // Kern
-    tri([[Math.cos(a0)*0.2,0.05,Math.sin(a0)*0.2],[Math.cos(a1)*0.2,0.05,Math.sin(a1)*0.2],[0,1,0]],[[k/6,0.2],[(k+1)/6,0.2],[(k+0.5)/6,0.6]],[[Math.cos(a0),0.4,Math.sin(a0)],[Math.cos(a1),0.4,Math.sin(a1)],[Math.cos(am),0.9,Math.sin(am)]]);}
+  for(let k=0;k<6;k++){const a0=k/6*6.2832,a1=(k+1)/6*6.2832,am=(a0+a1)/2,U=[0.985,0.5];   // dunkler Kern (UV auf der vollflaechigen Randspalte der Textur)
+    tri([[Math.cos(a0)*0.16,0.0,Math.sin(a0)*0.16],[Math.cos(a1)*0.16,0.0,Math.sin(a1)*0.16],[0,1,0]],[U,U,U],[[Math.cos(a0),0.4,Math.sin(a0)],[Math.cos(a1),0.4,Math.sin(a1)],[Math.cos(am),0.9,Math.sin(am)]]);}
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   return g;
 })();
-const texFir=canvasTex(128,128,(g,w,h)=>{
-  g.fillStyle='#223b1f';g.fillRect(0,0,w,h);   // Nadeln: dunkles, blaugruenes Fichtengruen mit vielen kurzen, feinen Nadelstrichen (kein Blattgruen)
-  for(let i=0;i<1500;i++){const x=rnd()*w,y=rnd()*h,l=3+rnd()*6,an=rnd()*6.283,br=rnd()<0.05;
-    g.strokeStyle=br?'hsl(28,30%,'+(16+rnd()*10)+'%)':'hsl('+(112+rnd()*34)+','+(22+rnd()*20)+'%,'+(8+rnd()*20)+'%)';g.lineWidth=0.6+rnd()*0.7;
-    g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(an)*l,y+Math.sin(an)*l);g.stroke();}
+const texFir=canvasTex(128,128,(g,w,h)=>{   // Nadelzweig (Wedel): u = Laenge (Wurzel links, Spitze rechts), Alpha ausserhalb des Zweigs; ganz rechts eine volle dunkle Spalte fuer den Kern
+  g.clearRect(0,0,w,h);const cy=h/2,rr=(a,b)=>a+rnd()*(b-a);
+  const hwAt=x=>Math.min(1,x*7)*Math.pow(1-x,0.6)*(h*0.46);
+  g.strokeStyle='hsl(28,28%,16%)';g.lineWidth=2;g.beginPath();g.moveTo(0,cy);g.lineTo(w*0.97,cy);g.stroke();
+  for(let n=0;n<34;n++){const x=0.03+n/34*0.93,hw=hwAt(x);for(const s of[-1,1]){const l=hw*rr(0.75,1.05),x2=x+0.1*(1-x)*0.9,ya=cy,yb=cy+s*l;
+      g.strokeStyle='hsl('+rr(112,138)+','+rr(26,40)+'%,'+rr(17,30)+'%)';g.lineWidth=rr(2.2,3.4);g.beginPath();g.moveTo(x*w,ya);g.lineTo(x2*w,yb);g.stroke();
+      for(let q=0;q<7;q++){const t=rr(0.15,1),bx=x*w+(x2-x)*w*t,by=ya+(yb-ya)*t,an=Math.atan2(s,0.5)+rr(-0.5,0.5);g.strokeStyle='hsl('+rr(110,140)+','+rr(28,44)+'%,'+rr(20,36)+'%)';g.lineWidth=1;g.beginPath();g.moveTo(bx,by);g.lineTo(bx+Math.cos(an)*rr(3,6),by+Math.sin(an)*rr(3,6));g.stroke();}}}
+  g.fillStyle='#1d3320';g.fillRect(w-3,0,3,h);
 },true);
 const texBirch=canvasTex(64,128,(g,w,h)=>{
   g.fillStyle='#e4e1d8';g.fillRect(0,0,w,h);
@@ -1326,7 +1330,7 @@ const texBirch=canvasTex(64,128,(g,w,h)=>{
   for(let i=0;i<40;i++){g.fillStyle='rgba(120,115,105,0.22)';g.fillRect(rnd()*w,rnd()*h,2+rnd()*8,1+rnd()*2);}
 },true);
 texBirch.repeat.set(1,3);
-const firMat=new THREE.MeshLambertMaterial({map:texFir,side:THREE.DoubleSide});seaPatch(firMat,'fir',true);
+const firMat=new THREE.MeshLambertMaterial({map:texFir,side:THREE.DoubleSide,alphaTest:0.45});seaPatch(firMat,'fir',true);
 const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
 
 (function plant(){
