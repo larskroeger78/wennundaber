@@ -2114,20 +2114,25 @@ if(OSM){
           const dw=1.0*px,dh=2.1*px,y1=h-18;x.fillStyle='#cfc8ba';x.fillRect(cx-dw/2-8,y1-dh-8,dw+16,dh+8);
           x.fillStyle=['#6b4a33','#3f5a49','#4a4e55','#7a2f2a'][(Math.random()*4)|0];x.fillRect(cx-dw/2,y1-dh,dw,dh);
           x.fillStyle='rgba(180,205,220,0.55)';x.fillRect(cx-dw/2+8,y1-dh+10,dw-16,dh*0.3);x.fillStyle='#d9d3c6';x.fillRect(cx-dw/2-12,y1,dw+24,7);continue;}
-        const upper=!ground&&Math.random()<0.18,type=upper?3:(Math.random()*5)|0;   // 3 = Balkontuer
+        const upper=!ground&&Math.random()<0.07,type=upper?3:(Math.random()*5)|0;   // 3 = Balkontuer
         let ww=[1.15,0.75,1.7,1.0,1.2][type]*px*R(0.92,1.08),wh=(type===3?2.0:ground?1.35:1.5)*px*R(0.94,1.06);
         if(type===3)ww=1.0*px;
         const y0=type===3?cy+0.55*px-wh:cy-wh/2;
-        x.fillStyle='rgba(120,112,98,0.20)';x.fillRect(cx-ww/2-6,y0-6,ww+12,wh+12);   // Laibung / Schatten
+        x.fillStyle='#dcd6c9';x.fillRect(cx-ww/2-12,y0-12,ww+24,wh+24);   // Laibung: Mauertiefe rund ums Fenster, oben und links im Schatten, rechts hell
+        x.fillStyle='rgba(40,35,28,0.38)';x.fillRect(cx-ww/2-12,y0-12,ww+24,9);
+        x.fillStyle='rgba(40,35,28,0.24)';x.fillRect(cx-ww/2-12,y0-12,9,wh+24);
+        x.fillStyle='rgba(255,255,255,0.28)';x.fillRect(cx+ww/2+3,y0-3,9,wh+15);
+        x.fillStyle='rgba(60,52,42,0.22)';x.fillRect(cx-ww/2-12,y0+wh+3,ww+24,9);
         x.fillStyle=Math.random()<0.8?'#ece8df':'#d4cdbf';x.fillRect(cx-ww/2-4,y0-4,ww+8,wh+8);
         const gr=x.createLinearGradient(0,y0,0,y0+wh),k=R(0,1);gr.addColorStop(0,'rgb('+(95+k*45)+','+(125+k*40)+','+(150+k*35)+')');gr.addColorStop(0.5,'rgb('+(48+k*25)+','+(62+k*22)+','+(80+k*20)+')');gr.addColorStop(1,'rgb(30,40,52)');
         FW.push([cx-ww/2,y0,ww,wh]);x.fillStyle=gr;x.fillRect(cx-ww/2,y0,ww,wh);
+        {const ts=x.createLinearGradient(0,y0,0,y0+14);ts.addColorStop(0,'rgba(0,0,0,0.5)');ts.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=ts;x.fillRect(cx-ww/2,y0,ww,14);   // Scheibe liegt zurueckgesetzt: Schlagschatten der Leibung oben und links
+          const ls=x.createLinearGradient(cx-ww/2,0,cx-ww/2+10,0);ls.addColorStop(0,'rgba(0,0,0,0.38)');ls.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=ls;x.fillRect(cx-ww/2,y0,10,wh);}
         if(Math.random()<0.45){x.fillStyle='rgba(235,225,205,'+R(0.45,0.8)+')';x.fillRect(cx-ww/2,y0,ww*R(0.25,0.4),wh*R(0.7,1));x.fillRect(cx+ww/2-ww*R(0.2,0.35),y0,ww*0.3,wh*R(0.5,0.9));}   // Gardinen
         if(Math.random()<0.2){const hh=wh*R(0.3,0.7);x.fillStyle='#b8b3a6';x.fillRect(cx-ww/2,y0,ww,hh);x.fillStyle='rgba(0,0,0,0.2)';for(let l=3;l<hh;l+=6)x.fillRect(cx-ww/2,y0+l,ww,1.5);}   // Rollladen / Jalousie halb unten
         x.fillStyle='rgba(255,255,255,0.18)';x.beginPath();x.moveTo(cx-ww/2,y0+wh);x.lineTo(cx-ww/2,y0+wh*0.35);x.lineTo(cx-ww/2+ww*0.55,y0);x.lineTo(cx-ww/2+ww*0.8,y0);x.closePath();x.fill();   // Spiegelung
         x.fillStyle='#f7f5ef';const fr=type===1?4:3.5;x.fillRect(cx-ww/2,y0,ww,fr);x.fillRect(cx-ww/2,y0+wh-fr,ww,fr);x.fillRect(cx-ww/2,y0,fr,wh);x.fillRect(cx+ww/2-fr,y0,fr,wh);
-        if(type!==1)x.fillRect(cx-1.5,y0,3,wh);if(type===2)x.fillRect(cx-ww/4-1.5,y0,3,wh),x.fillRect(cx+ww/4-1.5,y0,3,wh);
-        if(type===0||type===4||type===3&&false)x.fillRect(cx-ww/2,y0+wh*0.35,ww,3);   // Kaempfer
+        if(type===2)x.fillRect(cx-1.5,y0,3,wh);   // deutsche Fenster: ohne Sprossen, nur bei breiten Fenstern ein Mittelstoss zwischen zwei Fluegeln
         if(type!==3){x.fillStyle='#bdb6a8';x.fillRect(cx-ww/2-9,y0+wh+4,ww+18,6);x.fillStyle='rgba(0,0,0,0.18)';x.fillRect(cx-ww/2-9,y0+wh+10,ww+18,3);   // Fensterbank mit Schatten
           const sg=x.createLinearGradient(0,y0+wh+10,0,y0+wh+10+R(40,110));sg.addColorStop(0,'rgba(70,62,50,0.16)');sg.addColorStop(1,'rgba(70,62,50,0)');x.fillStyle=sg;x.fillRect(cx-ww/2+4,y0+wh+10,ww-8,120);}   // Regenspur
         else{x.fillStyle='#8d8a84';for(let r=0;r<=9;r++)x.fillRect(cx-ww/2-6+r*(ww+12)/9,y0+wh-0.55*px,3,0.55*px);x.fillRect(cx-ww/2-8,y0+wh-0.55*px,ww+16,4);x.fillRect(cx-ww/2-8,y0+wh,ww+16,5);}   // Balkongelaender
@@ -2176,7 +2181,7 @@ if(OSM){
     return false;};
   const buildLod2=()=>{
     const wP=[],wC=[],wT=[],wP2=[],wC2=[],wT2=[],rP=[],rC=[],rU=[],rB=[],wU=[],wLn=[];let curU0=0,curL=0;
-    const HX={door:[],step:[],can:[],chim:[],bin:[],hedge:[],mail:[],mailp:[]};   // Haus-Ausstattung (Bergkamen): Tuer, Stufe, Vordach, Schornstein, Tonnen, Hecken
+    const HX={door:[],step:[],can:[],chim:[],bin:[],hedge:[],mail:[],mailp:[],gut:[],pipe:[]};   // Haus-Ausstattung (Bergkamen): Tuer, Stufe, Vordach, Schornstein, Tonnen, Hecken
     const ROADSEG=[];if(MW&&OBJ_RAW)OBJ_RAW.lines.forEach(L=>{if(L[0]!=='road')return;const e=L[2]||{};if(e.u||e.br||!/^(residential|tertiary|secondary|unclassified|living_street|service)$/.test(e.h||''))return;const q=L[1];for(let i=0;i+3<q.length;i+=2)ROADSEG.push([q[i],q[i+1],q[i+2],q[i+3]]);});
     const triOf=V=>{
       const n=V.length;let nx=0,ny=0,nz=0;
@@ -2206,7 +2211,7 @@ if(OSM){
         HX.can.push({x:px+f.nx*0.55,y:gyH+2.42,z:pz+f.nz*0.55,ry:ry});
         const nb=1+((rnd()*2)|0);for(let k=0;k<nb;k++){const sd=(rnd()<0.5?-1:1)*(1.9+k*0.7),qx=px+f.tx*sd+f.nx*0.55,qz=pz+f.tz*sd+f.nz*0.55;if(inBuilding(qx,qz))continue;
           HX.bin.push({x:qx,y:gnd(qx,qz)+0.5,z:qz,ry:ry+(rnd()-0.5)*0.4,c:[0x4a4d52,0x2f5f9a,0xe3c21a,0x6b4a2a][(rnd()*4)|0]});}
-        if(rnd()<0.8){const mx=px+f.tx*1.5+f.nx*4.6,mz=pz+f.tz*1.5+f.nz*4.6;if(!inBuilding(mx,mz)){const my=gnd(mx,mz);HX.mailp.push({x:mx,y:my+0.5,z:mz,ry:ry});HX.mail.push({x:mx,y:my+1.08,z:mz,ry:ry,c:[0xe3c21a,0x3f5a6b,0x7a2f2a,0xb8b8b0][(rnd()*4)|0]});}}
+        rnd();   // Briefkaesten (Kasten auf Pfosten vor dem Haus) entfernt; Zufallsfolge bleibt gleich
         if(rnd()<0.7){   // Vorgartenhecke parallel zur Fassade, Luecke vor der Tuer
           const hd=3.8+rnd()*0.8,halfL=Math.max(1.5,f.L*0.5-0.8);
           [[-1],[1]].forEach(([sg])=>{const a0=1.0,a1=halfL;if(a1-a0<1.2)return;const mid=(a0+a1)/2,len=a1-a0,qx=px+f.tx*sg*mid+f.nx*hd,qz=pz+f.tz*sg*mid+f.nz*hd;
@@ -2236,12 +2241,33 @@ if(OSM){
         if(k==='w'){
           if(MW&&cwP===wP){const nh=Math.hypot(T.n[0],T.n[2]);if(nh>0.9){const tx=-T.n[2]/nh,tz=T.n[0]/nh;let u0=1e9,u1=-1e9,mx=0,mz=0,gy=1e9;V.forEach(v=>{const u=v[0]*tx+v[2]*tz;u0=Math.min(u0,u);u1=Math.max(u1,u);mx+=v[0];mz+=v[2];gy=Math.min(gy,v[1]);});
             if(u1-u0>2){curU0=u0;curL=u1-u0;HW_.faces.push({nx:T.n[0]/nh,nz:T.n[2]/nh,tx:tx,tz:tz,u0:u0,L:u1-u0,cx:mx/n,cz:mz/n,gy:gy});}}}
+          if(MW&&cwP===wP){   // Giebel- und Pultwaende: Fenster nur im rechteckigen Teil unter der niedrigsten Oberkante, darueber glatter Putz (sonst werden Fenster von der Dachschraege diagonal abgeschnitten)
+            let gyv=1e9,mxv=-1e9,yc=1e9;V.forEach(v=>{gyv=Math.min(gyv,v[1]);mxv=Math.max(mxv,v[1]);});V.forEach(v=>{if(v[1]>gyv+2.0&&v[1]<yc)yc=v[1];});
+            if(yc<1e8&&mxv>yc+0.4){
+              const clipY=(P,low)=>{const o=[],m=P.length;for(let i=0;i<m;i++){const a=P[i],b=P[(i+1)%m],ia=low?a[1]<=yc:a[1]>=yc,ib=low?b[1]<=yc:b[1]>=yc;if(ia)o.push(a);if(ia!==ib){const t=(yc-a[1])/(b[1]-a[1]);o.push([a[0]+(b[0]-a[0])*t,yc,a[2]+(b[2]-a[2])*t]);}}
+                return o.filter((p,i)=>{const q=o[(i+1)%o.length];return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])>1e-4;});};
+              const lo=clipY(V,true),up=clipY(V,false);
+              if(lo.length>=3&&up.length>=3){
+                const ct=curTop;curTop=yc;pushT(cwP,cwC,lo,triOf(lo).t,wc,sh);curTop=ct;
+                const s0=wT.length;pushT(cwP,cwC,up,triOf(up).t,wc,sh);for(let q=s0;q<wT.length;q++)wT[q]=wP[q*3+1]+3;   // v konstant in der fensterfreien Putzzone der Kachel
+                return;}}}
           pushT(cwP,cwC,V,T.t,wc,sh);return;}
         if(Math.abs(T.n[1])>0.97){pushT(cwP,cwC,V,T.t,flatC,sh);return;}   // Flachdach: dunkle Kappe
         V.forEach(v=>{if(v[1]>HW_.top.y){HW_.top.y=v[1];HW_.top.x=v[0];HW_.top.z=v[2];}});
         // geneigte Dachflaeche: Ziegel-UV entlang Traufe (u) und Hang (v)
         const hl=Math.hypot(T.n[0],T.n[2])||1,tx=-T.n[2]/hl,tz=T.n[0]/hl,sx=T.n[1]*T.n[0]/hl,sz=T.n[1]*T.n[2]/hl,sy=-hl;
         rb.pts.push(V[0][0],V[0][2]);T.t.forEach(tr=>tr.forEach(i=>{const v=V[i];rP.push(v[0],v[1],v[2]);rC.push(rc.r*sh,rc.g*sh,rc.b*sh);rU.push((v[0]*tx+v[2]*tz)/1.6,(v[0]*sx+v[1]*sy+v[2]*sz)/1.6);}));
+        if(MW&&cwP===wP&&Math.abs(T.n[1])>0.25){   // Dachueberstand an der Traufe + Dachrinne (+ Fallrohr) nur bei geneigten Daechern normaler Haeuser
+          let ym=1e9,fx=0,fz=0;V.forEach(v=>{ym=Math.min(ym,v[1]);fx+=v[0]/n;fz+=v[2]/n;});
+          for(let i=0;i<n;i++){const a=V[i],b=V[(i+1)%n];if(a[1]>ym+0.12||b[1]>ym+0.12)continue;
+            const ex=b[0]-a[0],ez=b[2]-a[2],L=Math.hypot(ex,ez);if(L<1.5||L>40)continue;
+            let ux=-ez/L,uz=ex/L;if(ux*((a[0]+b[0])/2-fx)+uz*((a[2]+b[2])/2-fz)<0){ux=-ux;uz=-uz;}
+            const OV=0.38,dy=-OV*hl/Math.abs(T.n[1]),ox=ux*OV,oz=uz*OV,A2=[a[0]+ox,a[1]+dy,a[2]+oz],B2=[b[0]+ox,b[1]+dy,b[2]+oz];
+            [a,b,B2,a,B2,A2].forEach(v=>{rP.push(v[0],v[1],v[2]);rC.push(rc.r*sh*0.92,rc.g*sh*0.92,rc.b*sh*0.92);rU.push((v[0]*tx+v[2]*tz)/1.6,(v[0]*sx+v[1]*sy+v[2]*sz)/1.6);});
+            const hs=Math.abs(Math.sin(a[0]*12.9898+a[2]*78.233)*43758.5453)%1,gc=[0x6b6e72,0x4a4d52,0x7a5a45,0xb8b8b0][(hs*4)|0];
+            HX.gut.push({x:(a[0]+b[0])/2+ox,y:(a[1]+b[1])/2+dy-0.02,z:(a[2]+b[2])/2+oz,len:L,th:Math.atan2(-ez,ex),c:gc});
+            if(hs>0.45){const px=a[0]+ex/L*0.5+ux*(OV-0.04),pz=a[2]+ez/L*0.5+uz*(OV-0.04),g0=gnd(px,pz),top=a[1]+dy-0.08,Hp=top-g0;if(Hp>1.5&&Hp<14)HX.pipe.push({x:px,y:g0+Hp/2,z:pz,h:Hp,c:gc});}}
+        }
       });
       rb.b=rC.length;if(rb.b>rb.a)rB.push(rb);
       if(MW&&cwP===wP&&HW_.faces.length&&HW_.n)houseExtras(HW_,rb.b>rb.a);
@@ -2255,6 +2281,8 @@ if(OSM){
       IM(new THREE.BoxGeometry(0.62,1.0,0.7),HX.bin,(a,D)=>{D.position.set(a.x,a.y,a.z);D.rotation.set(0,a.ry,0);D.scale.set(1,1,1);});
       IM(new THREE.BoxGeometry(0.08,1.0,0.08),HX.mailp.map(a=>({...a,c:0x55585c})),(a,D)=>{D.position.set(a.x,a.y,a.z);D.rotation.set(0,a.ry,0);D.scale.set(1,1,1);});
       IM(new THREE.BoxGeometry(0.36,0.4,0.22),HX.mail,(a,D)=>{D.position.set(a.x,a.y,a.z);D.rotation.set(0,a.ry,0);D.scale.set(1,1,1);});
+      IM(new THREE.BoxGeometry(1,0.1,0.12),HX.gut,(a,D)=>{D.position.set(a.x,a.y,a.z);D.rotation.set(0,a.th,0);D.scale.set(a.len,1,1);});
+      IM(new THREE.BoxGeometry(0.08,1,0.08),HX.pipe,(a,D)=>{D.position.set(a.x,a.y,a.z);D.rotation.set(0,0,0);D.scale.set(1,a.h,1);});
       IM(new THREE.BoxGeometry(0.7,1.5,0.7),HX.chim.map(a=>({...a,c:0x8a4b3a})),(a,D)=>{D.position.set(a.x,a.y+0.75,a.z);D.rotation.set(0,0,0);D.scale.set(1,1,1);});
       IM(new THREE.BoxGeometry(1,0.85,0.6),HX.hedge.map(a=>({...a,c:[0x3f6b2e,0x4a7a34,0x35602a][(a.x*7|0)%3&3]||0x3f6b2e})),(a,D)=>{D.position.set(a.x,a.y,a.z);D.rotation.set(0,a.tl-Math.PI/2,0);D.scale.set(a.len,1,1);});}
     if(wP2.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wP2,3));g.setAttribute('color',new THREE.Float32BufferAttribute(wC2,3));g.setAttribute('btop',new THREE.Float32BufferAttribute(wT2,1));g.computeVertexNormals();uvWall(g,false,12);wallP.push(g);}
@@ -2820,7 +2848,7 @@ let HM=90;
 if(ROUTE){HM=0;for(let i=0;i<N;i++)HM+=Math.max(0,PY[i+1]-PY[i]);HM=Math.round(HM/10)*10;}
 const ov=document.getElementById('overlay');
 function routeBtns(){return '';}   // nur eine Strecke im Spiel
-function mineHtml(){   // Streckenliste: feste Strecken + eigene GPX-Strecken (Zusatzstrecken)
+function mineHtml(wiz){   // Streckenliste (wiz: im Start-Assistenten, aktuelle Strecke = "gewaehlt", alle anderen "Waehlen"): feste Strecken + eigene GPX-Strecken (Zusatzstrecken)
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const cur=GPX_ID?'gpx_'+GPX_ID:(!ROUTE?'halde':(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2'));
   const base=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['alpen','Sölden'],['iceland','Iceland']];
@@ -2831,8 +2859,10 @@ function mineHtml(){   // Streckenliste: feste Strecken + eigene GPX-Strecken (Z
   const nm={};base.forEach(b=>nm[b[0]]=b[1]);
   if(window.__regIdx===undefined){const ci=REG.findIndex(r=>r[1].indexOf(cur)>=0);window.__regIdx=ci>=0?ci:0;}
   const ri=((window.__regIdx%REG.length)+REG.length)%REG.length,rg=REG[ri];
-  const row=k=>'<div class="mr'+(k===cur?' cur':'')+'"><span class="mn">'+nm[k]+rs(k)+'</span>'+(VID[k]?'<button class="sec vid" data-video="'+VID[k]+'" title="Video ansehen" aria-label="Video zu '+nm[k]+'">▶</button>':'')+(k===cur?'<span class="act">aktiv</span>':(LOCKED.indexOf(k)>=0&&!hasPass()?'<button class="sec" data-unlock="'+k+'">🔒 Supporten</button>':'<button class="sec" data-route="'+k+'">Fahren</button>'))+'</div>';
-  let h='<div class="mine"><div class="mh regnav"><button class="sec rg" data-reg="-1" aria-label="Vorherige Region">‹</button><span class="rgn">'+rg[0]+' <small>'+(ri+1)+'/'+REG.length+'</small></span><button class="sec rg" data-reg="1" aria-label="Nächste Region">›</button></div>'+(hasPass()?'':'<div class="mr" style="grid-column:1/-1"><span class="mn">Weitere Strecken<small>mit einem kleinen Support ab 3 € · oder Community-Code</small></span><button class="main" data-unlock="">Supporten</button></div>')+rg[1].map(row).join('');
+  const actB=k=>(k===cur?'<span class="act">'+(wiz?'✓ gewählt':'aktiv')+'</span>':(LOCKED.indexOf(k)>=0&&!hasPass()?'<button class="sec" data-unlock="'+k+'">🔒 Supporten</button>':'<button class="sec" data-route="'+k+'">'+(wiz?'Wählen':'Fahren')+'</button>'));
+  const card=k=>'<div class="rc'+(k===cur?' cur':'')+'"><div class="rci" style="background-image:url('+ASSETS+'routes/'+k+'.webp)">'+(VID[k]?'<button class="sec vid" data-video="'+VID[k]+'" title="Video ansehen" aria-label="Video zu '+nm[k]+'">▶</button>':'')+'</div><div class="rcb"><span class="mn">'+nm[k]+rs(k)+'</span>'+actB(k)+'</div></div>';
+  const row=k=>'<div class="mr'+(k===cur?' cur':'')+'"><span class="mn">'+nm[k]+rs(k)+'</span>'+(VID[k]?'<button class="sec vid" data-video="'+VID[k]+'" title="Video ansehen" aria-label="Video zu '+nm[k]+'">▶</button>':'')+(k===cur?'<span class="act">'+(wiz?'✓ gewählt':'aktiv')+'</span>':(LOCKED.indexOf(k)>=0&&!hasPass()?'<button class="sec" data-unlock="'+k+'">🔒 Supporten</button>':'<button class="sec" data-route="'+k+'">'+(wiz?'Wählen':'Fahren')+'</button>'))+'</div>';
+  let h='<div class="mine'+(wiz?' rcg':'')+'"><div class="mh regnav"><button class="sec rg" data-reg="-1" aria-label="Vorherige Region">‹</button><span class="rgn">'+rg[0]+' <small>'+(ri+1)+'/'+REG.length+'</small></span><button class="sec rg" data-reg="1" aria-label="Nächste Region">›</button></div>'+(hasPass()?'':'<div class="mr" style="grid-column:1/-1"><span class="mn">Weitere Strecken<small>mit einem kleinen Support ab 3 € · oder Community-Code</small></span><button class="main" data-unlock="">Supporten</button></div>')+rg[1].map(wiz?card:row).join('');
   return h+'</div>';
 }
 let helpOpen=false;
@@ -2949,6 +2979,12 @@ function showStory(){   // kleines Fenster ueber dem Support-Fenster: Foto und p
 const cleanName=t=>String(t||'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);   // Nickname: Buchstaben, Ziffern, Leerzeichen, . _ -
 let NAME='';try{NAME=cleanName(localStorage.getItem('miworu_name'));}catch(e){}
 function setName(t){NAME=cleanName(t);try{localStorage.setItem('miworu_name',NAME);}catch(e){}if(typeof GRP!=='undefined')GRP.name=NAME;}
+// Start-Assistent: Schritt fuer Schritt durch alle Einstellungen. Antworten stehen in localStorage (Einstellungen) bzw. sessionStorage (Assistent-Zustand), solange der Browser-Tab offen ist.
+const WIZ={init:false,step:0,ret:false,grp:false,done:false};
+try{const o=JSON.parse(sessionStorage.getItem('miworu_wiz')||'null');if(o){WIZ.done=!!o.done;if(o.step!=null){WIZ.step=o.step;WIZ.ret=!!o.ret;WIZ.init=true;}sessionStorage.setItem('miworu_wiz',JSON.stringify({done:WIZ.done}));}}catch(e){}
+function wizSave(o){try{sessionStorage.setItem('miworu_wiz',JSON.stringify(o));}catch(e){}}
+function setRat(v){RAT=v;try{localStorage.setItem('miworu_ratio',RAT);}catch(_){}if(window.__ensureRat)window.__ensureRat();}
+const wxKey=()=>NOIR?'noir':WXMOON?'moon':WXSNOWM?'snow':WXAUTM?'aut':WXSTORM?'storm':WXFIX?'fix':WXLIVE?'live':'sunny';
 let LOGGED=false;
 function logRide(){   // Fahrtenprotokoll (nur Nickname, Strecke, Zeitpunkt; einmal je Seitenaufruf)
   if(LOGGED||!NAME)return;LOGGED=true;
@@ -2993,6 +3029,7 @@ function showSummary(sub){   // Ziel erreicht: Auswertung der Fahrt mit Kennzahl
 function menu(title,sub){
   helpOpen=false;lastMenu=[title,sub];menuBtn.style.display='none';AUDIO.hold(true);
   ov.style.display='flex';hudBox.style.display=sub?'block':'none';
+  if(!paused&&!window.__classic){wizard();return;}
   const km=(TOTAL/1000).toFixed(1).replace('.',',');
   ov.innerHTML='<div class="intro">'+
     '<div class="poster"><img src="'+ASSETS+'ui/miworu.png" alt="MIWORU"></div>'+
@@ -3027,6 +3064,81 @@ function menu(title,sub){
     const kd=ev=>{if(ev.key==='Escape'){ev.stopPropagation();cl();}};
     w.onclick=ev=>{if(ev.target===w||ev.target.classList.contains('vx'))cl();};
     document.addEventListener('keydown',kd,true);document.body.appendChild(w);
+  }
+  function wizard(){
+    const cur=GPX_ID?'gpx_'+GPX_ID:(!ROUTE?'halde':(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2'));
+    const RNM={tour2:'MIWORU',wuppertal2:'Whopperthal',hagen:'Hagmoor',hagen2:'Hagfeld',iserlohn:'Isehorst',iserlohn2:'Isebrink',ibenstein:'Bad Ibenstein',deikamm:'Deikamm',hemer:'Hemstein',buellberg:'Bölkamp',dortmund:'Dorbach',alpen:'Sölden',iceland:'Iceland',halde:'MIWORU'};
+    const steps=['name','route','amb','hub','ebike'].concat(BK?['tod']:[],['diff','dev','rat','mode','go']),L=steps.length-1;
+    const connHtml=()=>{const nC=click.devs.filter(x=>!x.lost).length;   // Kopplungsstatus aller Geraete gesammelt (Schritt "Geraete" und Abschluss)
+      return '<div class="btns"><button id="trn2" class="sec"><i class="dot'+(trainer.connected?' on':'')+'"></i>'+(trainer.connected?'Trainer: '+trainer.name+' ✓':'Trainer koppeln')+'</button><button id="clk2" class="sec"><i class="dot'+(click.connected?(nC>=2?' on':' mid'):'')+'"></i>'+(nC>=2?'Zwift Click: beide Hälften ✓':nC===1&&click.connected?'Zwift Click ✓ · zweite Hälfte koppeln':(click.devs.length?'Zwift Click: getrennt, neu koppeln':'Zwift Click koppeln'))+'</button><button id="hrb2" class="sec"><i class="dot'+(hrm.connected?' on':'')+'"></i>'+(hrm.connected?'Brustgurt: '+hrm.name+(hrm.live?' · ♥ '+hrm.bpm:' ✓'):'Brustgurt koppeln (Puls)')+'</button></div>'+
+        '<div class="help" id="blemsg">'+(trainer.connected?trainer.name+': '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'iPad: Seite in der App Bluefy öffnen (Safari kann kein Bluetooth).':'Bluetooth nur in Chrome/Edge (nicht Safari).'):'D100 oder KICKR einschalten, dann „Trainer koppeln“.')+(bleMsg?'<br>'+bleMsg:'')+(click.connected?'<br>Click: kurz drücken = schwerer · gedrückt halten = leichter':'')+'</div>';};
+    const connBind=()=>{const ble=(btn,dev,nm)=>{btn.onclick=async()=>{bleMsg='';if(bleGuard())return;try{await dev.connect();}catch(e){if(dev===click)click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät gewählt.':nm+': '+(e&&e.message||e);}R();};};
+      ble(document.getElementById('trn2'),trainer,'Trainer');ble(document.getElementById('clk2'),click,'Click');ble(document.getElementById('hrb2'),hrm,'Brustgurt');};
+    if(!WIZ.init){WIZ.init=true;if(WIZ.done){WIZ.step=1;WIZ.ret=true;}else{WIZ.step=0;WIZ.ret=false;}}
+    if(WIZ.step<0||WIZ.step>L)WIZ.step=L;
+    const id=steps[WIZ.step],R=()=>wizard();
+    const go=n=>{WIZ.step=Math.max(0,Math.min(L,n));R();};
+    const adv=()=>{if(WIZ.ret){WIZ.ret=false;go(L);}else go(WIZ.step+1);};
+    const kk=i=>{i.onkeyup=i.onkeypress=e=>e.stopPropagation();};
+    const T=(arr,sel)=>'<div class="wz-g">'+arr.map(o=>'<button class="wz-t'+(String(o[0])===String(sel)?' sel':'')+'" data-k="'+o[0]+'"><span class="wz-i">'+o[1]+'</span><b>'+o[2]+'</b>'+(o[3]?'<small>'+o[3]+'</small>':'')+'</button>').join('')+'</div>';
+    const tilePick=fn=>document.querySelectorAll('.wz-t').forEach(b=>b.onclick=()=>{fn(b.getAttribute('data-k'));document.querySelectorAll('.wz-t').forEach(x=>x.classList.toggle('sel',x===b));setTimeout(adv,260);});
+    let q='',s='',body='',bind=()=>{},nextOk=null;
+    const bindRoutes=()=>{
+      document.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>showUnlock(b.getAttribute('data-unlock')||null));
+      document.querySelectorAll('[data-video]').forEach(b=>b.onclick=()=>openVideo(b.getAttribute('data-video')));
+      document.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>{window.__regIdx=(window.__regIdx||0)+(+b.getAttribute('data-reg'));const m=document.querySelector('.mine');if(m){m.outerHTML=mineHtml(true);bindRoutes();}});
+      document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{const r=b.getAttribute('data-route');
+        if(r===cur){adv();return;}
+        wizSave({done:WIZ.done,step:WIZ.ret?-1:WIZ.step+1,ret:WIZ.ret});releaseBle();setTimeout(()=>{location.href=location.pathname+'?route='+r;},450);});   // Strecke wechseln = Seite neu laden; der Assistent macht danach beim naechsten Schritt weiter
+    };
+    if(id==='name'){q='Wie heißt du?';s='Ein Spitzname genügt. Er bleibt in dieser Sitzung stehen und erscheint bei Gruppenfahrten.';
+      body='<input id="wzn" class="wz-in" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dein Nickname" aria-label="Dein Nickname" value="'+NAME+'"><div class="help" id="wzm" style="color:#f5a524;min-height:18px"></div>';
+      bind=()=>{const i=document.getElementById('wzn');kk(i);i.oninput=()=>setName(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>i.focus(),60);};
+      nextOk=()=>{setName(document.getElementById('wzn').value);if(NAME)return true;document.getElementById('wzm').textContent='Bitte einen Nickname eintragen.';return false;};}
+    else if(id==='route'){q='Wo möchtest du fahren?';s='Mit ‹ und › durch die Regionen blättern, dann die Strecke wählen.';body=mineHtml(true);bind=bindRoutes;}
+    else if(id==='amb'){q='Bei welchem Ambiente willst du fahren?';
+      const A=[['sunny','☀️','Sonnig'],['live','🌤️','Live-Wetter','echtes Wetter'],['fix','🌧️','Regen'],['storm','⛈️','Gewitter'],['aut','🍂','Herbst'],['snow','❄️','Schnee']];if(MW)A.push(['moon','🌙','Mondschein'],['noir','🎞️','Schwarzweiß']);
+      body=T(A,wxKey());bind=()=>tilePick(k=>{for(let i=0;i<10&&wxKey()!==k;i++)cycleWX();});}
+    else if(id==='hub'){q='Mit Freilaufgeräusch?';s='Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren.';
+      body=T([[0,'🔇','Aus'],[16,'🔔','16 Zähne','grob'],[32,'🔔','32 Zähne'],[56,'🔔','56 Zähne'],[72,'🔔','72 Zähne','fein']],AUDIO.hub||0);
+      bind=()=>tilePick(k=>{for(let i=0;i<6&&(AUDIO.hub||0)!==+k;i++)AUDIO.cycleHub();});}
+    else if(id==='ebike'){q='Fährst du ein E-Bike?';s='Der Motor hilft beim Treten bis 26 km/h.';
+      body=T([[0,'🚴','Ohne Motor'],[1,'⚡','E-Bike','Motor an']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
+    else if(id==='tod'){q='Zu welcher Tageszeit?';
+      const I=['🕒','🌅','☀️','🌇','🌆','🌙'];body=T(TODN.map((n,i)=>[i,I[i],n,i===0?'nach Uhrzeit':'']),TODM);bind=()=>tilePick(k=>todSet(+k));}
+    else if(id==='diff'){q='In welcher Stufe fährst du?';s='Das Tempo hängt nur von deinen Watt ab. Die Stufe ändert den Widerstand am Trainer.';
+      body=T([[1,'🟢','Leicht','Steigungen zu 40 %'],[2,'🟡','Normal','realistisch'],[3,'🔴','Hardcore','Steigungen zu 120 %'],[4,'🔥','Eskalation','Steigungen zu 135 %']],diff);bind=()=>tilePick(k=>setDiff(+k));}
+    else if(id==='dev'){q='Verbinde deine Geräte.';s='Trainer, Zwift Click und Brustgurt sind optional. Ohne Trainer fährst du mit der Tastatur. Danach wählst du die Übersetzung.';body=connHtml();bind=connBind;}
+    else if(id==='rat'){q='Auf welcher Übersetzung fährst du?';s='Das Spiel rechnet die Steigung am Trainer auf deine Übersetzung um: Mit Rennrad-Ritzelpaket ist der Widerstand am Berg geringer.';
+      body=T([[0,'🚵','Mountainbike','normale MTB-Übersetzung'],[1,'🚲','Rennrad kompakt','Steigung ×0,6'],[2,'🚲','Rennrad Berg','Steigung ×0,4']],RAT);bind=()=>tilePick(k=>setRat(+k));}
+    else if(id==='mode'){q='Fährst du alleine oder in der Gruppe?';const grp=WIZ.grp||!!GRP_CODE;
+      s=grp?'Alle Freunde geben denselben Gruppennamen ein und wählen dieselbe Strecke.':'';
+      body=T([['solo','🚵','Alleine'],['grp','👥','In der Gruppe','mit Freunden']],grp?'grp':'solo')+(grp?'<input id="wzg" class="wz-in" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gruppenname" aria-label="Gruppenname" value="'+GRP_CODE+'"><div class="help" id="wzm" style="color:#f5a524;min-height:18px"></div>':'');
+      bind=()=>{document.querySelectorAll('.wz-t').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-k');
+          if(k==='solo'){WIZ.grp=false;GRP_CODE='';try{localStorage.setItem('miworu_group','');}catch(_){}grpJoin();setTimeout(adv,200);document.querySelectorAll('.wz-t').forEach(x=>x.classList.toggle('sel',x===b));}
+          else{WIZ.grp=true;R();}});
+        const gi=document.getElementById('wzg');if(gi){kk(gi);gi.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>gi.focus(),60);}};
+      nextOk=()=>{const gi=document.getElementById('wzg');if(!gi)return true;const c=gi.value.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);if(!c){document.getElementById('wzm').textContent='Bitte einen Gruppennamen eingeben (nur Buchstaben und Zahlen).';return false;}GRP_CODE=c;try{localStorage.setItem('miworu_group',c);}catch(_){}grpJoin();return true;};}
+    else{q='Alles bereit?';s='So sieht dein Setup aus. Tippe auf einen Punkt, um ihn zu ändern.';
+      const chips=[['Name','name',NAME],['Strecke','route',RNM[cur]||'Eigene Strecke'],['Ambiente','amb',WXL()],['Freilauf','hub',AUDIO.hub?AUDIO.hub+' Zähne':'aus'],['E-Bike','ebike',EBIKE?'an':'aus']].concat(BK?[['Tageszeit','tod',TODN[TODM]||'Live']]:[],[['Stufe','diff',DIFFN[diff]],['Übersetzung','rat',RATN[RAT]],['Fahrweise','mode',GRP_CODE?'Gruppe '+GRP_CODE:'Alleine']]);
+      body=connHtml()+'<div class="wz-sum">'+chips.map(c=>'<button class="sec" data-chip="'+c[1]+'"><small>'+c[0]+'</small>'+c[2]+'</button>').join('')+'</div>';
+      bind=()=>{
+        document.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{WIZ.ret=true;go(steps.indexOf(b.getAttribute('data-chip')));});
+        connBind();
+        const c=document.getElementById('wzc');if(c)c.onclick=()=>{window.__classic=true;menu(title,sub);};
+        const r2=document.getElementById('wzrst');if(r2)r2.onclick=()=>{if(needName())return;wizSave({done:true});WIZ.init=false;start();};
+        const sv=document.getElementById('wzstv');if(sv)sv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;sv.textContent=r==='shared'?'Geteilt ✓':'Datei gespeichert ✓';};
+        document.getElementById('wzgo').onclick=()=>{if(needName())return;wizSave({done:true});WIZ.init=false;(SAVED?startSaved:start)();};};}
+    ov.innerHTML='<div class="intro"><div class="poster"><img src="'+ASSETS+'ui/miworu.png" alt="MIWORU"></div><div class="panel wz">'+
+      '<div class="wz-dots">'+steps.map((x,i)=>'<i class="'+(i<WIZ.step?'on':i===WIZ.step?'cur':'')+'"></i>').join('')+'</div>'+
+      (sub?'<div class="res">'+sub+'</div>':'')+
+      '<div class="wz-q">'+q+'</div>'+(s?'<div class="wz-s">'+s+'</div>':'')+body+
+      '<div class="wz-nav">'+(WIZ.step>0?'<button id="wzb" class="sec">← Zurück</button>':'')+(id==='go'?'<button id="wzgo" class="main">'+(SAVED?'Weiterfahren':title)+'</button>':'<button id="wzn2" class="main">Weiter</button>')+'</div>'+
+      (id==='go'?(SAVED?'<button id="wzrst" class="sec" style="align-self:flex-start">Neu starten</button>':'')+(st&&st.done&&REC.length>1?'<button id="wzstv" class="sec" style="align-self:flex-start">Fahrt als Strava-Datei laden (.tcx)</button>':'')+'<button id="wzc" class="sec" style="align-self:flex-start">Weitere Einstellungen (Grafik, Ton, Hilfe)</button><div class="help" style="font-size:11px;opacity:.6">© 2026 Lars Kröger. Alle Rechte vorbehalten. © OpenStreetMap-Mitwirkende · © Geobasis NRW · Datenquelle: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener" style="color:inherit">Rechtliches</a></div>':'')+
+      '</div></div>';
+    const bb=document.getElementById('wzb');if(bb)bb.onclick=()=>{WIZ.ret=false;go(WIZ.step-1);};
+    const nb=document.getElementById('wzn2');if(nb)nb.onclick=()=>{if(nextOk&&!nextOk())return;adv();};
+    bind();
   }
   bindMine();
   document.getElementById('fsb').onclick=()=>{toggleFS();setTimeout(()=>{const b=document.getElementById('fsb');if(b)b.textContent=isFS()?'Vollbild beenden (V)':'Vollbild (V)';},400);};
