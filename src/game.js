@@ -1549,7 +1549,8 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     }
   }
   if(RT&&RT.isl){bushes.length=0;const keep=[];for(let i=0;i<tufts.length;i+=5)keep.push(tufts[i]);tufts.length=0;for(let i=0;i<keep.length;i++)tufts.push(keep[i]);}   // Island: keine Struepper, nur wenige Grasbuescheln
-  if(SPEC==='fir')trees.forEach(t=>{t.nr=!!(nearest(allHash,t.x,t.z)&&nD<36&&(t.sp==='f'||!(CAN&&SPEC==='fir')));});   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
+  trees.forEach(t=>{t.ch=Math.max(1,Math.min(t.ch,t.H-3));});   // Kronen beginnen ueberall mindestens 3 m ueber dem Boden
+if(SPEC==='fir')trees.forEach(t=>{t.nr=!!(nearest(allHash,t.x,t.z)&&nD<36&&(t.sp==='f'||!(CAN&&SPEC==='fir')));});   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
   const trF=trees.filter(t=>t.sp==='f'),trB=trees.filter(t=>t.sp!=='f');
   if(trF.length){
     tiled(trF.filter(t=>!t.nr),firGeo,firMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
@@ -1571,9 +1572,9 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   const nearT=trees.filter(t=>t.nr);
   if(nearT.length){
     firN.geos.forEach((G,v)=>{tiled(nearT.filter((t,i)=>i%3===v),G,firN.mat,(t,i,m,cx,cz)=>{
-      DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw/4.2,t.ch/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
+      DUM.rotation.set(0,t.rot,0);const ce=Math.max(4,Math.min(t.ch,t.H-7.5));DUM.position.set(t.x-cx,t.y+t.H-ce,t.z-cz);DUM.scale.set(t.cw/4.2,ce/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
       const tb=0.95+rnd()*0.25;m.setColorAt(i,TC.setRGB(tb*(0.92+rnd()*0.1),tb,tb*(0.9+rnd()*0.1)));},false,null);});
-    tiled(nearT,firN.coreG,firN.coreMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw/4.2,t.ch/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);},false,null);
+    tiled(nearT,firN.coreG,firN.coreMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);const ce=Math.max(4,Math.min(t.ch,t.H-7.5));DUM.position.set(t.x-cx,t.y+t.H-ce,t.z-cz);DUM.scale.set(t.cw/4.2,ce/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);},false,null);
   }
   tiled(bushes,foliageGeo,leafMat,(b,i,m,cx,cz)=>{
     DUM.rotation.set(0,rnd()*6.283,0);DUM.position.set(b.x-cx,b.y,b.z-cz);DUM.scale.set(b.w,b.h,b.w);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
