@@ -2179,37 +2179,26 @@ if(OSM){
     const R=(a,b)=>a+Math.random()*(b-a),px=85;   // Pixel je Meter
     x.fillStyle='#f3efe6';x.fillRect(0,0,w,h);noise(x,w,h,16000,0.06);
     for(let i=0;i<90;i++){const g=x.createRadialGradient(0,0,0,0,0,1);x.save();x.translate(R(0,w),R(0,h));x.scale(R(20,90),R(15,60));x.fillStyle='rgba('+(Math.random()<0.5?'60,55,45':'255,255,250')+','+R(0.02,0.06)+')';x.beginPath();x.arc(0,0,1,0,7);x.fill();x.restore();}   // Putzflecken
-    const door=-1;
     for(let b=0;b<8;b++){
-      const cx=b*256+128+R(-14,14);
-      for(let f=0;f<2;f++){   // f=0 oben (v=0.5..1 liegt unten im Bild, siehe unten): oben im Bild = Obergeschoss
-        const ground=f===1,cy=(f?0.75:0.25)*h+R(-4,4);
-        if(ground&&b===door){   // Haustuer mit Stufe und Oberlicht
-          const dw=1.0*px,dh=2.1*px,y1=h-18;x.fillStyle='#cfc8ba';x.fillRect(cx-dw/2-8,y1-dh-8,dw+16,dh+8);
-          x.fillStyle=['#6b4a33','#3f5a49','#4a4e55','#7a2f2a'][(Math.random()*4)|0];x.fillRect(cx-dw/2,y1-dh,dw,dh);
-          x.fillStyle='rgba(180,205,220,0.55)';x.fillRect(cx-dw/2+8,y1-dh+10,dw-16,dh*0.3);x.fillStyle='#d9d3c6';x.fillRect(cx-dw/2-12,y1,dw+24,7);continue;}
-        const upper=!ground&&Math.random()<0.07,type=upper?3:(Math.random()*5)|0;   // 3 = Balkontuer
-        let ww=[1.15,0.75,1.7,1.0,1.2][type]*px*R(0.92,1.08),wh=(type===3?2.0:ground?1.35:1.5)*px*R(0.94,1.06);
-        if(type===3)ww=1.0*px;
-        const y0=Math.max(66,type===3?cy+0.55*px-wh:cy-wh/2);   // oberste Reihe: mindestens rund 0,8 m Abstand zur Dachkante (Balkontueren reichten bis ganz nach oben)
-        {const RV=20,ox0=cx-ww/2-RV,oy0=y0-RV,ox1=cx+ww/2+RV,oy1=y0+wh+RV,ix0=cx-ww/2-4,iy0=y0-4,ix1=cx+ww/2+4,iy1=y0+wh+4;   // Laibung: Mauertiefe rund ums Fenster als vier Trapeze (oben dunkel, links schattig, rechts hell, unten Sims im Licht)
-          const quad=(c,a1,a2,b1,b2,c1,c2,d1,d2)=>{x.fillStyle=c;x.beginPath();x.moveTo(a1,a2);x.lineTo(b1,b2);x.lineTo(c1,c2);x.lineTo(d1,d2);x.closePath();x.fill();};
-          quad('#8a8272',ox0,oy0,ox1,oy0,ix1,iy0,ix0,iy0);quad('#a39a89',ox0,oy0,ix0,iy0,ix0,iy1,ox0,oy1);quad('#cbc4b4',ox1,oy0,ix1,iy0,ix1,iy1,ox1,oy1);quad('#d8d2c4',ox0,oy1,ox1,oy1,ix1,iy1,ix0,iy1);
-          x.strokeStyle='rgba(50,44,36,0.4)';x.lineWidth=1.5;x.strokeRect(ox0,oy0,ox1-ox0,oy1-oy0);}
-        x.fillStyle=Math.random()<0.8?'#ece8df':'#d4cdbf';x.fillRect(cx-ww/2-4,y0-4,ww+8,wh+8);
-        const gr=x.createLinearGradient(0,y0,0,y0+wh),k=R(0,1);gr.addColorStop(0,'rgb('+(95+k*45)+','+(125+k*40)+','+(150+k*35)+')');gr.addColorStop(0.5,'rgb('+(48+k*25)+','+(62+k*22)+','+(80+k*20)+')');gr.addColorStop(1,'rgb(30,40,52)');
-        FW.push([cx-ww/2,y0,ww,wh]);x.fillStyle=gr;x.fillRect(cx-ww/2,y0,ww,wh);
-        {const ts=x.createLinearGradient(0,y0,0,y0+14);ts.addColorStop(0,'rgba(0,0,0,0.5)');ts.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=ts;x.fillRect(cx-ww/2,y0,ww,14);   // Scheibe liegt zurueckgesetzt: Schlagschatten der Leibung oben und links
-          const ls=x.createLinearGradient(cx-ww/2,0,cx-ww/2+10,0);ls.addColorStop(0,'rgba(0,0,0,0.38)');ls.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=ls;x.fillRect(cx-ww/2,y0,10,wh);}
-        if(Math.random()<0.45){x.fillStyle='rgba(235,225,205,'+R(0.45,0.8)+')';x.fillRect(cx-ww/2,y0,ww*R(0.25,0.4),wh*R(0.7,1));x.fillRect(cx+ww/2-ww*R(0.2,0.35),y0,ww*0.3,wh*R(0.5,0.9));}   // Gardinen
-        if(Math.random()<0.2){const hh=wh*R(0.3,0.7);x.fillStyle='#b8b3a6';x.fillRect(cx-ww/2,y0,ww,hh);x.fillStyle='rgba(0,0,0,0.2)';for(let l=3;l<hh;l+=6)x.fillRect(cx-ww/2,y0+l,ww,1.5);}   // Rollladen / Jalousie halb unten
-        x.fillStyle='rgba(255,255,255,0.18)';x.beginPath();x.moveTo(cx-ww/2,y0+wh);x.lineTo(cx-ww/2,y0+wh*0.35);x.lineTo(cx-ww/2+ww*0.55,y0);x.lineTo(cx-ww/2+ww*0.8,y0);x.closePath();x.fill();   // Spiegelung
-        x.fillStyle='#f7f5ef';const fr=type===1?4:3.5;x.fillRect(cx-ww/2,y0,ww,fr);x.fillRect(cx-ww/2,y0+wh-fr,ww,fr);x.fillRect(cx-ww/2,y0,fr,wh);x.fillRect(cx+ww/2-fr,y0,fr,wh);
-        if(type===2)x.fillRect(cx-1.5,y0,3,wh);   // deutsche Fenster: ohne Sprossen, nur bei breiten Fenstern ein Mittelstoss zwischen zwei Fluegeln
-        if(type!==3){x.fillStyle='#bdb6a8';x.fillRect(cx-ww/2-9,y0+wh+4,ww+18,6);x.fillStyle='rgba(0,0,0,0.18)';x.fillRect(cx-ww/2-9,y0+wh+10,ww+18,3);   // Fensterbank mit Schatten
-          const sg=x.createLinearGradient(0,y0+wh+10,0,y0+wh+10+R(40,110));sg.addColorStop(0,'rgba(70,62,50,0.16)');sg.addColorStop(1,'rgba(70,62,50,0)');x.fillStyle=sg;x.fillRect(cx-ww/2+4,y0+wh+10,ww-8,120);}   // Regenspur
-        else{x.fillStyle='#8d8a84';for(let r=0;r<=9;r++)x.fillRect(cx-ww/2-6+r*(ww+12)/9,y0+wh-0.55*px,3,0.55*px);x.fillRect(cx-ww/2-8,y0+wh-0.55*px,ww+16,4);x.fillRect(cx-ww/2-8,y0+wh,ww+16,5);}   // Balkongelaender
-        if(!ground&&type===0&&Math.random()<0.15){x.fillStyle='#5a4636';x.fillRect(cx-ww/2-3,y0+wh+8,ww+6,16);x.fillStyle='#4f7a3b';for(let q=0;q<9;q++)x.fillRect(cx-ww/2+q*ww/9,y0+wh-2+R(-5,3),ww/9+2,12);}   // Blumenkasten
+      for(let f=0;f<2;f++){
+        if(Math.random()>(f?0.5:0.55))continue;   // modern: deutlich weniger Fenster je Wand, ueberall grosszuegige Putzflaechen
+        const cx=b*256+128+R(-30,30),r0=Math.random(),cy=(f?0.75:0.25)*h;
+        let ww,wh,tall=false;
+        if(r0<0.34){ww=R(1.9,2.4)*px;wh=R(1.25,1.45)*px;}          // breites Fenster, zweiflueglig
+        else if(r0<0.64){ww=R(1.1,1.35)*px;wh=R(1.3,1.5)*px;}      // Standardfenster
+        else if(r0<0.84){ww=R(0.95,1.1)*px;wh=2.05*px;tall=true;}  // bodentiefes Fenster
+        else{ww=R(0.5,0.6)*px;wh=R(1.3,1.5)*px;}                   // schmales Hochfenster
+        const y0=Math.max(70,tall?cy+0.62*px-wh:cy-wh/2),x0=cx-ww/2,fr=5;
+        x.fillStyle='#cdc7ba';x.fillRect(x0-6,y0-6,ww+12,wh+12);   // schmale Laibung (Putzkante)
+        x.fillStyle='rgba(40,35,28,0.35)';x.fillRect(x0-6,y0-6,ww+12,3);x.fillStyle='rgba(40,35,28,0.22)';x.fillRect(x0-6,y0-6,3,wh+12);x.fillStyle='rgba(255,255,255,0.3)';x.fillRect(x0+ww+3,y0-3,3,wh+9);
+        x.fillStyle='#34373b';x.fillRect(x0,y0,ww,wh);   // Rahmen anthrazit
+        const gr=x.createLinearGradient(0,y0,0,y0+wh),k=R(0,1);gr.addColorStop(0,'rgb('+(105+k*45)+','+(130+k*40)+','+(150+k*35)+')');gr.addColorStop(0.55,'rgb('+(52+k*25)+','+(66+k*22)+','+(82+k*20)+')');gr.addColorStop(1,'rgb(34,44,56)');
+        x.fillStyle=gr;x.fillRect(x0+fr,y0+fr,ww-2*fr,wh-2*fr);FW.push([x0+fr,y0+fr,ww-2*fr,wh-2*fr]);
+        if(Math.random()<0.3){x.fillStyle='rgba(232,214,180,'+R(0.3,0.55)+')';x.fillRect(x0+fr,y0+fr,(ww-2*fr)*R(0.25,0.45),wh-2*fr);}   // Vorhang
+        x.fillStyle='rgba(255,255,255,0.16)';x.beginPath();x.moveTo(x0+fr,y0+wh-fr);x.lineTo(x0+fr,y0+wh*0.4);x.lineTo(x0+fr+ww*0.5,y0+fr);x.lineTo(x0+fr+ww*0.75,y0+fr);x.closePath();x.fill();   // Spiegelung
+        x.fillStyle='#34373b';if(ww>1.7*px)x.fillRect(cx-2,y0,4,wh);   // Mittelstoss bei breiten Fenstern
+        if(tall&&!f&&Math.random()<0.45){x.fillStyle='rgba(130,150,160,0.3)';x.fillRect(x0-8,y0+wh-0.95*px,ww+16,0.95*px);x.fillStyle='#34373b';x.fillRect(x0-8,y0+wh-0.95*px,ww+16,3);}   // Glasbrüstung
+        if(!tall){x.fillStyle='#bab4a7';x.fillRect(x0-7,y0+wh+1,ww+14,4);x.fillStyle='rgba(70,62,50,0.12)';x.fillRect(x0-6,y0+wh+5,ww+12,3);}   // schmale Fensterbank
       }
     }
     x.fillStyle='rgba(0,0,0,0.12)';x.fillRect(0,h-7,w,7);   // Sockel
@@ -2234,13 +2223,13 @@ if(OSM){
   });
   const wallC=[0xf0eadc,0xe6dccb,0xd6c3a6,0xc2674f,0xefe9de,0xcfc9bf,0xdcc9a6,0xe9d9b8].map(c=>new THREE.Color(c)),roofC=[0xb5593f,0x9a4a38,0x6a6f75,0x5c5a60,0xa8664a,0x7a3f31].map(c=>new THREE.Color(c));
   const wallG=[],wallP=[],roofG=[];
-  const uvWall=(g,plain,tw)=>{const p=g.attributes.position,nr=g.attributes.normal,bt=g.attributes.btop,wuA=g.attributes.wu,wlA=g.attributes.wl,uv=new Float32Array(p.count*2);
+  const uvWall=(g,plain,tw)=>{const p=g.attributes.position,nr=g.attributes.normal,bt=g.attributes.btop,wgA=g.attributes.wgnd,wuA=g.attributes.wu,wlA=g.attributes.wl,uv=new Float32Array(p.count*2);
     for(let v=0;v<p.count;v++){
       if(plain||Math.abs(nr.getY(v))>0.5){uv[v*2]=0.03;uv[v*2+1]=0.03;continue;}   // Dachflaechen/Kappen: neutraler Fleck der Fassadentextur
-      const nx=nr.getX(v),nz=nr.getZ(v),tx=-nz,tz=nx,wl=wlA?wlA.getX(v):0;uv[v*2]=wl>0?((p.getX(v)*tx+p.getZ(v)*tz)-wuA.getX(v))/wl*Math.max(1,Math.round(wl/3))/8:(p.getX(v)*tx+p.getZ(v)*tz)/(tw||24);uv[v*2+1]=bt?1+Math.min(0,(p.getY(v)-bt.getX(v)+0.3)/6):p.getY(v)/6;}   // Fensterreihen von der Traufe nach unten gezaehlt: nie von der Dachkante abgeschnitten
+      const nx=nr.getX(v),nz=nr.getZ(v),tx=-nz,tz=nx,wl=wlA?wlA.getX(v):0;uv[v*2]=wl>0?((p.getX(v)*tx+p.getZ(v)*tz)-wuA.getX(v))/wl*Math.max(1,Math.round(wl/3))/8:(p.getX(v)*tx+p.getZ(v)*tz)/(tw||24);if(bt&&wgA){const tp=bt.getX(v),gr=wgA.getX(v),H=Math.max(2.6,tp-gr),nF=Math.max(1,Math.round(H/3.1)),S=2*H/nF;uv[v*2+1]=Math.max(0,Math.min((p.getY(v)-gr)/S,nF/2));}else uv[v*2+1]=bt?1+Math.min(0,(p.getY(v)-bt.getX(v)+0.3)/6):p.getY(v)/6;}   // Fensterreihen von der Traufe nach unten gezaehlt: nie von der Dachkante abgeschnitten
 
-    g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(bt)g.deleteAttribute('btop');if(wuA){g.deleteAttribute('wu');g.deleteAttribute('wl');}};
-  const setTop=(g,y)=>{const n=g.attributes.position.count,a=new Float32Array(n).fill(y);g.setAttribute('btop',new THREE.BufferAttribute(a,1));};
+    g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(bt)g.deleteAttribute('btop');if(wgA)g.deleteAttribute('wgnd');if(wuA){g.deleteAttribute('wu');g.deleteAttribute('wl');}};
+  const setTop=(g,y,gr)=>{const n=g.attributes.position.count,a=new Float32Array(n).fill(y);g.setAttribute('btop',new THREE.BufferAttribute(a,1));if(gr!==undefined)g.setAttribute('wgnd',new THREE.BufferAttribute(new Float32Array(n).fill(gr),1));};
   const tint=(g,col,sh)=>{const n=g.attributes.position.count,cl=new Float32Array(n*3);for(let v=0;v<n;v++){cl[v*3]=col.r*sh;cl[v*3+1]=col.g*sh;cl[v*3+2]=col.b*sh;}g.setAttribute('color',new THREE.BufferAttribute(cl,3));};
   const hitsRoute=P=>{   // Strecke laeuft durch das Gebaeude (oder dicht an der Wand): entfernen
     if(P.length<6)return false;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
@@ -2253,7 +2242,7 @@ if(OSM){
       }}
     return false;};
   const buildLod2=()=>{
-    const wP=[],wC=[],wT=[],wP2=[],wC2=[],wT2=[],rP=[],rC=[],rU=[],rB=[],wU=[],wLn=[];let curU0=0,curL=0;
+    const wP=[],wC=[],wT=[],wP2=[],wC2=[],wT2=[],rP=[],rC=[],rU=[],rB=[],wU=[],wLn=[],wGg=[];let curU0=0,curL=0,curG=0;
     const HX={door:[],step:[],can:[],chim:[],bin:[],hedge:[],mail:[],mailp:[],gut:[],pipe:[]};   // Haus-Ausstattung (Bergkamen): Tuer, Stufe, Vordach, Schornstein, Tonnen, Hecken
     const ROADSEG=[];if(MW&&OBJ_RAW)OBJ_RAW.lines.forEach(L=>{if(L[0]!=='road')return;const e=L[2]||{};if(e.u||e.br||!/^(residential|tertiary|secondary|unclassified|living_street|service)$/.test(e.h||''))return;const q=L[1];for(let i=0;i+3<q.length;i+=2)ROADSEG.push([q[i],q[i+1],q[i+2],q[i+3]]);});
     const triOf=V=>{
@@ -2266,7 +2255,7 @@ if(OSM){
         t=THREE.ShapeUtils.triangulateShape(pr,[]);}
       return {t:t,n:[nx/l,ny/l,nz/l]};
     };
-    let curTop=0;const pushT=(arr,carr,V,t,col,sh)=>{t.forEach(tr=>tr.forEach(k=>{arr.push(V[k][0],V[k][1],V[k][2]);carr.push(col.r*sh,col.g*sh,col.b*sh);if(arr===wP){wT.push(curTop);wU.push(curU0);wLn.push(curL);}else if(arr===wP2)wT2.push(curTop);}));};
+    let curTop=0;const pushT=(arr,carr,V,t,col,sh)=>{t.forEach(tr=>tr.forEach(k=>{arr.push(V[k][0],V[k][1],V[k][2]);carr.push(col.r*sh,col.g*sh,col.b*sh);if(arr===wP){wT.push(curTop);wGg.push(curG);wU.push(curU0);wLn.push(curL);}else if(arr===wP2)wT2.push(curTop);}));};
     const flatC=new THREE.Color(0x5f5c59);
     const RSG=new Map(),RK=(x,z)=>Math.floor(x/60)*100000+Math.floor(z/60);ROADSEG.forEach(r=>{const x0=Math.floor((Math.min(r[0],r[2])-60)/60),x1=Math.floor((Math.max(r[0],r[2])+60)/60),z0=Math.floor((Math.min(r[1],r[3])-60)/60),z1=Math.floor((Math.max(r[1],r[3])+60)/60);if((x1-x0+1)*(z1-z0+1)>400)return;for(let a=x0;a<=x1;a++)for(let c=z0;c<=z1;c++){const k=a*100000+c;(RSG.get(k)||RSG.set(k,[]).get(k)).push(r);}});
     const houseExtras=(Hh,pitched)=>{   // Tuer zur Strasse, Stufe, Vordach, Schornstein, Muelltonnen, Vorgartenhecke
@@ -2299,6 +2288,7 @@ if(OSM){
         if(x1-x0<7.5&&z1-z0<7.5&&y1-y0>16)return;}}   // Strommasten stecken im LoD2 als schlanke Hochhaeuser: weglassen, sie werden als Gittermasten gebaut
       const wc=wallC[(rnd()*wallC.length)|0],rc=roofC[(rnd()*roofC.length)|0],sh=0.92+rnd()*0.14,rb={a:rC.length,b:0,pts:[],sh:sh};
       {let tp=1e9,mx=-1e9;poly.forEach(f=>{if(f[0]!=='w')return;const q=f[1];let m=-1e9;for(let i=1;i<q.length;i+=3)m=Math.max(m,q[i]-NHN0);tp=Math.min(tp,m);mx=Math.max(mx,m);});curTop=tp<1e8?tp:mx;}
+      {curG=-1e9;poly.forEach(f=>{if(f[0]!=='g')return;const q=f[1];for(let i=0;i<q.length/3;i++)curG=Math.max(curG,gnd(q[i*3],q[i*3+2]));});if(curG<-1e8)curG=curTop-6;}   // Fensterreihen am hoechsten Gelaendepunkt am Haus ausrichten: nichts verschwindet im Boden
       let cwP=wP,cwC=wC;{const gf=poly.find(f=>f[0]==='g');if(gf){const q=gf[1],n=q.length/3;let ar=0,gy=1e9,cx=0,cz=0;for(let i=0;i<n;i++){const j=(i+1)%n;ar+=q[i*3]*q[j*3+2]-q[j*3]*q[i*3+2];gy=Math.min(gy,q[i*3+1]-NHN0);cx+=q[i*3];cz+=q[i*3+2];}ar=Math.abs(ar)/2;cx/=n;cz/=n;const H=curTop-gy,hs=Math.abs(Math.sin(cx*12.9898+cz*78.233)*43758.5453)%1;   // Hallen, Garagen, Gewerbe: ohne Fensterreihen
         if(ar>500||H<3.8||(H<9&&ar>300)||hs<0.2||(H>11&&ar<220&&H>2.2*Math.sqrt(ar))||H>26){cwP=wP2;cwC=wC2;}}}   // Traufhoehe: niedrigste Oberkante der Waende
       const HW_={faces:[],top:{y:-1e9,x:0,z:0},gy:1e9,cx:0,cz:0,n:0};
@@ -2321,8 +2311,8 @@ if(OSM){
                 return o.filter((p,i)=>{const q=o[(i+1)%o.length];return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])>1e-4;});};
               const lo=clipY(V,true),up=clipY(V,false);
               if(lo.length>=3&&up.length>=3){
-                const ct=curTop;curTop=yc;pushT(cwP,cwC,lo,triOf(lo).t,wc,sh);curTop=ct;
-                const s0=wT.length;pushT(cwP,cwC,up,triOf(up).t,wc,sh);for(let q=s0;q<wT.length;q++)wT[q]=wP[q*3+1]+3;   // v konstant in der fensterfreien Putzzone der Kachel
+                const ct=curTop;curTop=yc;pushT(cwP,cwC,lo,triOf(lo).t,wc,sh);
+                pushT(cwP,cwC,up,triOf(up).t,wc,sh);curTop=ct;   // v konstant in der fensterfreien Putzzone der Kachel
                 return;}}}
           pushT(cwP,cwC,V,T.t,wc,sh);return;}
         if(Math.abs(T.n[1])>0.97){pushT(cwP,cwC,V,T.t,flatC,sh);return;}   // Flachdach: dunkle Kappe
@@ -2345,7 +2335,7 @@ if(OSM){
       rb.b=rC.length;if(rb.b>rb.a)rB.push(rb);
       if(MW&&cwP===wP&&HW_.faces.length&&HW_.n)houseExtras(HW_,rb.b>rb.a);
     });
-    if(wP.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wP,3));g.setAttribute('color',new THREE.Float32BufferAttribute(wC,3));g.setAttribute('btop',new THREE.Float32BufferAttribute(wT,1));if(MW){g.setAttribute('wu',new THREE.Float32BufferAttribute(wU,1));g.setAttribute('wl',new THREE.Float32BufferAttribute(wLn,1));}g.computeVertexNormals();uvWall(g,false);wallG.push(g);}
+    if(wP.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wP,3));g.setAttribute('color',new THREE.Float32BufferAttribute(wC,3));g.setAttribute('btop',new THREE.Float32BufferAttribute(wT,1));g.setAttribute('wgnd',new THREE.Float32BufferAttribute(wGg,1));if(MW){g.setAttribute('wu',new THREE.Float32BufferAttribute(wU,1));g.setAttribute('wl',new THREE.Float32BufferAttribute(wLn,1));}g.computeVertexNormals();uvWall(g,false);wallG.push(g);}
     if(MW){window.__hx=HX;}
     if(MW){const IM=(geo,arr,fn)=>{if(!arr.length)return;const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),arr.length),D=new THREE.Object3D(),cc=new THREE.Color();arr.forEach((a,k)=>{fn(a,D);D.updateMatrix();m.setMatrixAt(k,D.matrix);cc.setHex(a.c!==undefined?a.c:0xffffff);m.setColorAt(k,cc);});m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);};
       IM(new THREE.BoxGeometry(1.0,2.1,0.12),HX.door,(a,D)=>{D.position.set(a.x,a.y,a.z);D.rotation.set(0,a.ry,0);D.scale.set(1,1,1);});
@@ -2402,7 +2392,7 @@ if(OSM){
       // Giebeldreiecke (Wandmaterial) an beiden Stirnseiten
       const gp=[];[-1,1].forEach(sg=>{const A=V(sg*(h1-oh),-(h2-oh),yE),B=V(sg*(h1-oh),h2-oh,yE),C=V(sg*(h1-oh),0,yR-0.0);gp.push(...(sg>0?[A,B,C]:[B,A,C]).flat());});
       const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));gg.computeVertexNormals();
-      setTop(gg,top);uvWall(gg,false,plB?12:24);tint(gg,wc,sh);WG.push(gg);
+      setTop(gg,top,gmax);uvWall(gg,false,plB?12:24);tint(gg,wc,sh);WG.push(gg);
       // Schornstein auf manchen Daechern
       if(rnd()<0.45){const cs=(rnd()-0.5)*h1*1.2,q=toXZ(cs,0.35*h2),ch=new THREE.BoxGeometry(0.6,1.7,0.6).toNonIndexed();ch.translate(q[0],yR-ridge*0.12+0.6,q[1]);uvWall(ch,true);tint(ch,new THREE.Color(0x8a5a48),1);WG.push(ch);}
     }else top=gmax+b.h;
@@ -2410,7 +2400,7 @@ if(OSM){
     const shp=new THREE.Shape();for(let a=0;a<n;a++){const x=b.p[a*2],y=-b.p[a*2+1];a?shp.lineTo(x,y):shp.moveTo(x,y);}
     const dep=(top-gmin)+0.4,g=new THREE.ExtrudeGeometry(shp,{depth:dep,bevelEnabled:false});
     g.rotateX(-Math.PI/2);g.translate(0,gmin-0.4,0);
-    setTop(g,top);uvWall(g,false,plB?12:24);tint(g,wc,sh);
+    setTop(g,top,gmax);uvWall(g,false,plB?12:24);tint(g,wc,sh);
     if(!gable){   // Flachdach: Kappe dunkler (Bitumen/Kies)
       const nr=g.attributes.normal,cl=g.attributes.color,cc=new THREE.Color(b.r?0x5d6b6a:0x5f5c59);for(let v=0;v<nr.count;v++)if(nr.getY(v)>0.5){cl.setXYZ(v,cc.r*sh,cc.g*sh,cc.b*sh);}
     }
