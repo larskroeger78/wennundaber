@@ -1298,14 +1298,16 @@ const DUM=new THREE.Object3D(),TC=new THREE.Color();
 // Baumart je Strecke: Wuppertal/Hagen/Iserlohn dichte Fichten (Nadelwald), Bergkamen Birken; andere Strecken wie bisher
 const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?'fir':(RT===ROUTES.tour2?'birch':null);
 const firGeo=(function(){   // dichte Tanne: 8 ueberlappende, unten ausgefranste Aststockwerke plus geschlossener Kern, keine Luecken zwischen den Stockwerken
-  const pos=[],nrm=[],uv=[],S=12,T=7,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
-  const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0],U[q][1]);const l=Math.hypot(N[q][0],N[q][1],N[q][2]);nrm.push(N[q][0]/l,N[q][1]/l,N[q][2]/l);}};
-  for(let i=0;i<T;i++){
-    const yb=i*0.1,hh=0.3,r=0.54*(1-i*0.105),ph=i*0.7;
+  const pos=[],nrm=[],uv=[],S=10,T=7,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
+  const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0]*2.5,U[q][1]*2.5);const l=Math.hypot(N[q][0],N[q][1],N[q][2]);nrm.push(N[q][0]/l,N[q][1]/l,N[q][2]/l);}};
+  for(let i=0;i<T;i++){   // jedes Stockwerk: innerer Kegel + je Sektor ein nach aussen haengender Ast (Spitze tiefer als der Ansatz), zwischen den Aesten Luecken: Sternform statt geschlossenem Schirm
+    const yb=i*0.1,hh=0.3,r=0.56*(1-i*0.105),ph=i*0.7,rm=0.5;
     for(let k=0;k<S;k++){
-      const a0=ph+k/S*6.2832,a1=ph+(k+1)/S*6.2832,am=(a0+a1)/2,j0=jt(k%S,i),j1=jt((k+1)%S,i);
-      const P=[[Math.cos(a0)*r*j0,yb-(k%2?0.03:0),Math.sin(a0)*r*j0],[Math.cos(a1)*r*j1,yb-((k+1)%2?0.03:0),Math.sin(a1)*r*j1],[Math.cos(am)*r*0.05,yb+hh,Math.sin(am)*r*0.05]];
-      tri(P,[[k/S*2,i*0.12],[(k+1)/S*2,i*0.12],[(k+0.5)/S*2,i*0.12+0.35]],[[Math.cos(a0),0.55,Math.sin(a0)],[Math.cos(a1),0.55,Math.sin(a1)],[Math.cos(am),0.9,Math.sin(am)]]);
+      const a0=ph+k/S*6.2832,a1=ph+(k+1)/S*6.2832,am=(a0+a1)/2,j=jt(k%S,i),ja=jt((k+3)%S,i+2);
+      const ym=yb+hh*0.6-(k%2?0.02:0),Cc=[0,yb+hh,0],M0=[Math.cos(a0)*r*rm,ym,Math.sin(a0)*r*rm],M1=[Math.cos(a1)*r*rm,ym,Math.sin(a1)*r*rm];
+      const Tp=[Math.cos(am+(ja-0.85)*0.25)*r*(0.8+0.35*j),yb-0.07-(k%2?0.03:0),Math.sin(am+(ja-0.85)*0.25)*r*(0.8+0.35*j)];
+      tri([Cc,M0,M1],[[(k+0.5)/S*2,i*0.12+0.35],[k/S*2,i*0.12+0.15],[(k+1)/S*2,i*0.12+0.15]],[[0,1,0],[Math.cos(a0),0.8,Math.sin(a0)],[Math.cos(a1),0.8,Math.sin(a1)]]);
+      tri([M0,M1,Tp],[[k/S*2,i*0.12+0.15],[(k+1)/S*2,i*0.12+0.15],[(k+0.5)/S*2,i*0.12]],[[Math.cos(a0),0.7,Math.sin(a0)],[Math.cos(a1),0.7,Math.sin(a1)],[Math.cos(am),0.45,Math.sin(am)]]);
     }
   }
   for(let k=0;k<6;k++){const a0=k/6*6.2832,a1=(k+1)/6*6.2832,am=(a0+a1)/2;   // Kern
@@ -1315,9 +1317,9 @@ const firGeo=(function(){   // dichte Tanne: 8 ueberlappende, unten ausgefranste
   return g;
 })();
 const texFir=canvasTex(128,128,(g,w,h)=>{
-  g.fillStyle='#3c6530';g.fillRect(0,0,w,h);
-  for(let i=0;i<520;i++){const x=rnd()*w,y=rnd()*h,l=6+rnd()*14,an=Math.PI/2+(rnd()-0.5)*1.6;
-    g.strokeStyle='hsl('+(100+rnd()*28)+','+(28+rnd()*22)+'%,'+(14+rnd()*22)+'%)';g.lineWidth=1+rnd()*1.5;
+  g.fillStyle='#223b1f';g.fillRect(0,0,w,h);   // Nadeln: dunkles, blaugruenes Fichtengruen mit vielen kurzen, feinen Nadelstrichen (kein Blattgruen)
+  for(let i=0;i<1500;i++){const x=rnd()*w,y=rnd()*h,l=3+rnd()*6,an=rnd()*6.283,br=rnd()<0.05;
+    g.strokeStyle=br?'hsl(28,30%,'+(16+rnd()*10)+'%)':'hsl('+(112+rnd()*34)+','+(22+rnd()*20)+'%,'+(8+rnd()*20)+'%)';g.lineWidth=0.6+rnd()*0.7;
     g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(an)*l,y+Math.sin(an)*l);g.stroke();}
 },true);
 const texBirch=canvasTex(64,128,(g,w,h)=>{
@@ -2820,7 +2822,7 @@ function drawHud(){
   if(SEC[i]!==lastSec){lastSec=SEC[i];secEl.innerHTML=SECN[lastSec]+'<small>'+PLACE+'</small>';}
   spdEl.firstChild.nodeValue=(st.v*3.6).toFixed(0);
   gearHud();
-  subEl.innerHTML='<b>'+Math.round(st.power)+' W</b>'+(hrm.live?' · <b>♥ '+hrm.bpm+'</b>':'')+' · '+(GR[i]>=0?'+':'')+GR[i].toFixed(0)+' %'+(GR[i]>2&&Math.abs(GR[i]*gearF()-GR[i])>0.5?' (fühlt sich an wie '+(GR[i]*gearF()).toFixed(0)+' %)':'')+' · '+(NHN0+PY[i]).toFixed(0)+' m ü. NHN<br>'+(st.pos/1000).toFixed(2)+' / '+(TOTAL/1000).toFixed(2)+' km · '+fmtT(st.t);
+  subEl.innerHTML='<b>'+Math.round(st.power)+' W</b>'+(hrm.live?' · <b>♥ '+hrm.bpm+'</b>':'')+' · '+(GR[i]>=0?'+':'')+GR[i].toFixed(0)+' %'+' · '+(NHN0+PY[i]).toFixed(0)+' m ü. NHN<br>'+(st.pos/1000).toFixed(2)+' / '+(TOTAL/1000).toFixed(2)+' km · '+fmtT(st.t);
   mg.clearRect(0,0,180,180);mg.drawImage(miniBase,0,0);
   const mx=90+(PX[i]-Math.cos(HS[i])*st.x-MCX)*MS,my=90+(PZ[i]+Math.sin(HS[i])*st.x-MCZ)*MS;
   let lx=mx,ly=my;
@@ -4239,6 +4241,31 @@ function loop(now){
   for(let k=0;k<ns;k++)update(dt);
   render(dt,now);drsTick(el);
   requestAnimationFrame(loop);
+}
+{   // Vitaldaten-Anzeige unten links (wie eine Sportuhr): Puls (echt vom Brustgurt, sonst aus den Watt geschaetzt), Zone, Kalorien, geschaetzter Fluessigkeitsverlust. Antippen wechselt zur Streckenkarte.
+  const vit=document.createElement('div');vit.id='vit';mini.parentNode.appendChild(vit);
+  let mapOn=false;try{mapOn=localStorage.getItem('miworu_vitmap')==='1';}catch(e){}
+  const sync=()=>document.body.classList.toggle('vitw',!mapOn);sync();
+  vit.onclick=()=>{mapOn=true;try{localStorage.setItem('miworu_vitmap','1');}catch(e){}sync();};
+  mini.addEventListener('click',()=>{if(!mapOn)return;mapOn=false;try{localStorage.setItem('miworu_vitmap','0');}catch(e){}sync();});
+  let kcal=0,water=0,hrE=72,hrS=0,hrN=0,last=performance.now(),lastT=0;
+  const ZC=['#8fb4ff','#4cd07d','#f5c542','#f58a2a','#e14230'];
+  setInterval(()=>{
+    const now=performance.now(),dt=Math.min(2,(now-last)/1000);last=now;
+    if(!st)return;
+    if(st.t<lastT-1){kcal=0;water=0;hrS=0;hrN=0;hrE=72;}lastT=st.t;
+    const P=Math.max(0,st.power||0),on=running&&!paused;
+    if(on){kcal+=P*dt/1000;water+=(P>20?300+3*P:100)*dt/3600;}   // Arbeit in kJ entspricht bei ~24 % Wirkungsgrad etwa gleich vielen kcal; Schweiss grob 0,3 L/h + 3 ml/h je Watt
+    const real=hrm.connected&&hrm.live&&hrm.bpm>30;
+    if(on&&!real){const tgt=Math.min(185,62+0.42*P);hrE+=(tgt-hrE)*(1-Math.exp(-dt/(tgt>hrE?40:70)));}
+    const bpm=real?hrm.bpm:Math.round(hrE);
+    if(on&&bpm>30){hrS+=bpm*dt;hrN+=dt;}
+    const z=Math.max(0,Math.min(4,Math.floor((bpm/190-0.5)/0.1))),w=water<1000?Math.round(water)+' ml':(water/1000).toFixed(2).replace('.',',')+' L';
+    vit.innerHTML='<div class="vh"><span class="vhi" style="animation-duration:'+(60/Math.max(40,bpm)).toFixed(2)+'s">♥</span><b>'+(real?'':'~')+bpm+'</b><small>bpm</small><em style="color:'+ZC[z]+'">Z'+(z+1)+'</em></div>'+
+      '<div class="vz">'+ZC.map((c,k)=>'<i style="background:'+c+';opacity:'+(k===z?1:0.25)+'"></i>').join('')+'</div>'+
+      '<div class="vg"><div><b>'+Math.round(kcal)+'</b><small>kcal</small></div><div><b>'+w+'</b><small>Wasser</small></div><div><b>'+(hrN>5?Math.round(hrS/hrN):'–')+'</b><small>Ø bpm</small></div></div>'+
+      '<div class="vn">'+(real?'Puls: Brustgurt · Wasser geschätzt':'Puls und Wasser aus Watt geschätzt')+'</div>';
+  },500);
 }
 window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
 if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km','Gespeicherte Fahrt · '+fmtT(SAVED.t));else menu('Start');
