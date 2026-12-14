@@ -2936,7 +2936,7 @@ function drawHud(){
     mg.fillStyle=c;mg.strokeStyle='#111';mg.lineWidth=1.5;mg.beginPath();mg.arc(90+(PX[j]-Math.cos(HS[j])*r.x-MCX)*MS,90+(PZ[j]+Math.sin(HS[j])*r.x-MCZ)*MS,4.2,0,7);mg.fill();mg.stroke();});
   pg.clearRect(0,0,420,64);pg.drawImage(profBase,0,0);
   GRP.live().forEach(r=>{const j=Math.min(N-1,Math.max(0,Math.floor(r.d/SEG)));pg.fillStyle=GROUP_COLORS[r.k%8];pg.strokeStyle='#111';pg.lineWidth=1.2;pg.beginPath();pg.arc(j/N*420,profY(j),4,0,7);pg.fill();pg.stroke();});
-  const gn=GRP.live().length;grpEl.textContent=GRP_CODE?'Gruppe '+GRP_CODE+' · '+(GRP.peer?(gn?gn+' Mitfahrer'+(GRP.live().some(r=>r.n)?' · '+GRP.live().map(r=>r.n).filter(Boolean).join(', '):''):'wartet auf Mitfahrer'):GRP.status):'';
+  const gn=GRP.live().length;grpEl.textContent=GRP_CODE?'Crew '+GRP_CODE+' · '+(GRP.peer?(gn?gn+' Mitfahrer'+(GRP.live().some(r=>r.n)?' · '+GRP.live().map(r=>r.n).filter(Boolean).join(', '):''):'wartet auf Mitfahrer'):GRP.status):'';
   pg.fillStyle='#fff';pg.fillRect(i/N*420-1,2,2,60);pg.beginPath();pg.arc(i/N*420,profY(i),4,0,7);pg.fill();
 }
 let HM=90;
@@ -2975,7 +2975,7 @@ function showHelp(){
     sec('Anzeige und Ton',['<b>Q</b> Grafik: niedrig, mittel, hoch, hoch mit 30 Bildern pro Sekunde (spart Akku, bei Ruckeln eine Stufe tiefer)','<b>V</b> Vollbild an oder aus','<b>T</b> Tageszeit: live, Morgen, Mittag, Abend, Dämmerung, Nacht (nachts mit Stirnlampe, Mond und Sternen, nur auf den festen Strecken; Nebel in den Tälern, Sonnenstrahlen)','<b>A</b> Ambiente: sonnig, Live-Wetter, Regen, Gewitter, Herbst, Schnee, Mondschein, Schwarzweiß','<b>E</b> E-Bike: der Motor hilft dir in jedem Gang bis 26 km/h. Neben dem Tempo erscheint ein blauer Blitz','<b>N</b> Ton: alle Geräusche an oder aus','<b>F</b> Freilauf: schaltet durch aus, 16, 32, 56 und 72 Zähne. Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren.'])+
     sec('Nachtfahrt und Tiere',['Bei der Tageszeit Nacht (Taste T) fährst du mit Stirnlampe, Mond und Sternen. Nur dort und nur im dunklen Wald tauchen ab und zu Tiere auf: Wildschweine mit Frischlingen, Hirsche und Rehe.','Du siehst sie nur als Umrisse am Wegrand, ihre Augen spiegeln deine Lampe. Kommst du näher als 10 Meter, laufen sie ins Dunkle davon.','Ausschalten: <b>L</b> beendet die Nachtfahrt und damit die Tiere.'])+
     sec('Strecken und Liftfahrten',['MIWORU bleibt kostenlos. Weitere Strecken schaltest du mit einer kleinen Unterstützung ab 3 Euro oder mit einem Community-Code frei.','Auf der Strecke in Sölden bringen dich Seilbahnen nach oben: ein Hinweis zeigt Höhengewinn und Fahrzeit, die Liftzeit zählt nicht zu deiner Fahrzeit.'])+
-    sec('Gruppenfahrt',['Gib im Menü einen Gruppennamen ein (alle Freunde denselben, dieselbe Strecke). Fahrer erscheinen als farbige Punkte, in der Minikarte und im Höhenprofil immer.'])+
+    sec('Crewfahrt',['Gib im Menü einen Crewnamen ein (alle aus der Crew denselben, dieselbe Strecke). Fahrer erscheinen als farbige Punkte, in der Minikarte und im Höhenprofil immer.'])+
     sec('Probleme und Fehler',['Etwas läuft nicht rund? Technische Daten werden automatisch angehängt, du schreibst nur kurz, was passiert ist.'])+
     '</div>'+
     '<div class="nl-smf"><button id="hback" class="nl-next">Zurück</button><button id="hrep" class="nl-back">Problem melden</button></div>');
@@ -3140,7 +3140,7 @@ function menu(title,sub){
       '<div class="nl-cols">'+
         sec('Du','<input id="rname" class="nl-in sm" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dein Name" aria-label="Dein Name" value="'+NAME+'"><div class="nl-err" id="nmmsg" style="position:static"></div>')+
         sec('Verbinden',oi('trn','Trainer',trainer.connected?trainer.name:'koppeln',trainer.connected)+oi('clk','Zwift Click',nC>=2?'beide Hälften':nC===1&&click.connected?'zweite Hälfte koppeln':(click.devs.length?'getrennt, neu koppeln':'koppeln'),click.connected)+oi('hrb','Brustgurt',hrm.connected?hrm.name+(hrm.live?' · '+hrm.bpm+' bpm':''):'koppeln',hrm.connected)+'<div class="nl-s" id="blemsg">'+bm+(bleMsg?'<br>'+bleMsg:'')+'</div>')+
-        sec('Fahren',oi('dif','Stufe',DIFFN[diff])+oi('ebb','E-Bike',EBIKE?'an':'aus')+oi('hubb','Freilauf',AUDIO.hub?AUDIO.hub+' Zähne':'aus')+oi('grpb','Gruppe',GRP_CODE||'aus'))+
+        sec('Fahren',oi('dif','Stufe',DIFFN[diff])+oi('ebb','E-Bike',EBIKE?'an':'aus')+oi('hubb','Freilauf',AUDIO.hub?AUDIO.hub+' Zähne':'aus')+oi('grpb','Crew',GRP_CODE||'aus'))+
         sec('Anzeige und Ton',oi('qual','Grafik',qLabel())+oi('wxb','Ambiente',WXL())+oi('tdb','Tageszeit',TODN[TODM]||'Live',0,' style="display:'+(BK?'':'none')+'"')+oi('snd','Ton',AUDIO.label)+oi('fsb',isFS()?'Vollbild beenden':'Vollbild',''))+
         sec('Hilfe',oi('hlp','Anleitung und Problem melden','')+oi('dgb','Diagnoseprotokoll speichern',''))+
         '<div class="nl-sec tr"><h4>Strecken</h4><div class="nl-two">'+rl+'</div></div>'+
@@ -3154,7 +3154,7 @@ function menu(title,sub){
   document.getElementById('wxb').onclick=()=>{cycleWX();menu(title,sub);};document.getElementById('ebb').onclick=()=>{toggleEbike();menu(title,sub);};
   document.getElementById('tdb').onclick=()=>{todSet((TODM+1)%6);menu(title,sub);};
   document.getElementById('hubb').onclick=()=>{AUDIO.cycleHub();menu(title,sub);};
-  document.getElementById('grpb').onclick=()=>{const c=window.prompt('Gruppencode zum gemeinsamen Fahren (alle geben denselben Code ein, leer = aus):',GRP_CODE);if(c===null)return;GRP_CODE=c.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);try{localStorage.setItem('miworu_group',GRP_CODE);}catch(_){}grpJoin();menu(title,sub);};
+  document.getElementById('grpb').onclick=()=>{const c=window.prompt('Crewcode zum gemeinsamen Fahren (alle geben denselben Code ein, leer = aus):',GRP_CODE);if(c===null)return;GRP_CODE=c.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);try{localStorage.setItem('miworu_group',GRP_CODE);}catch(_){}grpJoin();menu(title,sub);};
   function bindMine(){
     document.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>showUnlock(b.getAttribute('data-unlock')||null));
     document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{const r=b.getAttribute('data-route');releaseBle();setTimeout(()=>{location.href=location.pathname+(r?'?route='+r:'')+'#go';},450);});   // Strecke laden = Seite neu laden: Trainer vorher sauber trennen, damit er sofort wieder funkt und die neue Seite ihn findet
@@ -3184,7 +3184,8 @@ function menu(title,sub){
       const ck=nC>=2?it('clk2',1,'Zwift Click verbunden','beide Hälften'):(nC===1&&click.connected?it('clk2',1,'Zwift Click verbunden','zweite Hälfte koppeln, das ist stabiler'):(click.devs.length?it('clk2',0,'Zwift Click getrennt','neu koppeln'):it('clk2',0,'Zwift Click koppeln','')));
       const hr=hrm.connected?it('hrb2',1,'Brustgurt verbunden',hrm.name+(hrm.live?' · '+hrm.bpm+' bpm':'')):it('hrb2',0,'Brustgurt koppeln','');
       const msg=trainer.connected?trainer.name+' · '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'Auf dem iPad die Seite in der App Bluefy öffnen, Safari kann kein Bluetooth.':'Bluetooth geht nur in Chrome oder Edge.'):'D100 oder KICKR einschalten, dann koppeln. Alle Geräte sind optional, ohne Trainer fährst du mit der Tastatur.';
-      return '<div class="nl-list" style="--rows:3">'+tr+ck+hr+'</div><div class="nl-s" id="blemsg">'+msg+(bleMsg?'<br>'+bleMsg:'')+(click.connected?'<br>Click: kurz drücken = schwerer, gedrückt halten = leichter':'')+'</div>';};
+      const note=msg+(bleMsg?'<br>'+bleMsg:'')+(click.connected?'<br>Click: kurz drücken = schwerer, gedrückt halten = leichter':'');
+      return {list:'<div class="nl-list" style="--rows:3">'+tr+ck+hr+'</div>',note};};
     const connBind=()=>{const ble=(btn,dev,nm)=>{if(!btn)return;btn.onclick=async()=>{bleMsg='';if(bleGuard())return;try{await dev.connect();}catch(e){if(dev===click)click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät ausgewählt.':nm+': '+(e&&e.message||e);}R();};};
       ble(document.getElementById('trn2'),trainer,'Trainer');ble(document.getElementById('clk2'),click,'Click');ble(document.getElementById('hrb2'),hrm,'Heart rate strap');};
     if(!WIZ.init){WIZ.init=true;if(WIZ.done){WIZ.step=1;WIZ.ret=true;}else{WIZ.step=0;WIZ.ret=false;}}
@@ -3196,7 +3197,7 @@ function menu(title,sub){
     const T=(arr,sel,rows)=>'<div class="nl-list" style="--rows:'+(rows||(arr.length<=5?arr.length:Math.ceil(arr.length/2)))+'">'+arr.map(o=>'<button class="nl-o'+(String(o[0])===String(sel)?' sel':'')+'" data-k="'+o[0]+'"><b>'+o[2]+'</b>'+(o[3]?'<small>'+o[3]+'</small>':'')+'</button>').join('')+'</div>';
     const tilePick=fn=>document.querySelectorAll('.nl-o').forEach(b=>b.onclick=()=>{fn(b.getAttribute('data-k'));document.querySelectorAll('.nl-o').forEach(x=>x.classList.toggle('sel',x===b));setTimeout(adv,260);});
     let q='',s='',body='',info='',bind=()=>{},nextOk=null;
-    if(id==='name'){q='Wie heißt du';s='Ein Spitzname genügt. Er erscheint bei Gruppenfahrten.';
+    if(id==='name'){q='Wie heißt du';s='Ein Spitzname genügt. Er erscheint bei Crewfahrten.';
       body='<input id="wzn" class="nl-in" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dein Name" aria-label="Dein Name" value="'+NAME+'"><div class="nl-err" id="wzm"></div>';
       bind=()=>{const i=document.getElementById('wzn');kk(i);i.oninput=()=>setName(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>i.focus(),60);};
       nextOk=()=>{setName(document.getElementById('wzn').value);if(NAME)return true;document.getElementById('wzm').textContent='Bitte gib einen Namen ein';return false;};}
@@ -3217,28 +3218,28 @@ function menu(title,sub){
       const A=[['live','','Live-Wetter'],['sunny','','Sonnig'],['fix','','Regen'],['storm','','Gewitter'],['aut','','Herbst'],['snow','','Schnee']];if(MW)A.push(['moon','','Mondschein'],['noir','','Schwarzweiß']);
       body=T(A,wxKey(),4);bind=()=>tilePick(k=>{for(let i=0;i<10&&wxKey()!==k;i++)cycleWX();});}
     else if(id==='hub'){q='Freilaufgeräusch';s='Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren.';
-      body=T([[0,'','Aus'],[16,'','16 Zähne','grob'],[32,'','32 Zähne'],[56,'','56 Zähne'],[72,'','72 Zähne','fein']],AUDIO.hub||0);
+      body=T([[0,'','Aus'],[16,'','16 Zähne'],[32,'','32 Zähne'],[56,'','56 Zähne'],[72,'','72 Zähne']],AUDIO.hub||0);
       bind=()=>tilePick(k=>{for(let i=0;i<6&&(AUDIO.hub||0)!==+k;i++)AUDIO.cycleHub();});}
     else if(id==='ebike'){q='Fährst du ein E-Bike';s='Der Motor hilft beim Treten bis 26 km/h.';
-      body=T([[0,'','Ohne Motor'],[1,'','E-Bike','Motor an']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
+      body=T([[0,'','Ohne Motor'],[1,'','E-Bike']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
     else if(id==='tod'){q='Tageszeit';
       body=T(TODN.map((n,i)=>[i,'',n,'']),TODM,3);bind=()=>tilePick(k=>todSet(+k));}
     else if(id==='diff'){q='Wähle deine Stufe';s='Das Tempo hängt nur von deinen Watt ab. Die Stufe ändert den Widerstand am Trainer.';
       body=T([[1,'','Leicht','Steigungen zu 40 Prozent'],[2,'','Normal','realistisch'],[3,'','Hardcore','Steigungen zu 120 Prozent'],[4,'','Eskalation','Steigungen zu 135 Prozent']],diff);bind=()=>tilePick(k=>setDiff(+k));}
-    else if(id==='dev'){q='Verbinde deine Geräte';body=connHtml();bind=connBind;}
+    else if(id==='dev'){q='Verbinde deine Geräte';const cx=connHtml();body=cx.list;s=cx.note;bind=connBind;}
     else if(id==='rat'){q='Deine Übersetzung';s='Du hast ein Rennrad auf den Trainer geschnallt? Dann wird es an den Bergen schwer – aber keine Panik: Wähle deine Übersetzung aus, und wir pushen dich auf eine Mountainbike-Übersetzung (10–51), damit du die Anstiege schaffst und mitfahren kannst.';
       body=T([[0,'','Mountainbike','MTB-Übersetzung, voller Widerstand'],[1,'','Rennrad kompakt','50 34 mit 11 28, fühlt sich an wie MTB 10 51, 52 Prozent Widerstand'],[2,'','Rennrad Berg','53 39 mit 11 25, fühlt sich an wie MTB 10 51, 40 Prozent Widerstand']],RAT);bind=()=>tilePick(k=>setRat(+k));}
-    else if(id==='mode'){q='Allein oder in der Gruppe';const grp=WIZ.grp||!!GRP_CODE;
-      s=grp?'Alle Freunde geben denselben Gruppennamen ein und wählen dieselbe Strecke.':'';
-      body=T([['solo','','Allein'],['grp','','Gruppe','mit Freunden']],grp?'grp':'solo')+(grp?'<input id="wzg" class="nl-in" style="font-size:min(5vh,3.2vw);margin-top:1.6vh" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gruppenname" aria-label="Gruppenname" value="'+GRP_CODE+'"><div class="nl-err" id="wzm"></div>':'');
+    else if(id==='mode'){q='Allein oder mit Crew';const grp=WIZ.grp||!!GRP_CODE;
+      s=grp?'Alle aus deiner Crew geben denselben Crewnamen ein und wählen dieselbe Strecke.':'';
+      body=T([['solo','','Allein'],['grp','','Crew']],grp?'grp':'solo')+(grp?'<input id="wzg" class="nl-in" style="font-size:min(5vh,3.2vw);margin-top:1.6vh" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Crewname" aria-label="Crewname" value="'+GRP_CODE+'"><div class="nl-err" id="wzm"></div>':'');
       bind=()=>{document.querySelectorAll('.nl-o').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-k');
           if(k==='solo'){WIZ.grp=false;GRP_CODE='';try{localStorage.setItem('miworu_group','');}catch(_){}grpJoin();setTimeout(adv,200);document.querySelectorAll('.nl-o').forEach(x=>x.classList.toggle('sel',x===b));}
           else{WIZ.grp=true;R();}});
         const gi=document.getElementById('wzg');if(gi){kk(gi);gi.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>gi.focus(),60);}};
-      nextOk=()=>{const gi=document.getElementById('wzg');if(!gi)return true;const c=gi.value.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);if(!c){document.getElementById('wzm').textContent='Bitte gib einen Gruppennamen ein, nur Buchstaben und Zahlen';return false;}GRP_CODE=c;try{localStorage.setItem('miworu_group',c);}catch(_){}grpJoin();return true;};}
+      nextOk=()=>{const gi=document.getElementById('wzg');if(!gi)return true;const c=gi.value.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);if(!c){document.getElementById('wzm').textContent='Bitte gib einen Crewnamen ein, nur Buchstaben und Zahlen';return false;}GRP_CODE=c;try{localStorage.setItem('miworu_group',c);}catch(_){}grpJoin();return true;};}
     else{q='Bereit';s='Das ist dein Setup. Tippe auf einen Eintrag, um ihn zu ändern.';
-      const chips=[['Name','name',NAME],['Strecke','route',RNM[cur]||'Eigene'],['Ambiente','amb',WXL()],['Freilauf','hub',AUDIO.hub?AUDIO.hub+' Zähne':'aus'],['E-Bike','ebike',EBIKE?'an':'aus']].concat(BK?[['Tageszeit','tod',TODN[TODM]||'Live']]:[],[['Stufe','diff',DIFFN[diff]],['Übersetzung','rat',RATN[RAT]],['Modus','mode',GRP_CODE?'Gruppe '+GRP_CODE:'Allein']]);
-      body=connHtml()+'<div class="nl-sum">'+chips.map(c=>'<button data-chip="'+c[1]+'"><small>'+c[0]+'</small>'+c[2]+'</button>').join('')+'</div>';
+      const chips=[['Name','name',NAME],['Strecke','route',RNM[cur]||'Eigene'],['Ambiente','amb',WXL()],['Freilauf','hub',AUDIO.hub?AUDIO.hub+' Zähne':'aus'],['E-Bike','ebike',EBIKE?'an':'aus']].concat(BK?[['Tageszeit','tod',TODN[TODM]||'Live']]:[],[['Stufe','diff',DIFFN[diff]],['Übersetzung','rat',RATN[RAT]],['Modus','mode',GRP_CODE?'Crew '+GRP_CODE:'Allein']]);
+      const cx=connHtml();body=cx.list+'<div class="nl-s" id="blemsg">'+cx.note+'</div>'+'<div class="nl-sum">'+chips.map(c=>'<button data-chip="'+c[1]+'"><small>'+c[0]+'</small>'+c[2]+'</button>').join('')+'</div>';
       bind=()=>{
         document.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{WIZ.ret=true;go(steps.indexOf(b.getAttribute('data-chip')));});
         connBind();
