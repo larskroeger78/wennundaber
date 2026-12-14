@@ -323,4 +323,14 @@ body.night #vit .vcase{filter:brightness(.7)}
 /* Matsch- und Regenschicht am Bildrand liegt unter den Bedienelementen (Buttons, Anzeigen) */
 .hud,#brkBtn,#goBtn{z-index:4}
 #vit .vcase{isolation:isolate}
-#vit .vgr{position:absolute;inset:0;border-radius:15%/12%;pointer-events:none;background-size:96px 96px;mix-blend-mode:hard-light;opacity:.13}
+#vit .vgr{position:absolute;inset:0;border-radius:15%/12%;pointer-events:none;background-size:96px 96px;mix-blend-mode:hard-light;opacity:.09}
+/* Displayfolie: zwei feine Kratzer und am Rand leicht unterwanderter Dreck (immer vorhanden, nur dezent) */
+#vit .vscr:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+ background:
+  linear-gradient(to top right,transparent calc(50% - .6px),rgba(255,255,255,.34) 50%,transparent calc(50% + .6px)) 17% 20%/36% 24% no-repeat,
+  linear-gradient(to top left,transparent calc(50% - .5px),rgba(255,255,255,.26) 50%,transparent calc(50% + .5px)) 62% 58%/22% 15% no-repeat,
+  radial-gradient(ellipse 38% 9% at 28% 100%,rgba(74,56,36,.5),transparent 100%),
+  radial-gradient(ellipse 9% 30% at 0% 62%,rgba(74,56,36,.42),transparent 100%),
+  radial-gradient(ellipse 26% 7% at 84% 100%,rgba(66,50,32,.4),transparent 100%),
+  radial-gradient(ellipse 8% 18% at 100% 24%,rgba(66,50,32,.34),transparent 100%);
+ box-shadow:inset 0 0 2.2cqw .4cqw rgba(58,44,30,.4)}
