@@ -2877,13 +2877,18 @@ const profY=i=>58-((PY[i]-pMin)/Math.max(20,pMax-pMin))*50;   // Hoehenprofil an
   }
 })();
 let lastSec=-1;
-let hudT=0;
+let hudT=0,TW2=null;   // TW2: Tacho rechts (Tempo, Watt, Steigung ...), wird im Tacho-Block unten angelegt
 function drawHud(){
   const hn=performance.now();if(hn-hudT<90)return;hudT=hn;   // Anzeigen nur ~11x pro Sekunde neu zeichnen
   const i=Math.min(N-1,Math.floor(st.pos/SEG));
   if(SEC[i]!==lastSec){lastSec=SEC[i];secEl.innerHTML=SECN[lastSec]+'<small>'+PLACE+'</small>';}
   spdEl.firstChild.nodeValue=(st.v*3.6).toFixed(0);
   gearHud();
+  if(TW2){const g=GR[i],tt=Math.floor(st.t),p2=n=>(n<10?'0':'')+n,f1=v=>v.toFixed(1).replace('.',',');
+    TW2.kmh.textContent=f1(st.v*3.6);TW2.w.textContent=Math.round(st.power);TW2.gr.textContent=(g>=0?'+':'')+g.toFixed(0);TW2.alt.textContent=Math.round(NHN0+PY[i]);
+    TW2.t.textContent=p2(Math.floor(tt/3600))+':'+p2(Math.floor(tt/60)%60)+':'+p2(tt%60);
+    TW2.d.innerHTML=f1(st.pos/1000)+' <small>von</small> '+f1(TOTAL/1000)+' <small>km</small>';TW2.bar.style.width=Math.max(0,Math.min(100,st.pos/TOTAL*100)).toFixed(1)+'%';
+    TW2.eb.className='vtl t-eb'+(EBIKE?' on':'');TW2.ebt.textContent=EBIKE?'AN':'AUS';}
   subEl.innerHTML='<b>'+Math.round(st.power)+' W</b>'+(hrm.live?' · <b>♥ '+hrm.bpm+'</b>':'')+' · '+(GR[i]>=0?'+':'')+GR[i].toFixed(0)+' %'+' · '+(NHN0+PY[i]).toFixed(0)+' m ü. NHN<br>'+(st.pos/1000).toFixed(2)+' / '+(TOTAL/1000).toFixed(2)+' km · '+fmtT(st.t);
   mg.clearRect(0,0,180,180);mg.drawImage(miniBase,0,0);
   const mx=90+(PX[i]-Math.cos(HS[i])*st.x-MCX)*MS,my=90+(PZ[i]+Math.sin(HS[i])*st.x-MCZ)*MS;
@@ -4304,7 +4309,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 {   // Tacho unten links (Sportuhr-Stil; Matsch, Regen und Spritzwasser wirken wie am Rad): Puls (echt vom Brustgurt, sonst aus den Watt geschaetzt), Ø-Puls, Kalorien, Wasser, Uhrzeit. Antippen wechselt zur Streckenkarte.
-  const vit=document.createElement('div');vit.id='vit';mini.parentNode.appendChild(vit);
+  const vit=document.createElement('div');vit.id='vit';vit.className='tw';mini.parentNode.appendChild(vit);
   let mapOn=false;try{mapOn=localStorage.getItem('miworu_vitmap')==='1';}catch(e){}
   const sync=()=>document.body.classList.toggle('vitw',!mapOn);sync();
   vit.onclick=()=>{mapOn=true;try{localStorage.setItem('miworu_vitmap','1');}catch(e){}sync();};
@@ -4349,6 +4354,26 @@ function loop(now){
     const beat=(60/Math.max(40,bpm)).toFixed(2)+'s';if(beat!==lastBeat){lastBeat=beat;eHi.style.animationDuration=beat;}
     eDm.style.opacity=Math.min(0.5,CKBD*0.6).toFixed(2);eDm2.style.opacity=Math.min(0.4,Math.max(0,(CKBD-0.55)*1.5)).toFixed(2);eDw.style.opacity=Math.min(0.55,CKWET*0.6).toFixed(2);eSp.style.opacity='0';   // wenige, grobe Flecken und Tropfen; wachsen mit Matsch (CKBD) und Regen (CKWET), bleiben dezent
   },500);
+}
+{   // Tacho rechts (gleicher Stil wie links): E-Bike, Zeit, Tempo, Watt, Steigung, Hoehe, Strecke. Schmutz und Regen wie am linken Tacho.
+  const v2=document.createElement('div');v2.id='vit2';v2.className='tw';mini.parentNode.appendChild(v2);
+  const I2={
+    gauge:'<svg viewBox="0 0 24 24"><path d="M3.500 18.500a9 9 0 1 1 17 0" fill="none" stroke="#8fdc3c" stroke-width="2.200" stroke-linecap="round"/><path d="M12 15l3.800-5.200" stroke="#8fdc3c" stroke-width="2.200" stroke-linecap="round"/></svg>',
+    bolt:'<svg viewBox="0 0 24 24"><path d="M13.500 2L5 13.500h6L10 22l9-12.500h-6z" fill="currentColor"/></svg>',
+    slope:'<svg viewBox="0 0 24 24"><path d="M3 20h18V5.500z" fill="currentColor"/></svg>',
+    mtn:'<svg viewBox="0 0 24 24"><path d="M2 19.500l7-11 4 6 3-4 6 9z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/></svg>'};
+  v2.innerHTML='<div class="vcase"><div class="vscr">'+
+    '<div class="vrow r2"><div class="vtl t-eb"><span>E-BIKE<i>'+I2.bolt+'</i><u>AUS</u></span></div><div class="vtl t-zt"><span>ZEIT</span><b>00:00:00</b></div></div>'+
+    '<div class="vtl t-kmh"><span>KM/H</span><div class="vn1"><b>0,0</b><i>'+I2.gauge+'</i><small>km/h</small></div></div>'+
+    '<div class="vrow r3"><div class="vtl t-w"><span>WATT<i>'+I2.bolt+'</i></span><div class="vn2"><b>0</b><small>W</small></div></div><div class="vtl t-st"><span>STEIGUNG<i>'+I2.slope+'</i></span><div class="vn2"><b>0</b><small>%</small></div></div></div>'+
+    '<div class="vtl t-h"><span>HÖHE (NHN)<i>'+I2.mtn+'</i></span><div class="vn2"><b>0</b><small>m</small></div></div>'+
+    '<div class="vtl t-s"><div class="sl"><span>STRECKE</span><em>0 von 0 km</em></div><div class="vbar"><u></u></div></div>'+
+    '<div class="vdirt"><i class="vm"></i><i class="vm2"></i><i class="vwd"></i></div></div><i class="vgr"></i></div>';
+  const q2=k=>v2.querySelector(k);
+  q2('.vgr').style.backgroundImage=GRAINS[2];
+  v2.querySelector('.t-eb').onclick=()=>{toggleEbike();};
+  TW2={kmh:q2('.t-kmh b'),w:q2('.t-w b'),gr:q2('.t-st b'),alt:q2('.t-h b'),t:q2('.t-zt b'),d:q2('.t-s em'),bar:q2('.t-s .vbar u'),eb:q2('.t-eb'),ebt:q2('.t-eb u'),dm:q2('.vm'),dm2:q2('.vm2'),dw:q2('.vwd')};
+  setInterval(()=>{TW2.dm.style.opacity=Math.min(0.5,CKBD*0.6).toFixed(2);TW2.dm2.style.opacity=Math.min(0.4,Math.max(0,(CKBD-0.55)*1.5)).toFixed(2);TW2.dw.style.opacity=Math.min(0.55,CKWET*0.6).toFixed(2);},500);
 }
 window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
 if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km','Gespeicherte Fahrt · '+fmtT(SAVED.t));else menu('Start');
