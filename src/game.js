@@ -1573,7 +1573,7 @@ if(SPEC==='fir')trees.forEach(t=>{t.nr=!!(nearest(allHash,t.x,t.z)&&nD<36&&(t.sp
   if(nearT.length){
     firN.geos.forEach((G,v)=>{tiled(nearT.filter((t,i)=>i%3===v),G,firN.mat,(t,i,m,cx,cz)=>{
       DUM.rotation.set(0,t.rot,0);const ce=Math.max(4,Math.min(t.ch,t.H-7.5));DUM.position.set(t.x-cx,t.y+t.H-ce,t.z-cz);DUM.scale.set(t.cw/4.2,ce/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
-      const tb=0.95+rnd()*0.25;m.setColorAt(i,TC.setRGB(tb*(0.92+rnd()*0.1),tb,tb*(0.9+rnd()*0.1)));},false,null);});
+      const tb=0.62+rnd()*0.16;m.setColorAt(i,TC.setRGB(tb*(0.98+rnd()*0.1),tb*0.93,tb*(0.95+rnd()*0.1)));},false,null);});
     tiled(nearT,firN.coreG,firN.coreMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);const ce=Math.max(4,Math.min(t.ch,t.H-7.5));DUM.position.set(t.x-cx,t.y+t.H-ce,t.z-cz);DUM.scale.set(t.cw/4.2,ce/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);},false,null);
   }
   tiled(bushes,foliageGeo,leafMat,(b,i,m,cx,cz)=>{
