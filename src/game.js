@@ -2637,7 +2637,7 @@ function updateCockFx(now,deg){
   const gx=50+deg*2.2+Math.sin(now*0.0003)*6,glint=day*clear*(0.18+0.5*sf*sf)*(1-forest*0.55)+WXS.rain*0.14;
   CKS.style.backgroundPosition=gx.toFixed(1)+'% 0';CKS.style.opacity='0';   // Himmelsreflex auf dem Rahmen abgeschaltet (stoerte); zum Reaktivieren: Math.min(0.85,glint).toFixed(2)
   {
-    const fxv=quality>1?'block':'none';if(fxv!==CKENV.fxv){CKENV.fxv=fxv;CKS.style.display=CKG.style.display=fxv;}}
+    const fxv=quality>1?'block':'none';if(fxv!==CKENV.fxv){CKENV.fxv=fxv;CKS.style.display=fxv;CKG.style.display='none';}}   // Filmkorn (flimmerte fein ueber dem Rahmen) dauerhaft aus
   if(now-CKGT>70){CKGT=now;CKGI=(CKGI+1)%4;CKG.style.backgroundImage=GRAINS[CKGI];CKG.style.backgroundPosition=((Math.random()*128)|0)+'px '+((Math.random()*128)|0)+'px';}
 }
 function applyCockpit(){const el=document.getElementById('cockpit');el.src='/assets/ui/cockpit2.png';el.classList.add('c2');}
@@ -4303,36 +4303,50 @@ function loop(now){
   render(dt,now);drsTick(el);
   requestAnimationFrame(loop);
 }
-{   // Vitaldaten-Anzeige unten links (wie eine Sportuhr): Puls (echt vom Brustgurt, sonst aus den Watt geschaetzt), Zone, Kalorien, geschaetzter Fluessigkeitsverlust. Antippen wechselt zur Streckenkarte.
-  const vit=document.createElement('div');vit.id='vit';mini.parentNode.appendChild(vit);
+{   // Tacho am Lenker (Sportuhr-Stil, sitzt auf dem Lenker und bewegt sich mit ihm): Puls (echt vom Brustgurt, sonst aus den Watt geschaetzt), Ø-Puls, Kalorien, Wasser, Uhrzeit. Antippen wechselt zur Streckenkarte.
+  const vit=document.createElement('div');vit.id='vit';CKW.appendChild(vit);
   let mapOn=false;try{mapOn=localStorage.getItem('miworu_vitmap')==='1';}catch(e){}
   const sync=()=>document.body.classList.toggle('vitw',!mapOn);sync();
   vit.onclick=()=>{mapOn=true;try{localStorage.setItem('miworu_vitmap','1');}catch(e){}sync();};
   mini.addEventListener('click',()=>{if(!mapOn)return;mapOn=false;try{localStorage.setItem('miworu_vitmap','0');}catch(e){}sync();});
-  let kcal=0,water=0,hrE=72,hrS=0,hrN=0,last=performance.now(),lastT=0;
-  const ZC=['#8fb4ff','#4cd07d','#f5c542','#f58a2a','#e14230'];
+  const IC={
+    heart:'<svg viewBox="0 0 24 24"><path d="M12 21.500C5 16.600 1.500 12.600 1.500 8.600 1.500 5.600 3.800 3.500 6.600 3.500c2 0 3.900 1 5.400 3 1.500-2 3.400-3 5.400-3 2.800 0 5.100 2.100 5.100 5.100 0 4-3.500 8-10.500 12.900z" fill="#ff4458"/></svg>',
+    bt:'<svg viewBox="0 0 24 24"><path d="M6.500 7.500l11 9-5.500 4.500V3l5.500 4.500-11 9" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    fl:'<svg viewBox="0 0 24 24"><path d="M12.500 2c.5 3.500 5 6 5 11.200A5.500 5.500 0 0 1 12 19a5.500 5.500 0 0 1-5.500-5.800c0-2 1-3.300 2.200-4.300.2 1.800 1 2.800 2 3C10.200 8.500 10.800 5 12.500 2z" fill="#ff9a3c"/></svg>',
+    dr:'<svg viewBox="0 0 24 24"><path d="M12 2.500s6.500 7 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 9.500 12 2.500 12 2.500z" fill="#4fb3e8"/></svg>'};
+  vit.innerHTML='<div class="vcase"><div class="vscr">'+
+    '<div class="vtl vt1"><div class="vh"><span>PULS</span><i class="ih">'+IC.heart+'</i><em></em><i class="ib">'+IC.bt+'</i></div><div class="vn1"><b>--</b><small>BPM</small></div></div>'+
+    '<div class="vrow"><div class="vtl va"><span>Ø BPM</span><b>–</b></div><div class="vtl vk"><span>KCAL<i>'+IC.fl+'</i></span><b>0</b></div></div>'+
+    '<div class="vtl vw"><span>WASSER<i>'+IC.dr+'</i></span><b>0,00 L</b><div class="vbar"><u></u></div></div>'+
+    '<div class="vdirt"><i class="vm"></i><i class="vwd"></i></div></div></div>';
+  const q=k=>vit.querySelector(k),eBpm=q('.vn1 b'),eClk=q('.vh em'),eBt=q('.ib'),eHi=q('.ih'),eAvg=q('.va b'),eKc=q('.vk b'),eW=q('.vw b'),eBar=q('.vbar u'),eDm=q('.vm'),eDw=q('.vwd');
+  let kcal=0,water=0,hrE=72,drift=0,nz=0,hrS=0,hrN=0,last=performance.now(),lastT=0,lastBeat='',lastClk='';
   setInterval(()=>{
     const now=performance.now(),dt=Math.min(2,(now-last)/1000);last=now;
     if(!st)return;
-    if(st.t<lastT-1){kcal=0;water=0;hrS=0;hrN=0;hrE=72;}lastT=st.t;
+    if(st.t<lastT-1){kcal=0;water=0;hrS=0;hrN=0;hrE=72;drift=0;nz=0;}lastT=st.t;
     const P=Math.max(0,st.power||0),on=running&&!paused;
-    document.body.classList.toggle('vitoff',!(on&&!st.done));   // Uhr nur waehrend der Fahrt (nicht in Menues, Pause, Fahrtende)
-    if(on){kcal+=P*dt/1000;water+=(P>20?300+3*P:100)*dt/3600;}   // Arbeit in kJ entspricht bei ~24 % Wirkungsgrad etwa gleich vielen kcal; Schweiss grob 0,3 L/h + 3 ml/h je Watt
+    document.body.classList.toggle('vitoff',!(on&&!st.done));   // nur waehrend der Fahrt (nicht in Menues, Pause, Fahrtende)
+    // Kalorien: mechanische Arbeit (kJ) entspricht bei ~24 % Wirkungsgrad etwa gleich vielen kcal, dazu Grundumsatz (~0,7 kcal/min) auf dem Rad. Wasser: Schweiss ~0,3 L/h plus 3 ml/h je Watt
+    if(on){kcal+=P*dt/1000+0.012*dt;water+=(P>20?300+3*P:100)*dt/3600;}
     const real=hrm.connected&&hrm.live&&hrm.bpm>30;
-    if(on&&!real){const tgt=Math.min(185,62+0.42*P);hrE+=(tgt-hrE)*(1-Math.exp(-dt/(tgt>hrE?40:70)));}
-    const bpm=real?hrm.bpm:Math.round(hrE);
+    if(on&&!real){   // Pulsschaetzung: ~114 bei 100 W, ~150 bei 200 W, ~168 bei 250 W, ab da flacher; traege (Anstieg ~20 s, Abfall ~45 s), langsame Drift nach oben (~+0,8/min, max +10) und leichtes natuerliches Schwanken
+      const base=P<8?84:Math.min(184,78+0.37*P-(P>250?(P-250)*0.12:0));
+      drift=Math.max(0,Math.min(10,drift+(P>80?dt/60*0.8:-dt/150)));
+      const tgt=Math.min(186,base+drift*Math.min(1,P/150));
+      hrE+=(tgt-hrE)*(1-Math.exp(-dt/(tgt>hrE?22:45)));
+      nz=nz*Math.exp(-dt/7)+(Math.random()-0.5)*dt*1.6;
+    }
+    const bpm=real?Math.round(hrm.bpm):Math.round(hrE+nz+Math.sin(now/1000*0.9)*0.7);
     if(on&&bpm>30){hrS+=bpm*dt;hrN+=dt;}
     VIT.hr=bpm;VIT.kcal=kcal;
-    const z=Math.max(0,Math.min(4,Math.floor((bpm/190-0.5)/0.1))),w=water<1000?Math.round(water)+' ml':(water/1000).toFixed(2).replace('.',',')+' L';
-    const clk=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),pct=Math.max(0,Math.min(1,water/1500)),bt=hrm.connected?'#4aa3ff':'#6b6f76';
-    const ecg=encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60"><path d="M0 34 L40 34 L50 28 L58 34 L80 34 L88 40 L96 6 L106 54 L114 34 L140 34 L150 26 L162 34 L200 34" fill="none" stroke="#ff3b4d" stroke-width="3.5" stroke-linejoin="round"/></svg>');
-    vit.innerHTML='<img src="'+ASSETS+'vitals_case.webp" alt="" draggable="false"><div class="vs"><div class="vd">'+
-      '<div class="vt"><span class="vb"><i></i></span><span class="vbt" style="color:'+bt+'">ᛒ</span><em>'+clk+'</em></div>'+
-      '<div class="vc vhr"><span class="vhi" style="animation-duration:'+(60/Math.max(40,bpm)).toFixed(2)+'s">♥</span><div class="vv"><b>'+(real?'':'~')+bpm+'</b><small>BPM</small><u style="color:'+ZC[z]+'">Z'+(z+1)+'</u></div><div class="ve" style="background-image:url(&quot;data:image/svg+xml,'+ecg+'&quot;);animation-duration:'+(60/Math.max(40,bpm)*1.6).toFixed(2)+'s"></div></div>'+
-      '<div class="vrow"><div class="vc"><small>Ø BPM</small><b>'+(hrN>5?Math.round(hrS/hrN):'–')+'</b></div><div class="vc vk"><span>🔥</span><div><b>'+Math.round(kcal)+'</b><small>kcal</small></div></div></div>'+
-      '<div class="vc vw"><span class="vr" style="background:conic-gradient(#2fb4ff '+(pct*360).toFixed(0)+'deg,#1d3a52 0)"><i>💧</i></span><div><small>Wasser</small><b>'+w+'</b></div></div>'+
-      '</div><div class="vdirt"><i class="vm" style="opacity:'+Math.min(0.42,CKBD*0.55).toFixed(2)+'"></i><i class="vwd" style="opacity:'+Math.min(0.6,CKWET*0.6).toFixed(2)+'"></i></div></div>';
-    {const sc=vit.clientWidth*0.661/565,d=vit.firstChild&&vit.querySelector('.vd');if(d&&sc>0)d.style.transform='scale('+sc.toFixed(4)+')';}
+    const clk=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    eBpm.textContent=bpm;eAvg.textContent=hrN>5?Math.round(hrS/hrN):'–';eKc.textContent=Math.round(kcal).toLocaleString('de-DE');
+    eW.textContent=(water/1000).toFixed(2).replace('.',',')+' L';eBar.style.width=Math.max(0,Math.min(100,water/25)).toFixed(1)+'%';   // Balken: Ziel 2,5 L
+    if(clk!==lastClk){lastClk=clk;eClk.textContent=clk;}
+    eBt.style.color=hrm.connected?'#8dff9a':'#4a525a';eBt.style.filter=hrm.connected?'drop-shadow(0 0 3px rgba(141,255,154,.7))':'none';   // hellgruen = Brustgurt verbunden
+    const beat=(60/Math.max(40,bpm)).toFixed(2)+'s';if(beat!==lastBeat){lastBeat=beat;eHi.style.animationDuration=beat;}
+    eDm.style.opacity=Math.min(0.42,CKBD*0.55).toFixed(2);eDw.style.opacity=Math.min(0.6,CKWET*0.6).toFixed(2);   // Matsch und Regen auf dem Uhrglas, nur leicht
   },500);
 }
 window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};

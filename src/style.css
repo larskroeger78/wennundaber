@@ -269,20 +269,6 @@ body.ebike #spd::before{content:'';display:inline-block;width:.31em;height:.5em;
 .rcb .mn{white-space:normal;font-size:16px}.rcb .mn small{display:block;margin:2px 0 0}
 .rcb button,.rcb .act{width:100%;padding:6px 8px;text-align:center}
 
-/* Vitaldaten-Uhr unten links */
-#vit{position:absolute;left:20px;bottom:20px;width:212px;box-sizing:border-box;padding:9px 12px 8px;border-radius:26px;background:linear-gradient(160deg,#15181c,#07080a);border:4px solid #2b2f35;box-shadow:0 0 0 2px rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.65);color:#f2f4f6;font-family:system-ui,sans-serif;cursor:pointer;z-index:3;display:none}
-body.vitw #vit{display:block}body.vitw #mini{display:none!important}
-#vit .vh{display:flex;align-items:baseline;gap:6px}#vit .vh b{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-#vit .vh small{font-size:12px;opacity:.65}#vit .vh em{margin-left:auto;font-style:normal;font-weight:800;font-size:18px}
-#vit .vhi{color:#ff4d5e;font-size:20px;display:inline-block;animation:vbeat 1s ease-in-out infinite;align-self:center}
-@keyframes vbeat{0%,100%{transform:scale(1)}18%{transform:scale(1.28)}36%{transform:scale(1)}}
-#vit .vz{display:flex;gap:3px;margin:5px 0 7px}#vit .vz i{flex:1;height:5px;border-radius:3px}
-#vit .vg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center}
-#vit .vg b{display:block;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}#vit .vg small{font-size:10px;opacity:.6;letter-spacing:.08em;text-transform:uppercase}
-#vit .vn{margin-top:6px;font-size:9px;opacity:.5;text-align:center}
-body.phone #vit{display:none!important}
-@media (max-width:760px){#vit{width:170px;left:14px;bottom:14px}#vit .vh b{font-size:34px}}
-
 /* Menues: groessere Schrift */
 .wz{gap:16px}
 .wz-q{font-size:clamp(34px,4.4vw,58px)}
@@ -298,34 +284,30 @@ body.phone #vit{display:none!important}
 .mine.rcg{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 .rcb .mn{font-size:20px}.rcb .mn small{font-size:14px}.rcb button,.rcb .act{font-size:16px;padding:8px 10px}.rci .vid{font-size:15px}
 
-/* Sportuhr (Gehaeuse als Bild, Display live) */
-#vit{width:150px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
-#vit img{display:block;width:100%;height:auto;pointer-events:none}
-#vit .vs{position:absolute;left:16.97%;top:16.79%;width:66.1%;height:65.9%;overflow:hidden;border-radius:6%}
-#vit .vd{position:absolute;left:0;top:0;width:565px;height:715px;transform-origin:0 0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f2f4f6;display:flex;flex-direction:column;gap:14px;padding:8px 0 0}
-#vit .vt{display:flex;align-items:center;gap:14px;height:56px;padding:0 12px;font-size:40px}
-#vit .vb{width:62px;height:30px;border:4px solid #b8bcc2;border-radius:8px;position:relative;box-sizing:border-box}#vit .vb i{position:absolute;left:3px;top:3px;bottom:3px;right:14px;background:#b8bcc2;border-radius:3px}
-#vit .vbt{font-size:36px}#vit .vt em{margin-left:auto;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
-#vit .vc{background:#1c1c1e;border-radius:30px;padding:18px 22px;box-sizing:border-box}
-#vit .vhr{height:224px;display:grid;grid-template-columns:150px 1fr;grid-template-rows:auto 1fr;column-gap:12px;align-items:center}
-#vit .vhi{grid-row:1/3;font-size:130px;line-height:1;color:#ff3b4d;text-shadow:0 0 30px rgba(255,59,77,.55);animation:vbeat 1s ease-in-out infinite;text-align:center}
-#vit .vv{display:flex;align-items:baseline;gap:10px}#vit .vv b{font-size:104px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}#vit .vv small{font-size:42px;opacity:.75}#vit .vv u{text-decoration:none;font-weight:800;font-size:38px;margin-left:auto}
-#vit .ve{height:60px;width:100%;background-repeat:repeat-x;background-size:200px 60px;animation:vecg 1s linear infinite}
-@keyframes vecg{to{background-position-x:-200px}}
-#vit .vrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-#vit .vrow .vc{height:196px;display:flex;flex-direction:column;justify-content:center}
-#vit .vrow small,#vit .vw small{font-size:38px;opacity:.7;text-transform:uppercase}
-#vit .vrow b{font-size:92px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
-#vit .vk{flex-direction:row!important;align-items:center;gap:10px;padding:18px 14px!important;white-space:nowrap}#vit .vk span{font-size:52px}#vit .vk b{font-size:66px;letter-spacing:-1px}#vit .vk small{display:block;font-size:38px;opacity:.7;text-transform:none}
-#vit .vw{height:178px;display:flex;align-items:center;gap:26px}
-#vit .vr{width:118px;height:118px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;position:relative}#vit .vr:after{content:"";position:absolute;inset:14px;background:#1c1c1e;border-radius:50%}#vit .vr i{position:relative;z-index:1;font-style:normal;font-size:56px}
-#vit .vw b{display:block;font-size:84px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-@media (max-width:760px){#vit{width:120px}}
-
+/* Tacho am Lenker: sitzt im Cockpit-Layer (bewegt sich mit dem Lenker), geneigt zum Fahrer */
+#vit{position:absolute;left:37.8%;top:-8.5%;width:7%;aspect-ratio:4/5;container-type:inline-size;display:none;pointer-events:auto;cursor:pointer;transform-origin:50% 100%;transform:perspective(520px) rotateX(36deg);z-index:3}
+body.vitw #vit{display:block}body.vitw #mini{display:none!important}
 body.vitoff #vit{display:none!important}
-/* Schmutz und Tropfen auf dem Uhrglas: wachsen mit Matsch (CKBD) bzw. Regen (CKWET), nur ganz leicht */
-#vit .vdirt{position:absolute;inset:0;pointer-events:none;border-radius:6%;overflow:hidden}
-#vit .vdirt i{position:absolute;inset:0}
+@keyframes vbeat{0%,100%{transform:scale(1)}18%{transform:scale(1.28)}36%{transform:scale(1)}}
+#vit .vcase{position:absolute;inset:0;border-radius:15%/12%;background:linear-gradient(150deg,#454950,#16181b 55%,#2c2f34);padding:3.4cqw;box-sizing:border-box;box-shadow:0 1.5cqw 3cqw rgba(0,0,0,.65),inset 0 0 0 .6cqw rgba(255,255,255,.15)}
+#vit .vcase:after{content:"";position:absolute;left:28%;right:28%;bottom:-8%;height:10%;background:linear-gradient(#26282c,#111214);border-radius:0 0 40% 40%/0 0 100% 100%;z-index:-1}
+#vit .vscr{position:relative;width:100%;height:100%;border-radius:11%/8.5%;background:#050506;overflow:hidden;padding:4.5cqw;box-sizing:border-box;display:flex;flex-direction:column;gap:3.2cqw;font-family:'Barlow Condensed',system-ui,sans-serif;color:#f1f3f5}
+#vit .vscr:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,.1),transparent 34%);pointer-events:none}
+#vit .vtl{background:#161618;border-radius:6cqw;padding:3.6cqw 4.6cqw;box-sizing:border-box;position:relative;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+#vit .vt1{flex:1.35}#vit .vrow{display:flex;gap:3.2cqw;flex:1}#vit .vrow .vtl{flex:1}#vit .vw{flex:1.05}
+#vit .vh{display:flex;align-items:center;gap:1.8cqw;font-size:6.6cqw;font-weight:600;letter-spacing:.05em}
+#vit .vh svg{width:6.6cqw;height:6.6cqw;display:block}#vit .vh em{margin-left:auto;font-style:normal;font-size:5.8cqw;opacity:.7;font-variant-numeric:tabular-nums}
+#vit .ih{display:inline-flex;animation:vbeat 1s ease-in-out infinite}#vit .ib{display:inline-flex;color:#4a525a}
+#vit .vn1{display:flex;align-items:baseline;gap:2.4cqw}#vit .vn1 b{font-size:21cqw;font-weight:700;line-height:.95;font-variant-numeric:tabular-nums;letter-spacing:.02em}#vit .vn1 small{font-size:7.4cqw;font-weight:600;opacity:.85}
+#vit .vtl>span{display:flex;align-items:center;gap:1.6cqw;font-size:6.6cqw;font-weight:600;letter-spacing:.05em}#vit .vtl>span i{display:inline-flex;margin-left:auto}#vit .vtl>span svg{width:6.6cqw;height:6.6cqw}
+#vit .vtl>b{font-size:12.5cqw;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.02em}
+#vit .va{background:#1d2229}#vit .va>span{color:#9db4c8}
+#vit .vk{background:#2b1f12}#vit .vk>span,#vit .vk>b{color:#f2b06a}
+#vit .vw{background:#0e2531}#vit .vw>span{color:#62b8e0}#vit .vw>b{color:#eef3f6}
+#vit .vbar{height:2.2cqw;border-radius:2cqw;background:#1f4152;overflow:hidden}#vit .vbar u{display:block;height:100%;width:0;background:#86bcd9;border-radius:2cqw;transition:width .5s}
+/* Schmutz und Tropfen auf dem Uhrglas: wachsen mit Matsch (CKBD) bzw. Regen (CKWET), nur leicht */
+#vit .vdirt{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#vit .vdirt i{position:absolute;inset:0;opacity:0}
 #vit .vm{background:
  radial-gradient(circle at 8% 92%,rgba(58,42,26,.95) 0,rgba(58,42,26,.6) 7%,transparent 16%),
  radial-gradient(circle at 94% 80%,rgba(66,48,30,.9) 0,transparent 13%),
@@ -334,8 +316,7 @@ body.vitoff #vit{display:none!important}
  radial-gradient(circle at 88% 12%,rgba(62,46,28,.7) 0,transparent 7%),
  radial-gradient(circle at 40% 60%,rgba(70,52,34,.5) 0,transparent 4%),
  radial-gradient(circle at 62% 38%,rgba(66,48,30,.5) 0,transparent 3%),
- radial-gradient(circle at 15% 45%,rgba(66,48,30,.5) 0,transparent 3.5%),
- radial-gradient(circle at 80% 55%,rgba(60,44,28,.45) 0,transparent 3%)}
+ radial-gradient(circle at 15% 45%,rgba(66,48,30,.5) 0,transparent 3.5%)}
 #vit .vwd{background:
  radial-gradient(circle at 20% 22%,rgba(220,235,255,.85) 0,rgba(170,200,230,.4) 1.6%,transparent 2.4%),
  radial-gradient(circle at 74% 18%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 1.2%,transparent 2%),
@@ -344,3 +325,6 @@ body.vitoff #vit{display:none!important}
  radial-gradient(circle at 30% 74%,rgba(220,235,255,.85) 0,rgba(170,200,230,.4) 1.5%,transparent 2.3%),
  radial-gradient(circle at 66% 86%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 1.1%,transparent 1.9%),
  radial-gradient(circle at 10% 54%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 1.2%,transparent 2%)}
+body.night #vit .vcase{filter:brightness(.7)}
+/* Matsch- und Regenschicht am Bildrand liegt unter den Bedienelementen (Buttons, Anzeigen) */
+.hud,#brkBtn,#goBtn{z-index:4}
