@@ -382,3 +382,10 @@ body.night .tw .vcase{filter:brightness(.7)}
 .wz-t .wz-i{height:84px}.wz-t .wz-i svg.wzs{width:92px;height:92px}
 .wz-t b{font-size:clamp(15px,1.5vw,22px);max-width:100%;overflow-wrap:anywhere;text-align:center}
 .wz-t b{font-size:clamp(14px,1.3vw,22px);overflow-wrap:break-word;word-break:normal}
+/* Setup-Kacheln: ein Drittel kleiner */
+.wz-g{grid-template-columns:repeat(auto-fill,minmax(112px,128px));gap:9px;justify-content:start}
+.wz-t{min-height:88px;padding:9px 5px;gap:2px}
+.wz-t .wz-i{height:58px}.wz-t .wz-i svg.wzs{width:62px;height:62px}
+.wz-t b{font-size:clamp(13px,1.05vw,17px)}.wz-t small{font-size:11px}
+.wz-g{grid-template-columns:repeat(auto-fill,minmax(124px,136px))}
+.wz-t b{font-size:clamp(12px,.95vw,16px);letter-spacing:0}
