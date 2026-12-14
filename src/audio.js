@@ -368,7 +368,7 @@ export const AUDIO = (() => {
   }
   function hold(b) { held = !!b; if (ctx && master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(on && !held ? vol : 0, ctx.currentTime, held ? 0.05 : 0.15); } }
   function setAnimals(v) { animals = !!v; try { localStorage.setItem('miworu_tiere', animals ? '1' : '0'); } catch (e) {} }
-  function label() { return on ? (animals ? 'an' : 'Tiere aus') : 'aus'; }
+  function label() { return on ? (animals ? 'on' : 'animals off') : 'off'; }
   function cycleSound() {   // Sound an -> Sound aus -> Tiere aus (Sound an, ohne Tiergeraeusche) -> Sound an
     if (on && animals) toggle(); else if (!on) { toggle(); setAnimals(false); } else setAnimals(true);
     return label();

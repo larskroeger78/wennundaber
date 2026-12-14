@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,8 +7,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="boot"><div class="bspin"></div><div id="bootmsg">Lade Strecke …</div><div id="bootbar"><i></i></div></div>
-<script>addEventListener("error",function(e){var m=document.getElementById("bootmsg");if(m&&document.getElementById("boot"))m.textContent="Fehler beim Laden: "+(e.message||"unbekannt")+" – Seite neu laden";});addEventListener("unhandledrejection",function(e){var m=document.getElementById("bootmsg");if(m&&document.getElementById("boot"))m.textContent="Fehler beim Laden: "+((e.reason&&e.reason.message)||e.reason)+" – Seite neu laden";});</script>
+<div id="boot"><div class="blogo"><b>MI</b><b>WO</b><b>RU</b></div><div id="bootbar"><i></i></div><div id="bootmsg">Loading trail</div></div>
+<script>addEventListener("error",function(e){var m=document.getElementById("bootmsg");if(m&&document.getElementById("boot"))m.style.display="block";m.textContent="Loading error: "+(e.message||"unbekannt")+" - reload the page";});addEventListener("unhandledrejection",function(e){var m=document.getElementById("bootmsg");if(m&&document.getElementById("boot"))m.style.display="block";m.textContent="Loading error: "+((e.reason&&e.reason.message)||e.reason)+" - reload the page";});</script>
 <div id="wrap">
   <canvas id="c"></canvas>
   <div id="vig"></div>
@@ -16,17 +16,17 @@
   <div id="grain"></div>
   <img id="cockpit" src="/assets/ui/cockpit2.png" class="c2" alt="" style="display:none" draggable="false">
   <div id="hudbox" style="display:none">
-    <button id="menuBtn" type="button" aria-label="Menü">☰ Menü</button>
+    <button id="menuBtn" type="button" aria-label="Menu">Menu</button>
     <div id="sec" class="hud"></div>
     <div id="grp" class="hud"></div>
-    <div id="off" class="hud">Neben der Strecke</div>
+    <div id="off" class="hud">Off the trail</div>
     <canvas id="mini" class="hud" width="180" height="180"></canvas>
     <canvas id="prof" class="hud" width="420" height="64"></canvas>
     <div id="gear" class="hud" style="display:none"></div>
     <div id="hint" class="hud"></div>
     <div id="toast" class="hud"></div>
-    <button id="brkBtn" type="button" aria-label="Bremsen">■</button>
-    <button id="goBtn" type="button" aria-label="Vorwärts fahren">▲</button>
+    <button id="brkBtn" type="button" aria-label="Brake">■</button>
+    <button id="goBtn" type="button" aria-label="Ride forward">▲</button>
     <div id="stats" class="hud"><div id="spd">0<span>km/h</span></div><div id="sub"></div></div>
   </div>
   <div id="overlay"></div>

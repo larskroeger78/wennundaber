@@ -50,7 +50,7 @@ const MW=!!RT&&!RT.custom&&!!RT.dem;   // feste Strecken mit Geländedaten: Fein
 // Echtes Geländemodell (DGM1 NRW, per npm run terrain erzeugt): Höhenraster in Dezimetern
 const TERR=[];   // Gelaendekacheln (fuer die Bodenhoehe der Autos)
 const BOOT=(t,p)=>{const m=document.getElementById('bootmsg'),b=document.querySelector('#bootbar i');if(m)m.textContent=t;if(b&&p!==undefined)b.style.width=p+'%';return new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));};
-await BOOT('Lade Streckendaten …',5);
+await BOOT('Loading trail data',5);
 const GEL_F=import.meta.glob('./routes/*gelaende.json'),OSM_F=import.meta.glob('./routes/*umgebung.json'),LOD2_F=import.meta.glob('./routes/*.lod2.json'),CAN_F=import.meta.glob('./routes/*.canopy.json'),R1_F=import.meta.glob('./routes/*.dgm1.json'),STR_F=import.meta.glob('./routes/*.strassen.json'),OBJ_F=import.meta.glob('./routes/*.objekte.json'),LIF_F=import.meta.glob('./routes/*.lifte.json'),FERN_F=import.meta.glob('./routes/*.fern.json'),DOP_J=import.meta.glob('./routes/*.dop.json'),DOP_I=import.meta.glob('./routes/*.dop-*.jpg',{eager:true,query:'?url',import:'default'});
 const DATA_KEY=(F,_,ext)=>Object.keys(F).find(k=>k.split('/').pop()===((RT&&RT.dem)?RT.dem+'.'+ext:ext));   // Standard: gelaende.json / umgebung.json; eigene Strecken: <name>.gelaende.json / <name>.umgebung.json
 const LZ=async(F,ext)=>{const k=DATA_KEY(F,0,ext);if(!k)return null;const m=await F[k]();return m.default||m;};
@@ -830,7 +830,7 @@ function nightFrame(){
 }
 function toggleNight(){if(!MW)return;const want=!NIGHT;   // manuell an/aus; bei Auto-Nacht (Tageszeit Live) schaltet L die Nacht bis zum Tag ab
   if(want){NIGHT_MAN=true;NIGHT_SUP=false;}else{NIGHT_MAN=false;if(NIGHT_AUTO){NIGHT_AUTO=false;NIGHT_SUP=true;}}
-  NIGHT=want;try{localStorage.setItem('miworu_night',NIGHT_MAN?'1':'0');}catch(_){}nightApply();toastEl.textContent='Nightride: '+(NIGHT?'an':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
+  NIGHT=want;try{localStorage.setItem('miworu_night',NIGHT_MAN?'1':'0');}catch(_){}nightApply();toastEl.textContent='Nightride: '+(NIGHT?'on':'off');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
 
 // Sonnenstand nach Uhrzeit (nur Bergkamen). Nie dunkler als leichte Daemmerung: unter ~5 Grad Sonnenhoehe bleibt das Licht auf diesem Niveau.
 // Test: ?zeit=7.5 (Uhrzeit in Stunden, lokale Zeit)
@@ -896,7 +896,7 @@ function applySun(force){
   window.__sun={alt:deg,az:A*180/Math.PI,utc:utc};
   {let h=document.getElementById('lampHint');
    if(!h){h=document.createElement('div');h.id='lampHint';h.style.cssText='position:absolute;left:50%;bottom:18%;transform:translateX(-50%);z-index:5;padding:10px 18px;border-radius:10px;background:rgba(10,14,28,.78);color:#dfe6ff;font:600 15px system-ui,sans-serif;letter-spacing:.3px;text-align:center;cursor:pointer;display:none;pointer-events:auto;border:1px solid rgba(160,180,255,.35)';
-     h.textContent='Es ist dunkel – Licht einschalten: Taste L (oder hier tippen)';h.onclick=()=>{if(!NIGHT)toggleNight();};document.getElementById('wrap').appendChild(h);}
+     h.textContent='It is dark - switch on the light: key L (or tap here)';h.onclick=()=>{if(!NIGHT)toggleNight();};document.getElementById('wrap').appendChild(h);}
    h.style.display=(DARK&&NIGHT_SUP&&!NIGHT)?'block':'none';}
 }
 if(BK)applySun(true);
@@ -1015,7 +1015,7 @@ function textTex(txt,bg,fg){
   return canvasTex(512,128,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font='bold 76px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+4);},false);
 }
 
-await BOOT('Baue Gelände …',25);
+await BOOT('Building terrain',25);
 // ================= Gelände =================
 const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cForest=L3(0x3d4a25),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cRough=L3(0x2b2019),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70),cBas=L3(0x2f2a25),cBasL=L3(0x5a5148),cMossI=L3(0x4f5b2e),cMossI2=L3(0x7a8442),cScoria=L3(0x5a3526),cScor2=L3(0x7a432c),cBrnW=L3(0x6d5538),cMossG1=L3(0x5b6040),cMossG2=L3(0x8d9269),cOchre=L3(0x8f6d2f),cRust=L3(0x7a3f26),cYel=L3(0xa8934a);   // Island: Basalt, Geroell, Moos, rote Schlacke
 function forestD(x,z){
@@ -1291,7 +1291,7 @@ else{
   surfRuns((sf,a,b)=>{if(sf===0)kerbStrip(Math.max(0,a-2),Math.min(N,b+2));});
 }
 
-await BOOT('Pflanze Bäume und Büsche …',40);
+await BOOT('Planting trees and bushes',40);
 // ================= Vegetation =================
 function cardGeo(quads,nrmFn){
   const pos=[],uv=[],nrm=[],idx=[];
@@ -1963,7 +1963,7 @@ if(!ROUTE)(function(){
   s.position.y=1.8;s.rotation.y=Math.PI;g.add(s);scene.add(g);
 })();
 
-await BOOT('Baue Fahrrad …',65);
+await BOOT('Building the bike',65);
 // ================= Bike & Fahrer =================
 const SPH=new THREE.SphereGeometry(1,16,12),BOX=new THREE.BoxGeometry(1,1,1),limbGeos={};
 function limb(mat,ra,rb,parent){const k=ra+'_'+rb,geo=limbGeos[k]||(limbGeos[k]=new THREE.CylinderGeometry(rb,ra,1,10));const m=new THREE.Mesh(geo,mat);m.castShadow=true;parent.add(m);return m;}
@@ -2165,13 +2165,13 @@ function bleGuard(){
   try{localStorage.setItem('miworu_bluefy_hint','1');}catch(_){}
   const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif';
   const bx='padding:12px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff;font:600 15px system-ui;text-decoration:none;text-align:center;cursor:pointer';
-  d.innerHTML='<div style="max-width:420px;background:#1b1b1b;color:#fff;border-radius:14px;padding:22px;box-shadow:0 10px 40px #000"><div style="font:700 20px system-ui;margin-bottom:10px">Bluetooth am iPad</div><div style="font-size:15px;line-height:1.45;opacity:.9;margin-bottom:16px">Safari kann am iPad keine Trainer oder Zwift Click koppeln. Installiere dafür einmalig die kostenlose App <b>Bluefy</b> und öffne MIWORU darin: Adresse hier kopieren, in Bluefy einfügen.</div><div style="display:flex;flex-direction:column;gap:8px"><a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener" style="'+bx+';background:#f5a524;color:#111;border-color:#f5a524">Bluefy im App Store</a><button id="bfCopy" style="'+bx+'">Spiel-Adresse kopieren</button><button id="bfOk" style="'+bx+'">Verstanden</button></div></div>';
+  d.innerHTML='<div style="max-width:420px;background:#1b1b1b;color:#fff;border-radius:14px;padding:22px;box-shadow:0 10px 40px #000"><div style="font:700 20px system-ui;margin-bottom:10px">Bluetooth am iPad</div><div style="font-size:15px;line-height:1.45;opacity:.9;margin-bottom:16px">Safari kann am iPad keine Trainer oder Zwift Click koppeln. Installiere dafür einmalig die kostenlose App <b>Bluefy</b> und öffne MIWORU darin: Adresse hier kopieren, in Bluefy einfügen.</div><div style="display:flex;flex-direction:column;gap:8px"><a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener" style="'+bx+';background:#8cf33c;color:#111;border-color:#8cf33c">Bluefy im App Store</a><button id="bfCopy" style="'+bx+'">Spiel-Adresse kopieren</button><button id="bfOk" style="'+bx+'">Verstanden</button></div></div>';
   document.body.appendChild(d);
   d.querySelector('#bfOk').onclick=()=>d.remove();
   d.querySelector('#bfCopy').onclick=async e=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);e.target.textContent='Kopiert ✓';}catch(_){e.target.textContent=location.href.split('#')[0];}};
   return true;
 }
-await BOOT('Baue Häuser und Gewässer …',72);
+await BOOT('Building houses and water',72);
 // ================= Gebäude und Gewässer (OpenStreetMap) =================
 if(OSM){
   // --- Fassaden- und Dachtexturen (im Code erzeugt, Kachel = 5 m breit x 6 m hoch bzw. 1,6 m Ziegelreihen) ---
@@ -2445,7 +2445,7 @@ if(OSM){
     mk(1.1,0.1,bed);mk(0.5,0.14,bm);
   });
 }
-await BOOT('Starte Physik …',88);
+await BOOT('Starting physics',88);
 // ================= Wetter (Taste W): Klar, Nebel, Nieselregen =================
 
 function applyWXOther(){   // Strecken ohne Sonnenstand-Modell: Himmel/Dunst grau, Sonne schwaecher
@@ -2493,10 +2493,30 @@ function setMoonAmb(on){   // Ambiente Mondschein: Licht und Nightride-Look gehe
 }
 let ambLogoT=0;
 function ambLogo(){   // Ambiente gewechselt: statt Text das passende Logo 2 s einblenden
-  toastEl.textContent='Ambiente: '+(NOIR?'Schwarzweiß (Licht an, dunkel, hoher Kontrast, Horror)':WXMOON?'Mondschein (Licht an, kühles Mondlicht, Nebelschwaden)':WXSNOWM?'Schnee (leichter Schneefall)':WXAUTM?'Herbst (Laubfarben, fallendes Laub)':WXSTORM?'Gewitter (Sturm, Starkregen, Blitze, Böen mit Laub)':WXFIX?'Regen (leichter Regen)':WXLIVE?'Live (wird geladen …)':'Sonnig (Sonne scheint, je nach Tageszeit)');
+  toastEl.textContent='Ambient: '+(NOIR?'Monochrome (lights on, dark, high contrast, horror)':WXMOON?'Moonlight (lights on, cool moonlight, drifting fog)':WXSNOWM?'Snow (light snowfall)':WXAUTM?'Autumn (fall colors, falling leaves)':WXSTORM?'Thunderstorm (storm, heavy rain, lightning, gusts)':WXFIX?'Rain (light rain)':WXLIVE?'Live (loading ...)':'Sunny (sun shines, depends on time of day)');
   toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1500);
 }
 function cycleWXFinish(){ambLogo();}
+/* Moduswechsel: Wort gross und bildschirmfuellend einblenden (Ambient, Time of day, Level, Ebike) */
+(function(){
+  const bw=document.createElement('div');bw.id='bigword';document.body.appendChild(bw);
+  let bt=0,last='';
+  function show(w){
+    w=String(w||'').toUpperCase().trim();if(!w)return;
+    bw.innerHTML='<span>'+w.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>';
+    const sp=bw.firstChild;bw.classList.remove('on');sp.style.fontSize='10vw';
+    sp.style.fontSize='100px';const f=100*(innerWidth*0.94)/Math.max(1,sp.scrollWidth);
+    sp.style.fontSize=Math.min(f,innerHeight*0.6)+'px';
+    void bw.offsetWidth;bw.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>bw.classList.remove('on'),1100);
+  }
+  window.__bigWord=show;
+  const re=/^(Ambient|Time of day|Level|Ebike):\s*([^(]+?)\s*(\(|$)/;
+  new MutationObserver(()=>{
+    const te=document.getElementById('toast');const t=te.textContent||'';if(t===last)return;last=t;
+    const m=re.exec(t);if(m)show(m[2]);
+  }).observe(document.getElementById('toast'),{childList:true,characterData:true,subtree:true});
+})();
+
 function cycleWX(){   // Aus -> Live -> Schlecht (leichter, dauerhafter Nieselregen) -> Schnee (Winterlook, leichter Schneefall) -> Aus
   if(NOIR){setMoonAmb(false);cycleWXFinish();return;}   // Schwarzweiss -> Sonnig: Licht aus, Tagesmodus
   if(WXMOON){setNoirAmb();cycleWXFinish();return;}   // Mondschein -> Schwarzweiss
@@ -2509,7 +2529,7 @@ function cycleWX(){   // Aus -> Live -> Schlecht (leichter, dauerhafter Nieselre
   if(WXSNOWM){WX=0;WXLIVEOK=false;seasonSet(2);wxApply();}else if(WXAUTM){WX=0;WXLIVEOK=false;seasonSet(1);wxApply();}else if(wasSeason&&SEAS!==0)seasonSet(0);
   if(WXSNOWM||WXAUTM){}else if(WXLIVE){WXLIVEOK=false;wxFetch();}else if(WXFIX||WXSTORM){WX=2;WXLIVEOK=false;wxApply();}else{WX=0;WXLIVEOK=false;wxApply();}
   hintHud.k=null;toastEl.classList.remove('on');ambLogo();
-  if(WXLIVE)setTimeout(()=>{if(WXLIVEOK){toastEl.textContent='Wetter live: '+WXLBL();toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);}},1500);}
+  if(WXLIVE)setTimeout(()=>{if(WXLIVEOK){toastEl.textContent='Live weather: '+WXLBL();toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);}},1500);}
 if(WXLIVE)setTimeout(wxFetch,600);else if(WXFIX||WXSTORM){WX=2;setTimeout(wxApply,600);}
 
 // ================= Zustand, Eingabe, Physik =================
@@ -2523,27 +2543,27 @@ let diff=1;try{const v=+localStorage.getItem('miworu_diff');if(v>=1&&v<=4)diff=v
 let FPSCAP=quality===3?60:0;try{if(+localStorage.getItem('miworu_fps')===30&&(quality===3||quality===1))FPSCAP=30;}catch(e){}   // Bildrate: 0 = frei (Bildschirm-Takt), 60 oder 30
 let EBIKE=false;try{EBIKE=localStorage.getItem('miworu_ebike')==='1';}catch(e){}   // E-Bike: Motor schiebt bis 26 km/h an (nur beim Treten, bergauf begrenzt), bergab darf man schneller sein
 document.body.classList.toggle('ebike',EBIKE);
-function toggleEbike(){EBIKE=!EBIKE;try{localStorage.setItem('miworu_ebike',EBIKE?'1':'0');}catch(e){}document.body.classList.toggle('ebike',EBIKE);if(window.__ensureEbHint)window.__ensureEbHint();toastEl.textContent='E-Bike: '+(EBIKE?'an (Motor bis 26 km/h)':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1400);}
+function toggleEbike(){EBIKE=!EBIKE;try{localStorage.setItem('miworu_ebike',EBIKE?'1':'0');}catch(e){}document.body.classList.toggle('ebike',EBIKE);if(window.__ensureEbHint)window.__ensureEbHint();toastEl.textContent='Ebike: '+(EBIKE?'on (motor up to 26 kmh)':'off');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1400);}
 // Uebersetzung (Taste G): rechnet die Steigung am Trainer auf das eigene Ritzelpaket um. Spiel-Tempo kommt weiter aus den Watt, nur der Widerstand/die Trittfrequenz aendert sich.
 // Rennrad-Modus: Wer auf dem Trainer nur eine Rennrad-Uebersetzung hat, faehrt virtuell eine MTB-Uebersetzung (Kettenblatt 32, Kassette 10-51: leichtester Gang 32/51 = 0,63). Faktor = 0,63 / leichtester Rennrad-Gang: kompakt 50/34 mit 11-28: 34/28 = 1,21 -> 0,52; Standard 53/39 mit 11-25: 39/25 = 1,56 -> 0,40
 const RATN=['MTB','Road compact','Road climb'],RATF=[1,0.52,0.4],RATG=['10–51','50/34 · 11–28','53/39 · 11–25'];let RAT=0;try{const v=+localStorage.getItem('miworu_ratio');if(v>=0&&v<RATF.length)RAT=v;}catch(e){}
 function cycleRat(){RAT=(RAT+1)%RATF.length;try{localStorage.setItem('miworu_ratio',RAT);}catch(e){}
-  toastEl.textContent='Übersetzung: '+RATN[RAT]+(RAT?' ('+RATG[RAT]+' → wie MTB 10–51, Widerstand ×'+String(RATF[RAT]).replace('.',',')+')':' (voller Widerstand)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);
+  toastEl.textContent='Gearing: '+RATN[RAT]+(RAT?' ('+RATG[RAT]+' felt like MTB 10 to 51, resistance x'+String(RATF[RAT])+')':' (full resistance)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);
   if(window.__ensureRat)window.__ensureRat();}
 const gearF=(neutral)=>(gear<0?Math.pow(1.26,gear):1+gear*0.09)*(neutral?1:(diff===1?0.4:(diff===3?1.2:(diff===4?1.35:1))))*RATF[RAT];   // Faktor auf die Steigung: Gang x Schwierigkeit x Uebersetzung
-function setDiff(d){diff=d;try{localStorage.setItem('miworu_diff',d);}catch(e){}gearHud.k=null;hintHud.k=null;toastEl.textContent='Schwierigkeit: '+DIFFN[d];toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
+function setDiff(d){diff=d;try{localStorage.setItem('miworu_diff',d);}catch(e){}gearHud.k=null;hintHud.k=null;toastEl.textContent='Level: '+DIFFN[d];toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
 const gearEl=document.getElementById('gear'),toastEl=document.getElementById('toast'),hintEl=document.getElementById('hint');
 function shift(d){
   if(!click.devs.length)return;   // Gangwahl nur mit gekoppelter Bluetooth-Schaltung (Zwift Click); Tastatur und Trainer ohne Click fahren immer im neutralen Gang
   const ng=clamp(gear+d,-6,5);gearUsed=true;   // 12 Gänge: Stufen -6..5 = Anzeige 1..12
   const n=ng+7;
-  if(ng===gear){toastEl.textContent=(d>0?'Schwerster Gang · ':'Leichtester Gang · ')+n;}
-  else{gear=ng;AUDIO.gear();SHK.vy+=0.12*d;toastEl.textContent=(d>0?'▲ ':'▼ ')+'Gang '+n+(d>0?' · schwerer':' · leichter');}
+  if(ng===gear){toastEl.textContent=(d>0?'Hardest gear · ':'Easiest gear · ')+n;}
+  else{gear=ng;AUDIO.gear();SHK.vy+=0.12*d;toastEl.textContent=(d>0?'▲ ':'▼ ')+'Gear '+n+(d>0?' · harder':' · easier');}
   toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),900);
 }
 function hintHud(){
   const key=diff+'|'+quality+'|'+FPSCAP+'|'+WX+'|'+WXLIVE+'|'+WXLIVEOK+'|'+AUDIO.label+'|'+AUDIO.hub+'|'+NIGHT+'|'+SEAS+'|'+WXSNOWM+'|'+WXLSNOW+'|'+WXMOON+'|'+NOIR;if(hintHud.k===key)return;hintHud.k=key;
-  hintEl.innerHTML=[1,2,3,4].map(n=>'<button type="button" data-act="d'+n+'"'+(diff===n?' class="on"':'')+'><b>'+n+'</b>'+DIFFN[n]+'</button>').join('')+'<button type="button" data-act="q"><b>Q</b>Grafik '+qLabel()+'</button><button type="button" data-act="n"><b>N</b>Sound '+AUDIO.label+'</button><button type="button" data-act="w"><b>A</b>Ambiente '+WXL()+'</button><button type="button" data-act="v"><b>V</b>Vollbild</button><button type="button" data-act="f"><b>F</b>Freilauf '+(AUDIO.hub?AUDIO.hub:'aus')+'</button>'+(BK?'<button type="button" data-act="l" style="display:none"><b>T</b>Zeit</button>':'');   // nur Vorlage fuer die Zeit- und E-Bike-Knoepfe (wird unten kopiert)
+  hintEl.innerHTML=[1,2,3,4].map(n=>'<button type="button" data-act="d'+n+'"'+(diff===n?' class="on"':'')+'><b>'+n+'</b>'+DIFFN[n]+'</button>').join('')+'<button type="button" data-act="q"><b>Q</b>Graphics '+qLabel()+'</button><button type="button" data-act="n"><b>N</b>Sound '+AUDIO.label+'</button><button type="button" data-act="w"><b>A</b>Ambient '+WXL()+'</button><button type="button" data-act="v"><b>V</b>Fullscreen</button><button type="button" data-act="f"><b>F</b>Freewheel '+(AUDIO.hub?AUDIO.hub:'off')+'</button>'+(BK?'<button type="button" data-act="l" style="display:none"><b>T</b>Time</button>':'');   // nur Vorlage fuer die Zeit- und E-Bike-Knoepfe (wird unten kopiert)
 }
 function gearHud(){
   hintHud();
@@ -2551,10 +2571,10 @@ function gearHud(){
   gearEl.style.display='block';
   const key=gear+'|'+click.connected+'|'+diff+'|'+quality;if(gearHud.k===key)return;gearHud.k=key;
   let bars='';for(let k=0;k<12;k++)bars+='<i class="'+(k===gear+6?'on':'')+'" style="height:'+(8+k*1.8)+'px"></i>';
-  gearEl.innerHTML='<div class="lbl">GANG · <span class="dif d'+diff+'">'+DIFFN[diff].toUpperCase()+'</span>'+(click.connected?' · CLICK ✓':' · CLICK getrennt …')+'</div>'+'<div class="gn">'+(gear+7)+'<small>/ 12</small></div><div class="bars">'+bars+'</div>';
+  gearEl.innerHTML='<div class="lbl">GEAR · <span class="dif d'+diff+'">'+DIFFN[diff].toUpperCase()+'</span>'+(click.connected?' · CLICK ON':' · CLICK LOST')+'</div>'+'<div class="gn">'+(gear+7)+'<small>/ 12</small></div><div class="bars">'+bars+'</div>';
 }
 click.onShift=shift;click.watch();
-setInterval(()=>{if(trainer.connected&&trainer.dev&&trainer.dev.gatt&&!trainer.dev.gatt.connected){trainer.connected=false;trainer.canControl=false;trainer.power=0;trainer.status='Verbindung verloren';trainer.onChange();}},2000);
+setInterval(()=>{if(trainer.connected&&trainer.dev&&trainer.dev.gatt&&!trainer.dev.gatt.connected){trainer.connected=false;trainer.canControl=false;trainer.power=0;trainer.status='Connection lost';trainer.onChange();}},2000);
 click.onNote=t=>{toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),3500);};
 let bleKey='';
 const bleChange=()=>{document.body.classList.toggle('trainer',!!trainer.connected);if(trainer.connected)inputMode='trainer';else if(inputMode==='trainer')inputMode='keyboard';const ck=click.connected+'|'+click.devs.length;if(bleKey.indexOf(ck)<0&&bleMsg.indexOf('Click')===0)bleMsg='';const k=trainer.connected+'|'+ck+'|'+bleMsg;if(k===bleKey)return;bleKey=k;if(ov.style.display!=='none'&&lastMenu&&!helpOpen)menu(lastMenu[0],lastMenu[1]);};
@@ -2657,7 +2677,7 @@ function toggleFS(){
   const d=document,el=d.documentElement;
   try{
     if(isFS()){(d.exitFullscreen||d.webkitExitFullscreen).call(d);}
-    else{const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){const r=rq.call(el);if(r&&r.catch)r.catch(()=>{});}else{toastEl.textContent='Vollbild: auf dem iPad „Zum Home-Bildschirm“ nutzen';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200);}}
+    else{const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){const r=rq.call(el);if(r&&r.catch)r.catch(()=>{});}else{toastEl.textContent='Fullscreen: on iPad use Add to Home Screen';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200);}}
   }catch(e){}
 }
 // Vollbild: kein Schliessen-Kreuz, Esc beendet das Vollbild wie im Browser ueblich (kein Tastatur-Lock)
@@ -2670,12 +2690,12 @@ window.addEventListener('keydown',e=>{
   if(e.key==='v'||e.key==='V')toggleFS();
   if(e.key==='q'||e.key==='Q')cycleQ();
   if(e.key==='n'||e.key==='N'){AUDIO.cycleSound();hintHud.k=null;toastEl.textContent='Sound: '+AUDIO.label;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}
-  if(e.key==='a'||e.key==='A'){if(e.shiftKey){AUTOM=!AUTOM;toastMsg('Automatik '+(AUTOM?'an: ↑ halten = 30 km/h, ohne Schalten':'aus'));}else cycleWX();}   // Shift+A: geheimer Automatikmodus
+  if(e.key==='a'||e.key==='A'){if(e.shiftKey){AUTOM=!AUTOM;toastMsg('Auto mode '+(AUTOM?'on: hold up = 30 kmh, no shifting':'off'));}else cycleWX();}   // Shift+A: geheimer Automatikmodus
   if(e.key==='e'||e.key==='E')toggleEbike();
   if((e.key==='g'||e.key==='G')&&!(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))cycleRat();
-  if(e.key==='t'||e.key==='T'){todSet((TODM+1)%6);toastMsg('Tageszeit: '+TODN[TODM]);}
+  if(e.key==='t'||e.key==='T'){todSet((TODM+1)%6);toastMsg('Time of day: '+TODN[TODM]);}
   if((e.key==='m'||e.key==='M')&&!(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))toggleMoon();
-  if(e.key==='f'||e.key==='F'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freilauf: '+(h?h+' Zähne':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
+  if(e.key==='f'||e.key==='F'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freewheel: '+(h?h+' teeth':'off');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
   if(e.key==='s'||e.key==='S')setDiff(diff%4+1);
   if(e.key==='+'||e.key==='PageUp')shift(1);
   if(e.key==='-'||e.key==='PageDown')shift(-1);
@@ -2734,7 +2754,7 @@ function update(dt){
   if(!click.devs.length&&gear!==0){gear=0;gearHud.k=null;}   // ohne gekoppelte Schaltung immer neutraler Gang (gleiche Basis fuer alle, auch beim Zusammenfahren)
   const gcap=false?1.3*(15.2/3.6)*Math.pow(3.6,(gear+6)/11):99;   // Gang-Hoechsttempo +30 %; Automatik: kein Gang-Limit   // Hoechsttempo, das sich im Gang noch treten laesst (ca. 110 U/min, 29-Zoll-Rad): Gang 1 ~15 km/h, 4 ~21, 7 ~30, 10 ~42, 12 ~55; nur wenn die Schaltung benutzt wird (Click oder +/-)
   const gt=clamp((gcap-v)/1.5,0,1);   // ueber dem Gang-Tempo treibt der Tritt nicht mehr an; Gefaelle und Schwung duerfen schneller sein (Ausrollen)
-  if(gcap<99&&v>gcap-0.4&&st.power>150&&st.t-(update.capT||-9)>8){update.capT=st.t;toastEl.textContent='Gang zu leicht für dieses Tempo · "+" = schwerer';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200);}   // Schwierigkeit wirkt auf jeder Strecke: Leicht 1,6x Wirkung der Watt, Normal 1,0x (realistisch), Hardcore 0,93x (Steigungen 120 %), Eskalation 0,88x (Steigungen 135 %); frueher blieb das Rad bei Hardcore an steilen Rampen fast stehen
+  if(gcap<99&&v>gcap-0.4&&st.power>150&&st.t-(update.capT||-9)>8){update.capT=st.t;toastEl.textContent='Gear too easy for this speed · "+" = harder';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200);}   // Schwierigkeit wirkt auf jeder Strecke: Leicht 1,6x Wirkung der Watt, Normal 1,0x (realistisch), Hardcore 0,93x (Steigungen 120 %), Eskalation 0,88x (Steigungen 135 %); frueher blieb das Rad bei Hardcore an steilen Rampen fast stehen
   const fmot=(EBIKE&&(st.power>15)&&v>=0&&v<7.22&&!down)?Math.max(0,Math.min(2600,fres+260*(7.22-v))):0;   // Motor haelt beim Treten auch an steilen Rampen 26 km/h (gleicht den Fahrwiderstand aus), darueber keine Hilfe   // Motor: max. 380 W, Hilfe endet bei 26 km/h, in jedem Gang; bergauf begrenzt die Motorleistung das Tempo
   window.__down=GR[i]<-2;   // fuer das Rehkitz-Rufen bergab (Audio)
   window.__motor=(EBIKE&&(st.power>15||(tr&&trainer.power>15))&&st.v>0.3)?Math.max(0,Math.min(1,(7.6-v)/0.35))*(0.6+0.4*Math.min(1,fmot/90))*(GR[i]>1?1:0.8):0;   // Motor (und Geraeusch) hoeren bei 26 km/h auf   // Motorbrummen beim Treten, bergauf am deutlichsten
@@ -2747,7 +2767,7 @@ function update(dt){
       else if(e<-12&&st.power>15&&!down)st.v=Math.min(9.7,st.v+0.8*dt*Math.min(3,(-e-12)/8));}
   }
   if(AUTOM&&up&&!down){const tv=30/3.6;if(st.v<tv)st.v=Math.min(tv,st.v+2.5*dt);}   // Automatikmodus: Pfeil hoch halten = 30 km/h, ohne Schalten (Kurven bremsen weiter ab)
-  if(st.v<0.3&&eg>7&&st.power>15&&st.t-(update.hintT||-9)>7){update.hintT=st.t;toastEl.textContent='Zu steil für diese Leistung · "−" = leichterer Gang';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600);}
+  if(st.v<0.3&&eg>7&&st.power>15&&st.t-(update.hintT||-9)>7){update.hintT=st.t;toastEl.textContent='Too steep for this power · "-" = easier gear';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600);}
   BRK+=((down&&st.v>1.5?1:0)-BRK)*Math.min(1,dt*5);
   {   // Kurventempo: Spitzkehren und enge Kurven nehmen sanft Tempo raus (Rollentrainer hat keine Bremse). Grenze aus Querbeschleunigung je Untergrund und Nässe
     let kmax=0;const la=Math.min(N-1,i+Math.ceil(st.v*1.4/SEG)+2);for(let j=i;j<=la;j++){const a=Math.abs(KV[j]);if(a>kmax)kmax=a;}
@@ -2807,7 +2827,7 @@ function update(dt){
       for(let k=0;k<L.length;k++){const q=L[k],dx=bwx-q.x,dz=bwz-q.z,c=Math.cos(q.r),sn=Math.sin(q.r),lx=(dx*c-dz*sn)/(q.a*0.6),lz=(dx*sn+dz*c)/(q.b*0.6);if(lx*lx+lz*lz<1){hit=true;update.muddy=q.w?!!q.m:true;break;}}}
     if(hit&&!update.inPud&&st.v>1.5){splashDrops(st.v);AUDIO.splash(st.v);}update.inPud=hit;
   }
-  if(AUDIO.on&&AUDIO.suspended&&st.t>3&&!update.sndT){update.sndT=1;toastEl.textContent='Sound aktivieren: einmal klicken oder eine Taste drücken';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),4000);}
+  if(AUDIO.on&&AUDIO.suspended&&st.t>3&&!update.sndT){update.sndT=1;toastEl.textContent='Enable sound: click once or press a key';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),4000);}
   {const fd=forestD(PX[i],PZ[i]);CKENV.fd=fd;CKENV.gr=GR[i];CKENV.surf=SURF[i];CKENV.pud=!!update.inPud;CKENV.mud=!!(update.inPud&&update.muddy);AUDIO.update(dt,{running:true,v:st.v,surf:SHK.air?-1:SURF[i],pedal:st.power>20?1:0,brake:!!down,forest:fd,rain:WXS.rain,day:WXS.day,night:NIGHT,pud:!!update.inPud,lat:update.lat||0});}
   updateJoggers(dt);updateWildlife(dt);updateVans(dt);updateGroup(dt);
   const steer=(right?1:0)-(left?1:0);
@@ -2845,7 +2865,7 @@ if(ROUTE){
   for(let i=0;i<=N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i]);}
   MCX=(x0+x1)/2;MCZ=(z0+z1)/2;MS=164/Math.max(x1-x0,z1-z0);
 }
-const SURFCOL=['#e6e6e6','#d9c27a','#f5a524'],SURFFILL=['rgba(230,230,230,0.8)','rgba(217,194,122,0.85)','rgba(245,165,36,0.9)'];
+const SURFCOL=['#e6e6e6','#d9c27a','#8cf33c'],SURFFILL=['rgba(230,230,230,0.8)','rgba(217,194,122,0.85)','rgba(245,165,36,0.9)'];
 const miniBase=document.createElement('canvas');miniBase.width=miniBase.height=180;
 (function(){
   const g=miniBase.getContext('2d');
@@ -2884,7 +2904,7 @@ let hudT=0,TW2=null;   // TW2: Tacho rechts (Tempo, Watt, Steigung ...), wird im
 function drawHud(){
   const hn=performance.now();if(hn-hudT<90)return;hudT=hn;   // Anzeigen nur ~11x pro Sekunde neu zeichnen
   const i=Math.min(N-1,Math.floor(st.pos/SEG));
-  if(SEC[i]!==lastSec){lastSec=SEC[i];secEl.innerHTML=SECN[lastSec]+'<small>'+PLACE+'</small>';}
+  if(SEC[i]!==lastSec){lastSec=SEC[i];secEl.innerHTML='<span class="slogo"><b>MI</b><b>WO</b><b>RU</b></span><span class="sname">'+(ROUTE?RT.label:PLACE)+'</span>';}
   spdEl.firstChild.nodeValue=(st.v*3.6).toFixed(0);
   gearHud();
   if(TW2){const g=GR[i],tt=Math.floor(st.t),p2=n=>(n<10?'0':'')+n,f1=v=>v.toFixed(1).replace('.',',');
@@ -2937,99 +2957,99 @@ function mineHtml(wiz){   // Streckenliste (wiz: im Start-Assistenten, aktuelle 
   let h='<div class="mine'+(wiz?' rcg':'')+'"><div class="mh regnav"><button class="sec rg" data-reg="-1" aria-label="Vorherige Region">‹</button><span class="rgn">'+rg[0]+' <small>'+(ri+1)+'/'+REG.length+'</small></span><button class="sec rg" data-reg="1" aria-label="Nächste Region">›</button></div>'+(hasPass()?'':'<div class="mr" style="grid-column:1/-1"><span class="mn">Weitere Strecken<small>mit einem kleinen Support ab 3 € · oder Community-Code</small></span><button class="main" data-unlock="">Supporten</button></div>')+rg[1].map(wiz?card:row).join('');
   return h+'</div>';
 }
+function pgHtml(inner){return '<div class="nl nl-set"><div class="nl-logo"><b>MI</b><b>WO</b><b>RU</b><i>SURFIN<br>TRAILS</i></div><div class="nl-sm">'+inner+'</div></div>';}
 let helpOpen=false;
 function showHelp(){
   helpOpen=true;ov.style.display='flex';
   const sec=(h,rows)=>'<div class="hs"><h3>'+h+'</h3>'+rows.map(r=>'<p>'+r+'</p>').join('')+'</div>';
-  ov.innerHTML='<div class="intro"><div class="panel helpP">'+
-    '<h1 style="font-size:clamp(34px,5vw,56px)">So funktioniert&rsquo;s</h1>'+
+  ov.innerHTML=pgHtml(
+    '<h2 class="nl-h">How it works</h2>'+
     '<div class="hscroll">'+
-    sec('Das Spiel',['Du fährst echte Mountainbike-Strecken aus der Lenkersicht. Dein Tempo entsteht nur durch dein Treten, auch bergab: Abfahrten sind neutral. Lenken und Ausweichen laufen automatisch.','Mit einem Smart-Trainer (Bluetooth) trittst du einfach los, ohne Trainer geht es mit der Tastatur.'])+
-    sec('Trainer und Zwift-Geräte koppeln',['Für Zwift Cog und Zwift Click müssen <b>beide</b> gekoppelt sein, sonst funktioniert das Schalten nicht. Beide im Menü unter Bluetooth verbinden (Click vorher in den blauen Koppelmodus bringen).','<b>iPad / iPhone:</b> Safari kann kein Bluetooth. Dafür brauchst du einmalig die kostenlose Zusatz-App <b>Bluefy</b>: 1. Bluefy im App Store installieren. 2. MIWORU-Adresse in Safari kopieren. 3. Bluefy öffnen, Adresse in die Adresszeile einfügen. 4. Im Spiel Trainer, Cog und Click koppeln. Das Spiel immer in Bluefy starten, nicht in Safari.'])+
-    sec('Fahren',['<b>↑</b> treten · <b>↓</b> bremsen','<b>+</b> / <b>−</b> (oder Bild↑ / Bild↓): Gang schwerer / leichter. Zwift Click: <b>+</b> kurz = schwerer, gedrückt halten oder andere Taste = leichter.','<b>R</b> Neustart · <b>Esc</b> Pause und Menü · <b>V</b> Vollbild (Esc beendet es, auf dem Tablet das ✕ oben links)','Ins <b>Höhenprofil</b> oben klicken oder ziehen: an diese Stelle der Strecke springen.'])+
-    sec('Schwierigkeit',['<b>S</b> schaltet die Stufen durch (auch der Knopf oben antippbar):','Das Tempo hängt nur von deinen Watt und der Steigung ab, auf jeder Stufe und mit jedem Trainer gleich. Die Stufe ändert nur den Widerstand am Trainer:','Leicht: Steigungen am Trainer nur zu 40 %','Normal: realistisch','Hardcore: Steigungen zu 120 %','Eskalation: Steigungen zu 135 % (deutlich härter als realistisch)'])+
-    sec('Anzeige und Sound ein- und ausschalten',['<b>Q</b> Grafik: Niedrig, Mittel, Hoch, Hoch mit 30 Bildern/s (spart Akku, bei ruckelndem Bild eine Stufe tiefer)','<b>V</b> Vollbild an/aus (Esc beendet; auf dem Tablet das ✕ oben links)','<b>T</b> Tageszeit: Live, Morgen, Mittag, Abend, Dämmerung, Nacht (nachts mit Stirnlampe, Mond und Sternen, nur auf den festen Strecken; Nebel in den Senken, Sonnenstrahlen)','Auf Stufe Hoch: Sonnenstrahlen, Randunschärfe bei hohem Tempo, nachts sichtbarer Lichtkegel mit Insekten','<b>A</b> Ambiente: sonnig, Live-Wetter, Regen, Gewitter (Sturm, Blitz und Donner, Böen mit fliegendem Laub), Herbst (Laubfarben, fallendes Laub), Schnee (leichter Schneefall, Schnee auf Boden und Bäumen)','<b>E</b> E-Bike: Motor hilft beim Treten bis 26 km/h, in jedem Gang (bergauf begrenzt, bergab darfst du schneller sein). Ein blauer Blitz steht dann neben km/h','<b>N</b> Sound: alle Geräusche an oder aus','<b>F</b> Freilauf: schaltet durch aus, 16, 32, 56 und 72 Zähne. Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren. Bei hohem Tempo wird der Freilauf von Wind und Reifenabrollen überdeckt, ganz weg ist er nur auf „aus“.'])+
-    sec('Nachtfahrt und Tiere',['In der Tageszeit Nacht (Taste T) fährst du mit Stirnlampe, Mond und Sternen. Nur dort und nur im dunklen Wald tauchen ab und zu Tiere auf: Wildschweine in einer Rotte mit Frischlingen, Hirsche und Rehe.','Du siehst sie nur schemenhaft am Wegrand, ihre Augen reflektieren das Licht deiner Lampe. Vor dem Weggehen rufen sie leise. Kommst du näher als 10 Meter, rennen sie weg und verschwinden in der Dunkelheit.','Ausschalten: <b>L</b> beendet den Nightride, und damit sind auch die Tiere weg. Ihre Rufe sind Teil von <b>N</b> (Sound).'])+
-    sec('Strecken und Liftfahrten',['MIWORU bleibt kostenlos. Weitere Strecken schaltest du mit einem kleinen Support ab 3 € oder einem Community-Code frei.','Auf der Strecke in Sölden bringen dich Bergbahnen nach oben: Ein Hinweis zeigt Höhenmeter und Fahrzeit, die Liftzeit zählt nicht zu deiner Fahrzeit.'])+
-    sec('Groupride',['Im Menü einen Gruppencode eingeben (alle Freunde denselben, dieselbe Strecke wählen). Mitfahrer erscheinen als farbige Punkte, in Minikarte und Höhenprofil immer.'])+
-    sec('Probleme und Fehler',['Etwas läuft nicht rund? Technische Daten werden automatisch angehängt, du schreibst nur kurz, was passiert ist.'])+
+    sec('The game',['You ride real mountain bike trails from the handlebar view. Your speed comes from your pedaling only, downhill too: descents are neutral. Steering and dodging are automatic.','With a smart trainer (Bluetooth) you just start pedaling. Without a trainer you ride with the keyboard.'])+
+    sec('Pair trainer and Zwift devices',['For Zwift Cog and Zwift Click <b>both</b> halves must be paired, otherwise shifting does not work. Connect both in the menu under Connect (put the Click into the blue pairing mode first).','<b>iPad and iPhone:</b> Safari has no Bluetooth. You need the free app <b>Bluefy</b> once: 1. Install Bluefy from the App Store. 2. Copy the MIWORU address in Safari. 3. Open Bluefy and paste the address. 4. Pair trainer, Cog and Click in the game. Always start the game in Bluefy, not in Safari.'])+
+    sec('Riding',['<b>Up</b> pedal · <b>Down</b> brake','<b>+</b> and <b>-</b> (or Page up and Page down): harder or easier gear. Zwift Click: <b>+</b> short press = harder, hold or the other button = easier.','<b>R</b> restart · <b>Esc</b> pause and menu · <b>V</b> fullscreen (Esc leaves it, on a tablet the cross at the top left)','Click or drag in the elevation profile at the top to jump to that spot on the trail.'])+
+    sec('Level',['<b>S</b> cycles the levels (the button at the top works too):','Your speed depends only on your watts and the slope, the same on every level and with every trainer. The level only changes the resistance at the trainer:','Easy: slopes at the trainer only at 40 percent','Normal: realistic','Hardcore: slopes at 120 percent','Escalation: slopes at 135 percent (much harder than realistic)'])+
+    sec('Display and sound',['<b>Q</b> graphics: low, medium, high, high with 30 frames per second (saves battery, go one step lower if the picture stutters)','<b>V</b> fullscreen on or off','<b>T</b> time of day: live, morning, noon, evening, dusk, night (at night with headlamp, moon and stars, on the fixed trails only; fog in the valleys, sun rays)','<b>A</b> ambient: sunny, live weather, rain, thunderstorm, autumn, snow, moonlight, monochrome','<b>E</b> ebike: the motor helps you pedal up to 26 kmh in every gear. A blue bolt appears next to the speed','<b>N</b> sound: all sounds on or off','<b>F</b> freewheel: cycles off, 16, 32, 56 and 72 teeth. Fewer teeth sound coarser and clickier, 72 is the fine whirr.'])+
+    sec('Night ride and animals',['At the time of day Night (key T) you ride with a headlamp, moon and stars. Only there, and only in the dark forest, animals appear now and then: wild boar with piglets, deer and roe deer.','You only see them as shapes at the edge of the trail, their eyes reflect your lamp. If you get closer than 10 meters they run away into the dark.','Switch off: <b>L</b> ends the night ride and the animals with it.'])+
+    sec('Trails and lift rides',['MIWORU stays free. You unlock more trails with a small support from 3 euro or a community code.','On the trail in Sölden cable cars take you up: a note shows the altitude gain and ride time, the lift time does not count to your ride time.'])+
+    sec('Group ride',['Enter a group name in the menu (all friends the same one, the same trail). Riders show up as colored dots, in the minimap and elevation profile always.'])+
+    sec('Problems and bugs',['Something is not running smoothly? Technical data is attached automatically, you only write briefly what happened.'])+
     '</div>'+
-    '<div class="btns"><button id="hback" class="main">← Zurück</button><button id="hrep" class="sec">Problem melden</button></div>'+
-  '</div></div>';
+    '<div class="nl-smf"><button id="hback" class="nl-next">Back</button><button id="hrep" class="nl-back">Report a problem</button></div>');
   document.getElementById('hback').onclick=()=>{helpOpen=false;if(lastMenu)menu(lastMenu[0],lastMenu[1]);};
   document.getElementById('hrep').onclick=showReport;
 }
 function showReport(){   // Problem melden: technische Daten werden automatisch angehaengt, Meldung geht ueber /api/report in eine Tabelle
   helpOpen=true;ov.style.display='flex';
   const rl=(ROUTES[RKEY]||ROUTES.tour2).label;
-  ov.innerHTML='<div class="intro"><div class="panel unlock"><h1>Problem melden</h1>'+
-    '<div class="help">Du hast einen technischen Fehler gefunden? Beschreibe kurz, was passiert ist. Strecke, Streckenposition, Gerät, Grafikstufe und Trainerstatus werden automatisch mitgesendet.</div>'+
-    '<div class="ucode"><div class="uh">Art des Problems</div><select id="rcat" class="rsel"><option>Trainer/Bluetooth</option><option>Grafik/Ruckeln</option><option>Strecke/Gelände</option><option>Sound</option><option selected>Sonstiges</option></select></div>'+
-    '<div class="ucode"><div class="uh">Nachricht</div><textarea id="rmsg" class="rsel" rows="5" maxlength="2000" placeholder="Was ist passiert? Wo? Was hast du vorher gemacht?"></textarea></div>'+
-    '<div class="ucode"><div class="uh">E-Mail für Rückfragen (freiwillig)</div><input id="rmail" type="text" class="rsel" inputmode="email" autocomplete="off" maxlength="120"></div>'+
+  ov.innerHTML=pgHtml(
+    '<h2 class="nl-h">Report a problem</h2>'+
+    '<div class="help">Found a technical bug? Describe briefly what happened. Trail, position, device, graphics level and trainer status are sent automatically.</div>'+
+    '<div class="ucode"><div class="uh">Type of problem</div><select id="rcat" class="rsel"><option>Trainer/Bluetooth</option><option>Graphics/Stutter</option><option>Trail/Terrain</option><option>Sound</option><option selected>Other</option></select></div>'+
+    '<div class="ucode"><div class="uh">Message</div><textarea id="rmsg" class="rsel" rows="5" maxlength="2000" placeholder="What happened? Where? What did you do before?"></textarea></div>'+
+    '<div class="ucode"><div class="uh">Email for questions (optional)</div><input id="rmail" type="text" class="rsel" inputmode="email" autocomplete="off" maxlength="120"></div>'+
     '<input id="rhp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0">'+
-    '<div class="help" style="font-size:12px;opacity:.7">Die Angaben werden nur zur Fehlerbehebung gespeichert, die E-Mail nur für Rückfragen.</div>'+
+    '<div class="help" style="font-size:12px;opacity:.7">The details are stored only to fix the problem, the email only for questions.</div>'+
     '<div class="help" id="rst2"></div>'+
-    '<div class="btns"><button id="rsend" class="main">Senden</button><button id="rback" class="sec">← Zurück</button></div></div></div>';
+    '<div class="nl-smf"><button id="rsend" class="nl-next">Send</button><button id="rback" class="nl-back">Back</button></div>');
   ['rmsg','rmail','rhp','rcat'].forEach(id=>{const e=document.getElementById(id);e.onkeydown=e.onkeyup=e.onkeypress=ev=>ev.stopPropagation();});
   document.getElementById('rback').onclick=()=>{helpOpen=false;if(lastMenu)menu(lastMenu[0],lastMenu[1]);};
   const sb=document.getElementById('rsend'),stt=document.getElementById('rst2');
   sb.onclick=async()=>{
     const msg=document.getElementById('rmsg').value.trim();
-    if(msg.length<10){stt.textContent='Bitte beschreibe das Problem etwas genauer.';return;}
-    sb.disabled=true;stt.textContent='Wird gesendet …';
-    const meta={route:rl,pos:(st.pos/1000).toFixed(2).replace('.',',')+' km',device:(IOS?'iPad/iPhone':'Desktop')+' · '+(BLE_OK?'Web Bluetooth':'ohne Bluetooth')+' · '+navigator.userAgent.slice(0,110),gfx:QN[quality],trainer:trainer.connected?trainer.name:'nicht verbunden'};
+    if(msg.length<10){stt.textContent='Please describe the problem in a bit more detail.';return;}
+    sb.disabled=true;stt.textContent='Sending ...';
+    const meta={route:rl,pos:(st.pos/1000).toFixed(2).replace('.',',')+' km',device:(IOS?'iPad/iPhone':'Desktop')+' · '+(BLE_OK?'Web Bluetooth':'ohne Bluetooth')+' · '+navigator.userAgent.slice(0,110),gfx:QN[quality],trainer:trainer.connected?trainer.name:'not connected'};
     try{
       const r=await fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cat:document.getElementById('rcat').value,msg,contact:document.getElementById('rmail').value.trim(),hp:document.getElementById('rhp').value,meta})});
       const d=await r.json().catch(()=>({}));
-      if(!r.ok)throw new Error(d.error||'Senden fehlgeschlagen.');
-      stt.textContent='Danke! Deine Meldung ist angekommen.';document.getElementById('rmsg').value='';setTimeout(()=>{helpOpen=false;if(lastMenu)menu(lastMenu[0],lastMenu[1]);},1600);
-    }catch(e){stt.textContent=(e&&e.message)||'Senden fehlgeschlagen.';sb.disabled=false;}
+      if(!r.ok)throw new Error(d.error||'Sending failed.');
+      stt.textContent='Thank you! Your report has arrived.';document.getElementById('rmsg').value='';setTimeout(()=>{helpOpen=false;if(lastMenu)menu(lastMenu[0],lastMenu[1]);},1600);
+    }catch(e){stt.textContent=(e&&e.message)||'Sending failed.';sb.disabled=false;}
   };
 }
 function showThanks(code,next){   // nach dem Support: Dank und Freischaltcode zum Notieren (fuer weitere Geraete: unter Community-Code eingeben)
   const c=typeof code==='string'?code:'';
-  ov.innerHTML='<div class="intro"><div class="panel unlock"><h1>Vielen Dank!</h1>'+
-    '<div class="help">Dein Support ist angekommen, alle weiteren Strecken sind jetzt freigeschaltet. Das hilft mir sehr, das Projekt weiterzuentwickeln.</div>'+
-    (c?'<div class="ucode"><div class="uh">Dein Freischaltcode</div><div class="urow"><input id="tcode" type="text" readonly value="'+c+'" aria-label="Freischaltcode"><button id="tcp" class="sec">Kopieren</button></div></div>'+
-    '<div class="help">Bitte notieren: Auf einem anderen Gerät oder nach dem Löschen der Browserdaten gibst du ihn im Support-Fenster bei „Community-Code" ein, dann sind die Strecken wieder frei.</div>':'')+
-    '<div class="btns"><button id="tgo" class="main">Los geht\'s</button></div></div></div>';
+  ov.innerHTML=pgHtml('<h2 class="nl-h">Thank you</h2>'+
+    '<div class="help">Your support has arrived, all further trails are unlocked now. This helps me a lot to keep developing the project.</div>'+
+    (c?'<div class="ucode"><div class="uh">Your unlock code</div><div class="urow"><input id="tcode" type="text" readonly value="'+c+'" aria-label="Unlock code"><button id="tcp" class="nl-back">Copy</button></div></div>'+
+    '<div class="help">Please write it down: on another device or after clearing your browser data you enter it in the support window under Community code, and the trails are free again.</div>':'')+
+    '<div class="nl-smf"><button id="tgo" class="nl-next">Let us go</button></div>');
   const ti=document.getElementById('tcode');if(ti){ti.onclick=()=>ti.select();ti.onkeydown=ti.onkeyup=ti.onkeypress=e=>e.stopPropagation();}
-  const cp=document.getElementById('tcp');if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText(c);cp.textContent='Kopiert';}catch(e){ti.select();}};
+  const cp=document.getElementById('tcp');if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText(c);cp.textContent='Copied';}catch(e){ti.select();}};
   document.getElementById('tgo').onclick=next;
 }
 function showUnlock(want){   // Support-Fenster: Betrag ab 3 EUR, kurze Geschichte zum Projekt, PayPal. Ein Support schaltet alle weiteren Strecken frei (Pruefung auf dem Server)
   helpOpen=true;ov.style.display='flex';menuBtn.style.display='none';
   const wname=want&&ROUTES[want]?ROUTES[want].label:'';
-  ov.innerHTML='<div class="intro"><div class="panel unlock">'+
-    '<h1>Support &amp; weitere Strecken</h1>'+
-    '<div class="help">'+(wname?'<b>'+wname+'</b> gehört zu den weiteren Strecken. ':'')+'MIWORU bleibt kostenlos. Wer weitere Strecken fahren möchte, kann mich gern mit einem kleinen Betrag supporten: <b>ab 3 €</b>, den Betrag bestimmst du selbst. Damit sind Whopperthal, Hagmoor, Hagfeld, Isehorst, Isebrink, Bad Ibenstein, Deikamm, Hemstein, Bölkamp, Dorbach und Sölden in diesem Browser freigeschaltet.</div>'+
-    '<div class="ucode"><div class="uh">Betrag</div><div class="urow"><input id="uamt" type="text" inputmode="decimal" autocomplete="off" value="5" aria-label="Betrag in Euro"><span class="ueur">€</span><button id="ubuy" class="main">Supporten</button></div><div id="upp"></div></div>'+
+  ov.innerHTML=pgHtml(
+    '<h2 class="nl-h">Support and more trails</h2>'+
+    '<div class="help">'+(wname?'<b>'+wname+'</b> is one of the additional trails. ':'')+'MIWORU stays free. If you want to ride more trails you can support me with a small amount: <b>from 3 euro</b>, you choose the amount. This unlocks Whopperthal, Hagmoor, Hagfeld, Isehorst, Isebrink, Bad Ibenstein, Deikamm, Hemstein, Bölkamp, Dorbach and Sölden in this browser.</div>'+
+    '<div class="ucode"><div class="uh">Amount</div><div class="urow"><input id="uamt" type="text" inputmode="decimal" autocomplete="off" value="5" aria-label="Amount in euro"><span class="ueur">€</span><button id="ubuy" class="nl-next">Support</button></div><div id="upp"></div></div>'+
     '<div class="help" id="umsg"></div>'+
-    '<div class="ucode"><div class="uh">Community-Code</div><div class="urow"><input id="ucode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code eingeben"><button id="ucodeb" class="sec">Einlösen</button></div></div>'+
-    '<div class="help ulinks"><a href="#" id="ustory">Warum gibt es das Projekt?</a></div>'+
-    '<div class="btns"><button id="uback" class="sec">← Zurück</button></div>'+
-  '</div></div>';
+    '<div class="ucode"><div class="uh">Community code</div><div class="urow"><input id="ucode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter code"><button id="ucodeb" class="nl-back">Redeem</button></div></div>'+
+    '<div class="help ulinks"><a href="#" id="ustory">Why does this project exist?</a></div>'+
+    '<div class="nl-smf"><button id="uback" class="nl-back">Back</button></div>');
   const msg=t=>{document.getElementById('umsg').textContent=t||'';};
   const done=()=>{const q=want?'?route='+want:'';location.href=location.pathname+q+'#go';if(location.search===q)location.reload();};
   document.getElementById('uback').onclick=()=>{helpOpen=false;if(lastMenu)menu(lastMenu[0],lastMenu[1]);else location.href=location.pathname;};
   document.getElementById('ustory').onclick=e=>{e.preventDefault();showStory();};
   const ci=document.getElementById('ucode');
-  const doRedeem=async()=>{const c=ci.value.trim();if(!c)return;msg('Prüfe Code …');try{const r=await redeem(c);if(r.ok){msg('Freigeschaltet!');setTimeout(done,500);}else msg(r.error||'Code nicht gültig.');}catch(e){msg('Keine Verbindung zum Server.');}};
+  const doRedeem=async()=>{const c=ci.value.trim();if(!c)return;msg('Checking code ...');try{const r=await redeem(c);if(r.ok){msg('Unlocked!');setTimeout(done,500);}else msg(r.error||'Code not valid.');}catch(e){msg('No connection to the server.');}};
   document.getElementById('ucodeb').onclick=doRedeem;ci.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')doRedeem();};ci.onkeyup=ci.onkeypress=e=>e.stopPropagation();
   const ai=document.getElementById('uamt'),buy=document.getElementById('ubuy');ai.onkeydown=ai.onkeyup=ai.onkeypress=e=>e.stopPropagation();
   const amount=()=>{const n=Math.round(parseFloat(String(ai.value).replace(',','.'))*100)/100;return isFinite(n)&&n>=3&&n<=500?n:null;};
   buy.onclick=async()=>{
-    const a=amount();if(a===null){msg('Bitte einen Betrag von 3 bis 500 € eingeben.');return;}
-    buy.disabled=true;ai.disabled=true;msg('PayPal wird geladen …');
+    const a=amount();if(a===null){msg('Please enter an amount from 3 to 500 euro.');return;}
+    buy.disabled=true;ai.disabled=true;msg('Loading PayPal ...');
     try{
-      const cfg=await payConfig();if(!cfg.clientId){msg('Bezahlung ist noch nicht eingerichtet.');buy.disabled=false;ai.disabled=false;return;}
+      const cfg=await payConfig();if(!cfg.clientId){msg('Payment is not set up yet.');buy.disabled=false;ai.disabled=false;return;}
       const pp=await loadPayPal(cfg.clientId);msg('');
       pp.Buttons({style:{layout:'vertical',shape:'rect',label:'donate'},
         createOrder:()=>payCreate(a.toFixed(2)),
-        onApprove:async d=>{msg('Zahlung wird bestätigt …');try{const cd=await payCapture(d.orderID);showThanks(cd,done);}catch(e){msg('Zahlung konnte nicht bestätigt werden: '+(e&&e.message||e)+' Bitte melde dich mit der PayPal-Transaktionsnummer.');}},
-        onCancel:()=>{msg('Abgebrochen.');buy.disabled=false;ai.disabled=false;},
-        onError:e=>{msg('PayPal-Fehler: '+(e&&e.message||e));buy.disabled=false;ai.disabled=false;}
+        onApprove:async d=>{msg('Confirming payment ...');try{const cd=await payCapture(d.orderID);showThanks(cd,done);}catch(e){msg('Payment could not be confirmed: '+(e&&e.message||e)+' Please get in touch with the PayPal transaction number.');}},
+        onCancel:()=>{msg('Cancelled.');buy.disabled=false;ai.disabled=false;},
+        onError:e=>{msg('PayPal error: '+(e&&e.message||e));buy.disabled=false;ai.disabled=false;}
       }).render('#upp');
     }catch(e){msg(String(e&&e.message||e));buy.disabled=false;ai.disabled=false;}
   };
@@ -3038,13 +3058,13 @@ function showUnlock(want){   // Support-Fenster: Betrag ab 3 EUR, kurze Geschich
 function showStory(){   // kleines Fenster ueber dem Support-Fenster: Foto und persoenlicher Text
   if(document.getElementById('story'))return;
   const d=document.createElement('div');d.id='story';
-  d.innerHTML='<div class="sbox"><button class="sx" aria-label="Schließen">×</button>'+
+  d.innerHTML='<div class="sbox"><button class="sx" aria-label="Close">×</button>'+
     '<img class="sph" src="/assets/lars.jpg" alt="Lars" onerror="this.style.display=\'none\'">'+
-    '<h2>Moin, ich bin Lars</h2>'+
-    '<p>Ich fahre sehr gern Mountainbike, und wir sind eine kleine Crew. Eigentlich wollen wir oft zusammen raus, aber das Wetter spielt selten mit, und zeitlich bekommen wir regelmäßige Touren auch nicht immer hin.</p>'+
-    '<p>Rennrad fahren möchte ich nicht. Also habe ich überlegt, wie ich das ganze System aus Swift, Rouvy und Co. aufs Mountainbiken übertragen kann. Daraus ist dieses Projekt entstanden.</p>'+
-    '<p>Wer weitere Strecken fahren möchte, kann mich gern mit einem kleinen Betrag supporten. Ich entwickle das Programm ständig weiter.</p>'+
-    '<button class="main sok">Zum Support</button></div>';
+    '<h2>Hi, I am Lars</h2>'+
+    '<p>I love riding mountain bikes, and we are a small crew. We often want to go out together, but the weather rarely plays along, and regular tours do not always fit our schedules either.</p>'+
+    '<p>I do not want to ride a road bike. So I thought about how to bring the whole Swift, Rouvy and co. system to mountain biking. This project is the result.</p>'+
+    '<p>If you want to ride more trails you can support me with a small amount. I keep developing the program all the time.</p>'+
+    '<button class="main sok">To the support</button></div>';
   document.body.appendChild(d);
   const c=()=>d.remove();d.querySelector('.sx').onclick=c;d.querySelector('.sok').onclick=c;d.onclick=e=>{if(e.target===d)c();};
 }
@@ -3065,27 +3085,27 @@ function logRide(){   // Fahrtenprotokoll (nur Nickname, Strecke, Zeitpunkt; ein
 function needName(){   // ohne Nickname kein Start
   const rn=document.getElementById('rname');if(rn)setName(rn.value);
   if(NAME)return false;
-  const m=document.getElementById('nmmsg');if(m)m.textContent='Bitte zuerst einen Nickname eintragen (ein Spitzname genügt).';if(rn)rn.focus();
+  const m=document.getElementById('nmmsg');if(m)m.textContent='Please enter a name first.';if(rn)rn.focus();
   return true;
 }
 function showSummary(sub){   // Ziel erreicht: Auswertung der Fahrt mit Kennzahlen und Diagrammen (alles, was auch in der Strava-Datei steckt), Datei laden oder weiter zum Menue
-  const s=REC.s;if(!s||s.length<10){menu('Nochmal fahren',sub);return;}
-  helpOpen=false;lastMenu=['Nochmal fahren',sub];menuBtn.style.display='none';AUDIO.hold(true);ov.style.display='flex';hudBox.style.display='none';
+  const s=REC.s;if(!s||s.length<10){menu('Ride again',sub);return;}
+  helpOpen=false;lastMenu=['Ride again',sub];menuBtn.style.display='none';AUDIO.hold(true);ov.style.display='flex';hudBox.style.display='none';
   const last=s[s.length-1],dist=last.d,secs=Math.max(1,last.t),mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
   const al=s.map((p,i)=>{let a=0,n=0;for(let k=Math.max(0,i-3);k<=Math.min(s.length-1,i+3);k++){a+=s[k].alt;n++;}return a/n;});let climb=0;for(let i=1;i<al.length;i++)if(al[i]>al[i-1])climb+=al[i]-al[i-1];
   const W=s.map(p=>p.w||0),hrs=s.filter(p=>p.hr>0).map(p=>p.hr),cads=s.filter(p=>p.cad>5).map(p=>p.cad),V=s.map(p=>p.v*3.6);
   let kj=0;for(let i=1;i<s.length;i++)kj+=(W[i]*(s[i].t-s[i-1].t))/1000;
   const maxW=Math.max(...W),maxV=Math.max(...V),avgW=mean(W);
   const tile=(v,u,l)=>'<div class="sm-t"><b>'+v+'</b><i>'+u+'</i><span>'+l+'</span></div>';
-  const tiles=[tile((dist/1000).toFixed(1).replace('.',','),'km','Strecke'),tile(fmtT(secs).replace(/,\d$/,''),'','Zeit'),tile((dist/secs*3.6).toFixed(1).replace('.',','),'km/h','Durchschnitt'),tile(maxV.toFixed(0),'km/h','Spitze'),tile(Math.round(climb),'m','Höhenmeter'),tile(Math.round(avgW),'W','Ø Leistung'),tile(Math.round(maxW),'W','max. Leistung'),tile(Math.round(kj),'kJ','Arbeit')];
-  if(hrs.length)tiles.push(tile(Math.round(mean(hrs)),'bpm','Ø Puls'),tile(Math.round(Math.max(...hrs)),'bpm','max. Puls'));
-  if(cads.length)tiles.push(tile(Math.round(mean(cads)),'U/min','Ø Kadenz'));
-  const charts=[['Höhenprofil','alt','#2fa08c','m',al],['Geschwindigkeit','v','#f5a524','km/h',V],['Leistung','w','#e14230','W',W]];
-  if(hrs.length)charts.push(['Puls','hr','#ff5d73','bpm',s.map(p=>p.hr||null)]);
-  if(cads.length)charts.push(['Kadenz','cad','#7aa7ff','U/min',s.map(p=>p.cad>5?p.cad:null)]);
-  ov.innerHTML='<style>.sm{width:min(980px,96vw);max-height:94vh;overflow:auto;background:rgba(14,18,16,.94);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:22px 24px;color:#f1f1ec;font-family:system-ui,sans-serif;pointer-events:auto}.sm h2{margin:0 0 2px;font-size:28px;letter-spacing:.3px}.sm .sub{opacity:.65;font-size:14px;margin-bottom:14px}.sm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:16px}.sm-t{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px}.sm-t b{font-size:26px}.sm-t i{font-style:normal;font-size:13px;opacity:.7;margin-left:4px}.sm-t span{display:block;font-size:12px;opacity:.6;margin-top:2px}.sm canvas{width:100%;height:120px;display:block;margin:0 0 10px;background:rgba(255,255,255,.04);border-radius:10px}.sm-b{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.sm-b button{padding:12px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:15px;font-weight:600;cursor:pointer}.sm-b .st{background:#fc4c02;border-color:#fc4c02}</style>'+
-    '<div class="sm"><h2>Geschafft!</h2><div class="sub">'+(ROUTE?RT.label:TRACK_NAME)+' · '+new Date().toLocaleDateString('de-DE')+'</div><div class="sm-g">'+tiles.join('')+'</div>'+charts.map((c,i)=>'<canvas id="smc'+i+'" width="940" height="240"></canvas>').join('')+
-    '<div class="sm-b"><button id="smst" class="st">Datei für Strava laden (.tcx)</button><button id="smgo">Weiter</button></div><div class="help" style="font-size:12px;opacity:.6;margin-top:8px">Strava: + → Aktivität hochladen → Datei wählen, Sportart „Virtuelle Fahrt“.</div></div>';
+  const tiles=[tile((dist/1000).toFixed(1),'km','Distance'),tile(fmtT(secs).replace(/,\d$/,''),'','Time'),tile((dist/secs*3.6).toFixed(1),'kmh','Average'),tile(maxV.toFixed(0),'kmh','Top speed'),tile(Math.round(climb),'m','Climbing'),tile(Math.round(avgW),'W','Avg power'),tile(Math.round(maxW),'W','Max power'),tile(Math.round(kj),'kJ','Work')];
+  if(hrs.length)tiles.push(tile(Math.round(mean(hrs)),'bpm','Avg heart rate'),tile(Math.round(Math.max(...hrs)),'bpm','Max heart rate'));
+  if(cads.length)tiles.push(tile(Math.round(mean(cads)),'rpm','Avg cadence'));
+  const charts=[['Elevation','alt','#29d3e6','m',al],['Speed','v','#8cf33c','kmh',V],['Power','w','#8cf33c','W',W]];
+  if(hrs.length)charts.push(['Heart rate','hr','#ff6f5e','bpm',s.map(p=>p.hr||null)]);
+  if(cads.length)charts.push(['Cadence','cad','#7aa7ff','rpm',s.map(p=>p.cad>5?p.cad:null)]);
+  ov.innerHTML='<style>.sm{width:min(980px,96vw);max-height:94vh;overflow:auto;background:rgba(8,10,9,.88);border:0;border-radius:0;padding:22px 24px;color:#fff;font-family:MiwoFont,Barlow Condensed,sans-serif;text-transform:uppercase;pointer-events:auto}.sm h2{margin:0 0 2px;font-size:28px;letter-spacing:.3px}.sm .sub{opacity:.65;font-size:14px;margin-bottom:14px}.sm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:16px}.sm-t{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px}.sm-t b{font-size:26px}.sm-t i{font-style:normal;font-size:13px;opacity:.7;margin-left:4px}.sm-t span{display:block;font-size:12px;opacity:.6;margin-top:2px}.sm canvas{width:100%;height:120px;display:block;margin:0 0 10px;background:rgba(255,255,255,.04);border-radius:10px}.sm-b{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.sm-b button{padding:12px 18px;border-radius:0;border:0;background:transparent;color:#8cf33c;font-size:26px;font-weight:700;cursor:pointer;font-family:inherit}.sm-b .st{color:#fc4c02}</style>'+
+    '<div class="sm"><h2>Done</h2><div class="sub">'+(ROUTE?RT.label:TRACK_NAME)+' · '+new Date().toLocaleDateString('en-GB')+'</div><div class="sm-g">'+tiles.join('')+'</div>'+charts.map((c,i)=>'<canvas id="smc'+i+'" width="940" height="240"></canvas>').join('')+
+    '<div class="sm-b"><button id="smst" class="st">Save file for Strava (.tcx)</button><button id="smgo">Continue</button></div><div class="help" style="font-size:12px;opacity:.6;margin-top:8px">Strava: + then Upload activity, choose the file, sport Virtual Ride.</div></div>';
   charts.forEach((c,ci)=>{const cv=document.getElementById('smc'+ci),g=cv.getContext('2d'),w=cv.width,h=cv.height,vals=c[4],px=26,py=34,pb=14;
     const nums=vals.filter(v=>v!=null),mn=c[1]==='alt'?Math.min(...nums):0,mx=Math.max(...nums,mn+1),X=i=>px+(s[i].d/Math.max(1,dist))*(w-px-8),Y=v=>h-pb-(v-mn)/(mx-mn)*(h-py-pb);
     g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;for(let k=0;k<=3;k++){const y=py+(h-py-pb)*k/3;g.beginPath();g.moveTo(px,y);g.lineTo(w-8,y);g.stroke();}
@@ -3093,28 +3113,37 @@ function showSummary(sub){   // Ziel erreicht: Auswertung der Fahrt mit Kennzahl
     const gr=g.createLinearGradient(0,py,0,h);gr.addColorStop(0,c[2]+'88');gr.addColorStop(1,c[2]+'05');g.save();g.lineTo(X(vals.length-1),h-pb);g.lineTo(X(0),h-pb);g.closePath();g.fillStyle=gr;g.fill();g.restore();
     g.beginPath();st0=false;vals.forEach((v,i)=>{if(v==null){st0=false;return;}if(!st0){g.moveTo(X(i),Y(v));st0=true;}else g.lineTo(X(i),Y(v));});g.strokeStyle=c[2];g.lineWidth=2.4;g.lineJoin='round';g.stroke();
     const av=mean(nums);if(c[1]!=='alt'){g.setLineDash([8,6]);g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.beginPath();g.moveTo(px,Y(av));g.lineTo(w-8,Y(av));g.stroke();g.setLineDash([]);}
-    g.fillStyle='#fff';g.font='600 22px system-ui,sans-serif';g.fillText(c[0],px,24);g.font='20px system-ui,sans-serif';g.fillStyle='rgba(255,255,255,.7)';
-    const info=c[1]==='alt'?'Min '+Math.round(mn)+' · Max '+Math.round(mx)+' m':'Ø '+Math.round(av)+' · max '+Math.round(Math.max(...nums))+' '+c[3];g.textAlign='right';g.fillText(info,w-8,22);g.textAlign='left';});
-  document.getElementById('smgo').onclick=()=>menu('Nochmal fahren',sub);
-  const b=document.getElementById('smst');b.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;b.textContent=r==='shared'?'Geteilt ✓':'Datei gespeichert ✓';};
+    g.fillStyle='#fff';g.font='700 22px MiwoFont,Barlow Condensed,system-ui,sans-serif';g.fillText(c[0],px,24);g.font='700 20px MiwoFont,Barlow Condensed,system-ui,sans-serif';g.fillStyle='rgba(255,255,255,.7)';
+    const info=c[1]==='alt'?'Min '+Math.round(mn)+' · Max '+Math.round(mx)+' m':'Avg '+Math.round(av)+' · max '+Math.round(Math.max(...nums))+' '+c[3];g.textAlign='right';g.fillText(info,w-8,22);g.textAlign='left';});
+  document.getElementById('smgo').onclick=()=>menu('Ride again',sub);
+  const b=document.getElementById('smst');b.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;b.textContent=r==='shared'?'Shared':'File saved';};
 }
 function menu(title,sub){
   helpOpen=false;lastMenu=[title,sub];menuBtn.style.display='none';AUDIO.hold(true);
   ov.style.display='flex';hudBox.style.display=sub?'block':'none';
   if(!paused&&!window.__classic){wizard();return;}
   const km=(TOTAL/1000).toFixed(1).replace('.',',');
-  ov.innerHTML='<div class="intro">'+
-    '<div class="poster"><img src="'+ASSETS+'ui/miworu.png" alt="MIWORU"></div>'+
-    '<div class="panel">'+
-      '<h1>MIWORU</h1>'+
-      (sub?'<div class="res">'+sub+'</div>':'')+
-      (String(ROUTE?RT.label:TRACK_NAME).replace(/<[^>]*>/g,'').trim().toUpperCase()==='MIWORU'?'':'<div class="route">'+(ROUTE?RT.label:TRACK_NAME)+'</div>')+
-      '<div class="stats"><div><b>'+km+'</b><i>km</i></div><div><b>'+HM+'</b><i>Höhenmeter</i></div><div class="nm"><input id="rname" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dein Nickname" aria-label="Dein Nickname" title="Ein Spitzname genügt, kein echter Name nötig. Er erscheint bei Gruppenfahrten und im Fahrtenprotokoll (Strecke und Zeitpunkt)." value="'+NAME+'"></div></div>'+
-      '<div class="help" id="nmmsg" style="margin:-2px 0 0;color:#f5a524;min-height:0"></div>'+
-      mineHtml()+
-      '<div class="btns"><button id="go" class="main">'+title+'</button>'+(st&&st.done&&REC.length>1?'<button id="stv" class="main" style="background:#fc4c02;border-color:#fc4c02;color:#fff">It never happened if it\'s not on Strava</button><div class="help" style="grid-column:1/-1;margin:0">Lädt deine Fahrt als Datei (.tcx) herunter. Bei Strava: + → Aktivität hochladen → Datei wählen, Sportart „Virtuelle Fahrt“ einstellen.</div>':'')+(paused||SAVED?'<button id="rst" class="sec">Neu starten</button>':'')+'<div class="bg">Verbinden</div><button id="trn" class="sec"><i class="dot'+(trainer.connected?' on':'')+'"></i>'+(trainer.connected?'Trainer: '+trainer.name+' ✓':'Trainer koppeln')+'</button><button id="clk" class="sec"><i class="dot'+(click.connected?(click.devs.filter(x=>!x.lost).length>=2?' on':' mid'):'')+'"></i>'+(()=>{const n=click.devs.filter(x=>!x.lost).length;return n>=2?'Zwift Click: beide Hälften ✓':n===1&&click.connected?'Zwift Click ✓ · zweite Hälfte koppeln (stabiler)':(click.devs.length?'Zwift Click: getrennt – neu koppeln':'Zwift Click koppeln');})()+'</button>'+'<button id="hrb" class="sec"><i class="dot'+(hrm.connected?' on':'')+'"></i>'+(hrm.connected?'Brustgurt: '+hrm.name+(hrm.live?' · ♥ '+hrm.bpm:' ✓'):'Brustgurt koppeln (Puls)')+'</button></div><div class="btns small"><div class="bg">Fahren</div><button id="dif" class="sec">Schwierigkeit (S): '+DIFFN[diff]+'</button><button id="ebb" class="sec">E-Bike (E): '+(EBIKE?'an':'aus')+'</button><button id="hubb" class="sec">Freilauf: '+(AUDIO.hub?AUDIO.hub+' Zähne':'aus')+'</button><button id="grpb" class="sec">'+(GRP_CODE?'Groupride: '+GRP_CODE:'Groupride')+'</button><div class="bg">Darstellung &amp; Ton</div><button id="qual" class="sec">Grafik (Q): '+qLabel()+'</button><button id="wxb" class="sec">Ambiente (A): '+WXL()+'</button><button id="tdb" class="sec" style="display:'+(BK?'':'none')+'">Tageszeit (T): '+(TODN[TODM]||'Live')+'</button><button id="snd" class="sec">Sound (N): '+AUDIO.label+'</button><button id="fsb" class="sec">'+(isFS()?'Vollbild beenden (V)':'Vollbild (V)')+'</button><div class="bg">Hilfe</div><button id="hlp" class="sec">So fährst du · Problem melden</button><button id="dgb" class="sec">Diagnose-Protokoll speichern</button></div>'+
-      '<div class="help" id="blemsg">'+(trainer.connected?trainer.name+': '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'iPad: Seite in der App Bluefy öffnen (Safari kann kein Bluetooth).':'Bluetooth nur in Chrome/Edge (nicht Safari).'):'D100 oder KICKR einschalten, dann „Trainer koppeln“.')+(bleMsg?'<br>'+bleMsg:'')+''+(click.connected?'<br>'+click.name+' verbunden'+'<br>Click: kurz drücken = schwerer · gedrückt halten = leichter':(click.devs.length?'<br><b>'+click.name+': nicht verbunden</b> – Click einmal drücken oder neu koppeln':''))+'</div>'+
-    '<div class="help" style="font-size:11px;opacity:.6">© 2026 Lars Kröger. Alle Rechte vorbehalten. Kopieren oder Weiterverwenden ohne Genehmigung untersagt.<br>© OpenStreetMap-Mitwirkende · © Geobasis NRW · Datenquelle: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener" style="color:inherit">Rechtliches</a> · <a href="mailto:post@kroeger-grafikdesign.de" style="color:inherit">post@kroeger-grafikdesign.de</a></div>'+
+  const curK=GPX_ID?'gpx_'+GPX_ID:(!ROUTE?'halde':(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2'));
+  const RLST=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['alpen','Sölden'],['iceland','Iceland']];
+  const rnm=String(ROUTE?RT.label:TRACK_NAME).replace(/<[^>]*>/g,'').trim();
+  const oi=(id,lab,val,on,ex)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"'+(ex||'')+'><b>'+lab+'</b>'+(val?'<small>'+val+'</small>':'')+'</button>';
+  const nC=click.devs.filter(x=>!x.lost).length;
+  const rl=RLST.map(r=>{const k=r[0],lk=LOCKED.indexOf(k)>=0&&!hasPass();return lk?'<button class="nl-o lock" data-unlock="'+k+'"><b>'+r[1]+'</b><small>gesperrt</small></button>':'<button class="nl-o'+(k===curK?' sel':'')+'"'+(k===curK?'':' data-route="'+k+'"')+'><b>'+r[1]+'</b></button>';}).join('');
+  const sec=(h,body)=>'<div class="nl-sec"><h4>'+h+'</h4>'+body+'</div>';
+  const bm=trainer.connected?trainer.name+' · '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'On iPad open this page in the Bluefy app, Safari has no Bluetooth.':'Bluetooth works in Chrome or Edge only.'):'Switch on your D100 or KICKR, then connect the trainer.';
+  ov.innerHTML='<div class="nl nl-set"><div class="nl-logo"><b>MI</b><b>WO</b><b>RU</b><i>SURFIN<br>TRAILS</i></div>'+
+    '<div class="nl-sm">'+
+      '<div class="nl-smh">'+(sub?'<span class="nl-sub">'+sub+'</span>':'')+(rnm.toUpperCase()==='MIWORU'?'':'<b class="nl-trail">'+rnm+'</b>')+'<span>'+km+' km · '+HM+' hm</span></div>'+
+      '<div class="nl-cols">'+
+        sec('You','<input id="rname" class="nl-in sm" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your name" aria-label="Your name" value="'+NAME+'"><div class="nl-err" id="nmmsg" style="position:static"></div>')+
+        sec('Connect',oi('trn','Trainer',trainer.connected?trainer.name:'koppeln',trainer.connected)+oi('clk','Zwift Click',nC>=2?'beide Hälften':nC===1&&click.connected?'zweite Hälfte koppeln':(click.devs.length?'getrennt, neu koppeln':'koppeln'),click.connected)+oi('hrb','Heart rate strap',hrm.connected?hrm.name+(hrm.live?' · '+hrm.bpm+' bpm':''):'koppeln',hrm.connected)+'<div class="nl-s" id="blemsg">'+bm+(bleMsg?'<br>'+bleMsg:'')+'</div>')+
+        sec('Ride',oi('dif','Level',DIFFN[diff])+oi('ebb','Ebike',EBIKE?'on':'off')+oi('hubb','Freewheel',AUDIO.hub?AUDIO.hub+' teeth':'off')+oi('grpb','Group',GRP_CODE||'off'))+
+        sec('Display and sound',oi('qual','Graphics',qLabel())+oi('wxb','Ambient',WXL())+oi('tdb','Time of day',TODN[TODM]||'Live',0,' style="display:'+(BK?'':'none')+'"')+oi('snd','Sound',AUDIO.label)+oi('fsb',isFS()?'Exit fullscreen':'Fullscreen',''))+
+        sec('Help',oi('hlp','How to ride and report a problem','')+oi('dgb','Save diagnostic log',''))+
+        '<div class="nl-sec tr"><h4>Trails</h4><div class="nl-two">'+rl+'</div></div>'+
+      '</div>'+
+      '<div class="nl-smf"><button id="go" class="nl-next">'+title+'</button>'+(paused||SAVED?'<button id="rst" class="nl-back">Restart</button>':'')+(st&&st.done&&REC.length>1?'<button id="stv" class="nl-back" style="color:#fc4c02">Save ride as Strava file</button>':'')+'</div>'+
+      '<div class="nl-copy" style="position:static;margin-top:3vh">© 2026 Lars Kröger. All rights reserved. © OpenStreetMap contributors · © Geobasis NRW · Data source: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener">Legal</a></div>'+
     '</div></div>';
   document.getElementById('dif').onclick=()=>{setDiff(diff%4+1);menu(title,sub);};
   document.getElementById('qual').onclick=()=>{cycleQ();menu(title,sub);};
@@ -3122,7 +3151,7 @@ function menu(title,sub){
   document.getElementById('wxb').onclick=()=>{cycleWX();menu(title,sub);};document.getElementById('ebb').onclick=()=>{toggleEbike();menu(title,sub);};
   document.getElementById('tdb').onclick=()=>{todSet((TODM+1)%6);menu(title,sub);};
   document.getElementById('hubb').onclick=()=>{AUDIO.cycleHub();menu(title,sub);};
-  document.getElementById('grpb').onclick=()=>{const c=window.prompt('Groupride-Code für die gemeinsame Fahrt (alle Freunde geben denselben Code ein, leer = aus):',GRP_CODE);if(c===null)return;GRP_CODE=c.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);try{localStorage.setItem('miworu_group',GRP_CODE);}catch(_){}grpJoin();menu(title,sub);};
+  document.getElementById('grpb').onclick=()=>{const c=window.prompt('Group code for riding together (everybody enters the same code, empty = off):',GRP_CODE);if(c===null)return;GRP_CODE=c.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);try{localStorage.setItem('miworu_group',GRP_CODE);}catch(_){}grpJoin();menu(title,sub);};
   function bindMine(){
     document.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>showUnlock(b.getAttribute('data-unlock')||null));
     document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{const r=b.getAttribute('data-route');releaseBle();setTimeout(()=>{location.href=location.pathname+(r?'?route='+r:'')+'#go';},450);});   // Strecke laden = Seite neu laden: Trainer vorher sauber trennen, damit er sofort wieder funkt und die neue Seite ihn findet
@@ -3143,15 +3172,16 @@ function menu(title,sub){
     const RNM={tour2:'MIWORU',wuppertal2:'Whopperthal',hagen:'Hagmoor',hagen2:'Hagfeld',iserlohn:'Isehorst',iserlohn2:'Isebrink',ibenstein:'Bad Ibenstein',deikamm:'Deikamm',hemer:'Hemstein',buellberg:'Bölkamp',dortmund:'Dorbach',alpen:'Sölden',iceland:'Iceland',halde:'MIWORU'};
     const RSTAT={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',983]};
     const VIDR={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};
+    const RGN={tour2:'Ruhrgebiet',dortmund:'Ruhrgebiet',buellberg:'Ruhrgebiet',wuppertal2:'Bergisches Land',hagen:'Sauerland',hagen2:'Sauerland',iserlohn:'Sauerland',iserlohn2:'Sauerland',hemer:'Sauerland',ibenstein:'Niedersachsen',deikamm:'Niedersachsen',alpen:'Alpen',iceland:'Island'};
     const CHR=k=>['tour2','dortmund','hagen','hagen2'].indexOf(k)>=0?'Roots':k==='hemer'?'Stones':'Mixed';
     const steps=['name','route','amb','hub','ebike'].concat(BK?['tod']:[],['diff','dev','rat','mode','go']),L=steps.length-1;
     const connHtml=()=>{const nC=click.devs.filter(x=>!x.lost).length;   // Kopplungsstatus aller Geraete gesammelt (Schritt "Geraete" und Abschluss)
       const it=(id,on,a,b)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"><b>'+a+'</b>'+(b?'<small>'+b+'</small>':'')+'</button>';
       const tr=trainer.connected?it('trn2',1,'Trainer connected',trainer.name):it('trn2',0,'Connect trainer','');
-      const ck=nC>=2?it('clk2',1,'Zwift Click connected','both halves'):(nC===1&&click.connected?it('clk2',1,'Zwift Click connected','connect the second half for stability'):(click.devs.length?it('clk2',0,'Zwift Click lost','connect again'):it('clk2',0,'Connect Zwift Click','')));
+      const ck=nC>=2?it('clk2',1,'Zwift Click connected','beide Hälften'):(nC===1&&click.connected?it('clk2',1,'Zwift Click connected','zweite Hälfte koppeln, das ist stabiler'):(click.devs.length?it('clk2',0,'Zwift Click lost','neu koppeln'):it('clk2',0,'Connect Zwift Click','')));
       const hr=hrm.connected?it('hrb2',1,'Heart rate strap connected',hrm.name+(hrm.live?' · '+hrm.bpm+' bpm':'')):it('hrb2',0,'Connect heart rate strap','');
-      const msg=trainer.connected?trainer.name+' · '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'On iPad open this page in the Bluefy app, Safari has no Bluetooth.':'Bluetooth works in Chrome or Edge only.'):'Switch on your trainer, then connect it. All devices are optional, without a trainer you ride with the keyboard.';
-      return '<div class="nl-list" style="--rows:3">'+tr+ck+hr+'</div><div class="nl-s" id="blemsg">'+msg+(bleMsg?'<br>'+bleMsg:'')+(click.connected?'<br>Click: short press = harder, hold = easier':'')+'</div>';};
+      const msg=trainer.connected?trainer.name+' · '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'Auf dem iPad die Seite in der App Bluefy öffnen, Safari kann kein Bluetooth.':'Bluetooth geht nur in Chrome oder Edge.'):'D100 oder KICKR einschalten, dann koppeln. Alle Geräte sind optional, ohne Trainer fährst du mit der Tastatur.';
+      return '<div class="nl-list" style="--rows:3">'+tr+ck+hr+'</div><div class="nl-s" id="blemsg">'+msg+(bleMsg?'<br>'+bleMsg:'')+(click.connected?'<br>Click: kurz drücken = schwerer, gedrückt halten = leichter':'')+'</div>';};
     const connBind=()=>{const ble=(btn,dev,nm)=>{if(!btn)return;btn.onclick=async()=>{bleMsg='';if(bleGuard())return;try{await dev.connect();}catch(e){if(dev===click)click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'No device selected.':nm+': '+(e&&e.message||e);}R();};};
       ble(document.getElementById('trn2'),trainer,'Trainer');ble(document.getElementById('clk2'),click,'Click');ble(document.getElementById('hrb2'),hrm,'Heart rate strap');};
     if(!WIZ.init){WIZ.init=true;if(WIZ.done){WIZ.step=1;WIZ.ret=true;}else{WIZ.step=0;WIZ.ret=false;}}
@@ -3163,36 +3193,40 @@ function menu(title,sub){
     const T=(arr,sel,rows)=>'<div class="nl-list" style="--rows:'+(rows||(arr.length<=5?arr.length:Math.ceil(arr.length/2)))+'">'+arr.map(o=>'<button class="nl-o'+(String(o[0])===String(sel)?' sel':'')+'" data-k="'+o[0]+'"><b>'+o[2]+'</b>'+(o[3]?'<small>'+o[3]+'</small>':'')+'</button>').join('')+'</div>';
     const tilePick=fn=>document.querySelectorAll('.nl-o').forEach(b=>b.onclick=()=>{fn(b.getAttribute('data-k'));document.querySelectorAll('.nl-o').forEach(x=>x.classList.toggle('sel',x===b));setTimeout(adv,260);});
     let q='',s='',body='',info='',bind=()=>{},nextOk=null;
-    if(id==='name'){q='What is your name';s='A nickname is enough. It shows up in group rides.';
+    if(id==='name'){q='What is your name';s='Ein Spitzname genügt. Er erscheint bei Gruppenfahrten.';
       body='<input id="wzn" class="nl-in" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your name" aria-label="Your name" value="'+NAME+'"><div class="nl-err" id="wzm"></div>';
       bind=()=>{const i=document.getElementById('wzn');kk(i);i.oninput=()=>setName(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>i.focus(),60);};
       nextOk=()=>{setName(document.getElementById('wzn').value);if(NAME)return true;document.getElementById('wzm').textContent='Please enter a name';return false;};}
     else if(id==='route'){q='Choose your trail';const rk=WIZ.rk||cur,rs=RSTAT[rk];
-      body='<div class="nl-list" style="--rows:5">'+RORD.map(k=>{const lk=LOCKED.indexOf(k)>=0&&!hasPass();return '<button class="nl-o'+(k===rk?' sel':'')+(lk?' lock':'')+'" data-rk="'+k+'"><b>'+RNM[k]+'</b>'+(lk?'<small>locked</small>':'')+'</button>';}).join('')+'</div>';
-      info='<div class="nl-info"><div>'+(VIDR[rk]?'<button class="nl-play" data-video="'+VIDR[rk]+'" aria-label="Play video"></button>':'')+(rs?'<span>'+rs[0]+' km</span><span>'+rs[1]+' hm</span>':'')+'</div><div><span>'+CHR(rk)+'</span></div></div>';
+      body='<div class="nl-list" style="--rows:7">'+RORD.map(k=>{const lk=LOCKED.indexOf(k)>=0&&!hasPass();return '<button class="nl-o'+(k===rk?' sel':'')+(lk?' lock':'')+'" data-rk="'+k+'"><b>'+RNM[k]+'</b>'+(lk?'<small>gesperrt</small>':'')+'</button>';}).join('')+'</div>';
+      const infoOf=k=>{const r=RSTAT[k];return '<div>'+(VIDR[k]?'<button class="nl-play" data-video="'+VIDR[k]+'" aria-label="Play video"></button>':'')+(r?'<span>'+r[0]+' km</span><span>'+r[1]+' hm</span>':'')+'</div><div><span>'+(RGN[k]||'')+'</span><span>'+CHR(k)+'</span></div>';};
+      info='<div class="nl-info" id="nlinfo">'+infoOf(rk)+'</div>';
       bind=()=>{
         document.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-rk');if(LOCKED.indexOf(k)>=0&&!hasPass()){showUnlock(k);return;}WIZ.rk=k;R();});
-        document.querySelectorAll('[data-video]').forEach(b=>b.onclick=()=>openVideo(b.getAttribute('data-video')));};
+        const ib=()=>{document.querySelectorAll('#nlinfo [data-video]').forEach(b=>b.onclick=()=>openVideo(b.getAttribute('data-video')));};ib();
+        const inf=document.getElementById('nlinfo'),rw=document.querySelector('.nl-row');   // Rollover: rechts erscheinen Daten und Play-Knopf der Strecke unter dem Zeiger
+        document.querySelectorAll('[data-rk]').forEach(b=>b.onmouseenter=()=>{inf.innerHTML=infoOf(b.getAttribute('data-rk'));ib();});
+        if(rw)rw.onmouseleave=()=>{inf.innerHTML=infoOf(rk);ib();};};
       nextOk=()=>{const r=WIZ.rk||cur;if(r===cur)return true;   // Strecke wechseln = Seite neu laden (neuer Hintergrund); der Assistent macht danach beim naechsten Schritt weiter
         wizSave({done:WIZ.done,step:WIZ.ret?-1:WIZ.step+1,ret:WIZ.ret});releaseBle();setTimeout(()=>{location.href=location.pathname+'?route='+r;},450);return false;};}
     else if(id==='amb'){q='Choose ambient';
       const A=[['live','','Live weather'],['sunny','','Sunny'],['fix','','Rain'],['storm','','Thunderstorm'],['aut','','Autumn'],['snow','','Snow']];if(MW)A.push(['moon','','Moonlight'],['noir','','Monochrome']);
       body=T(A,wxKey(),4);bind=()=>tilePick(k=>{for(let i=0;i<10&&wxKey()!==k;i++)cycleWX();});}
-    else if(id==='hub'){q='Freewheel sound';s='Fewer teeth sound coarser and clickier, 72 is the fine whirr.';
-      body=T([[0,'','Off'],[16,'','16 teeth','coarse'],[32,'','32 teeth'],[56,'','56 teeth'],[72,'','72 teeth','fine']],AUDIO.hub||0);
+    else if(id==='hub'){q='Freewheel sound';s='Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren.';
+      body=T([[0,'','Off'],[16,'','16 teeth','grob'],[32,'','32 teeth'],[56,'','56 teeth'],[72,'','72 teeth','fein']],AUDIO.hub||0);
       bind=()=>tilePick(k=>{for(let i=0;i<6&&(AUDIO.hub||0)!==+k;i++)AUDIO.cycleHub();});}
-    else if(id==='ebike'){q='Do you ride an ebike';s='The motor helps you pedal up to 26 kmh.';
-      body=T([[0,'','No motor'],[1,'','Ebike','motor on']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
+    else if(id==='ebike'){q='Do you ride an ebike';s='Der Motor hilft beim Treten bis 26 km/h.';
+      body=T([[0,'','No motor'],[1,'','Ebike','Motor an']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
     else if(id==='tod'){q='Time of day';
-      body=T(TODN.map((n,i)=>[i,'',n,i===0?'by the clock':'']),TODM,3);bind=()=>tilePick(k=>todSet(+k));}
-    else if(id==='diff'){q='Choose your level';s='Your speed depends only on your watts. The level changes the resistance at the trainer.';
-      body=T([[1,'','Easy','climbs at 40 percent'],[2,'','Normal','realistic'],[3,'','Hardcore','climbs at 120 percent'],[4,'','Escalation','climbs at 135 percent']],diff);bind=()=>tilePick(k=>setDiff(+k));}
+      body=T(TODN.map((n,i)=>[i,'',n,i===0?'nach Uhrzeit':'']),TODM,3);bind=()=>tilePick(k=>todSet(+k));}
+    else if(id==='diff'){q='Choose your level';s='Das Tempo hängt nur von deinen Watt ab. Die Stufe ändert den Widerstand am Trainer.';
+      body=T([[1,'','Easy','Steigungen zu 40 Prozent'],[2,'','Normal','realistisch'],[3,'','Hardcore','Steigungen zu 120 Prozent'],[4,'','Escalation','Steigungen zu 135 Prozent']],diff);bind=()=>tilePick(k=>setDiff(+k));}
     else if(id==='dev'){q='Connect your devices';body=connHtml();bind=connBind;}
-    else if(id==='rat'){q='Your gearing';s='Got a road bike on the trainer? The climbs will get hard. No panic: pick your gearing and we push you onto a mountain bike gearing of 10 to 51, so you can make the climbs and keep up.';
-      body=T([[0,'','Mountain bike','MTB gearing, full resistance'],[1,'','Road compact','50 34 with 11 28, felt like MTB 10 51, 52 percent resistance'],[2,'','Road climb','53 39 with 11 25, felt like MTB 10 51, 40 percent resistance']],RAT);bind=()=>tilePick(k=>setRat(+k));}
+    else if(id==='rat'){q='Your gearing';s='Du hast ein Rennrad auf den Trainer geschnallt? Dann wird es an den Bergen schwer – aber keine Panik: Wähle deine Übersetzung aus, und wir pushen dich auf eine Mountainbike-Übersetzung (10–51), damit du die Anstiege schaffst und mitfahren kannst.';
+      body=T([[0,'','Mountain bike','MTB-Übersetzung, voller Widerstand'],[1,'','Road compact','50 34 mit 11 28, fühlt sich an wie MTB 10 51, 52 Prozent Widerstand'],[2,'','Road climb','53 39 mit 11 25, fühlt sich an wie MTB 10 51, 40 Prozent Widerstand']],RAT);bind=()=>tilePick(k=>setRat(+k));}
     else if(id==='mode'){q='Alone or in a group';const grp=WIZ.grp||!!GRP_CODE;
-      s=grp?'Everybody enters the same group name and picks the same trail.':'';
-      body=T([['solo','','Alone'],['grp','','Group','with friends']],grp?'grp':'solo')+(grp?'<input id="wzg" class="nl-in" style="font-size:min(5vh,3.2vw);margin-top:1.6vh" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Group name" aria-label="Group name" value="'+GRP_CODE+'"><div class="nl-err" id="wzm"></div>':'');
+      s=grp?'Alle Freunde geben denselben Gruppennamen ein und wählen dieselbe Strecke.':'';
+      body=T([['solo','','Alone'],['grp','','Group','mit Freunden']],grp?'grp':'solo')+(grp?'<input id="wzg" class="nl-in" style="font-size:min(5vh,3.2vw);margin-top:1.6vh" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Group name" aria-label="Group name" value="'+GRP_CODE+'"><div class="nl-err" id="wzm"></div>':'');
       bind=()=>{document.querySelectorAll('.nl-o').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-k');
           if(k==='solo'){WIZ.grp=false;GRP_CODE='';try{localStorage.setItem('miworu_group','');}catch(_){}grpJoin();setTimeout(adv,200);document.querySelectorAll('.nl-o').forEach(x=>x.classList.toggle('sel',x===b));}
           else{WIZ.grp=true;R();}});
@@ -3221,32 +3255,32 @@ function menu(title,sub){
     bind();
   }
   bindMine();
-  document.getElementById('fsb').onclick=()=>{toggleFS();setTimeout(()=>{const b=document.getElementById('fsb');if(b)b.textContent=isFS()?'Vollbild beenden (V)':'Vollbild (V)';},400);};
-  document.getElementById('trn').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await trainer.connect();}catch(e){bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät gewählt.':'Trainer: '+(e&&e.message||e);}menu(title,sub);};
+  document.getElementById('fsb').onclick=()=>{toggleFS();setTimeout(()=>{const b=document.getElementById('fsb');if(b)b.textContent=isFS()?'Exit fullscreen':'Fullscreen';},400);};
+  document.getElementById('trn').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await trainer.connect();}catch(e){bleMsg=(e&&e.name==='NotFoundError')?'No device selected.':'Trainer: '+(e&&e.message||e);}menu(title,sub);};
   document.getElementById('hlp').onclick=showHelp;
   document.getElementById('dgb').onclick=()=>{   // Textdatei mit Trainer-/Tempo-Protokoll, geht nirgendwohin ausser in den Download-Ordner
     const head=['MIWORU Diagnose-Protokoll','Zeit: '+new Date().toISOString(),'Browser: '+navigator.userAgent,'Strecke: '+(ROUTE?RT.label:TRACK_NAME)+' · Grafik '+qLabel()+' · FPS-Limit '+(FPSCAP||'frei'),'Trainer: '+(trainer.connected?trainer.name+' · Status: '+trainer.status+' · steuerbar: '+trainer.canControl+' · Bereich: '+trainer.minGrade+' .. '+trainer.maxGrade+' %':'nicht verbunden'),'Click: '+(click.connected?'verbunden':'nein')+' · Schwierigkeit '+DIFFN[diff]+' · Gang '+(gear+7)+'/12 · Uebersetzung '+RATN[RAT],'E-Bike: '+(EBIKE?'an':'aus')+' · Gruppe: '+((GRP.peer&&GRP_CODE)?GRP_CODE:'keine')+' · Eingabe: '+(trainer.connected?'Trainer':'Tastatur'),'Spalten: pos=Meter v=km/h W=Spiel/Trainer-Watt c=Kadenz tv=Trainer-Tempo gr=Steigung % s=Belag G=Gang d=Schwierigkeit r=Uebersetzung eg=Trainer-Steigung snt=gesendet u=Updates/s T/K=Trainer/Tastatur pf=Watt-Faktor P=wirksame Watt fl=Mindesttempo aktiv em=E-Bike-Motor kx=Tastatur-Reserve gp=Meter zur Gruppenmitte gn=Mitfahrer gv=Tempo Mitfahrer km/h',''];
     const txt=head.concat(DIAG.lines).join('\n'),a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='miworu-diagnose-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
-    const b=document.getElementById('dgb');if(b)b.textContent='Protokoll gespeichert ✓ ('+DIAG.lines.length+' Zeilen)';
+    const b=document.getElementById('dgb');if(b)b.textContent='Log saved ('+DIAG.lines.length+' lines)';
     {   // Kurzfassung (max. 2000 Zeichen) geht ueber die Problem-Meldung in die Tabelle: Verbindungsereignisse + letzte Fahrtzeilen
       const ev=DIAG.lines.filter(l=>l.indexOf(' s  F pos')<0&&l.indexOf('Steigung an Trainer')<0).slice(-14).join('\n'),fa=DIAG.lines.filter(l=>l.indexOf(' s  F pos')>=0).slice(-6).join('\n'),sn=DIAG.lines.filter(l=>l.indexOf('Steigung an Trainer')>=0).slice(-3).join('\n');
       const msg=('DIAGNOSE (F pos=Strecke m, v=km/h, W=Spiel/Trainer, c=Kadenz, tv=Trainer-Tempo, gr=Steigung %, s=Oberfl., G=Gang, d=Stufe, r=Uebers., eg=Widerstand gewollt %, snt=gesendet %, u=Rechenschritte/s, T/K=Trainer/Tastatur)\n'+head.slice(2,6).join('\n')+'\n'+ev+'\n'+sn+'\n'+fa).slice(0,2000);
       fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cat:'Trainer/Bluetooth',msg,contact:'',hp:'',meta:{route:ROUTE?RT.label:'',pos:(st.pos/1000).toFixed(2)+' km',device:navigator.userAgent.slice(0,110),gfx:QN[quality],trainer:trainer.connected?trainer.name:'nicht verbunden'}})}).then(r=>{const bb=document.getElementById('dgb');if(bb&&r.ok)bb.textContent+=' · gesendet ✓';}).catch(()=>{});
     }
   };
-  document.getElementById('hrb').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await hrm.connect();}catch(e){bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät gewählt.':'Brustgurt: '+(e&&e.message||e);}menu(title,sub);};
-  const stv=document.getElementById('stv');if(stv)stv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;stv.textContent=r==='shared'?'Geteilt ✓':'Datei gespeichert ✓';};
-  document.getElementById('clk').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await click.connect();}catch(e){click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät gewählt.':'Click: '+(e&&e.message||e);}menu(title,sub);};
+  document.getElementById('hrb').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await hrm.connect();}catch(e){bleMsg=(e&&e.name==='NotFoundError')?'No device selected.':'Heart rate strap: '+(e&&e.message||e);}menu(title,sub);};
+  const stv=document.getElementById('stv');if(stv)stv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;stv.textContent=r==='shared'?'Shared':'File saved';};
+  document.getElementById('clk').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await click.connect();}catch(e){click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'No device selected.':'Click: '+(e&&e.message||e);}menu(title,sub);};
   {const rn=document.getElementById('rname');rn.onkeydown=rn.onkeyup=rn.onkeypress=e=>e.stopPropagation();rn.oninput=()=>{setName(rn.value);const m=document.getElementById('nmmsg');if(m&&NAME)m.textContent='';};}
   document.getElementById('go').onclick=paused?resume:(SAVED?startSaved:start);
   const rst=document.getElementById('rst');if(rst)rst.onclick=start;
 }
 // Pause + Hauptmenue (Esc oder Menue-Knopf oben rechts, z. B. fuer iPad ohne Tastatur)
-function pauseGame(){if(!running)return;running=false;paused=true;trainer.setGrade(0,0.005,true);offEl.style.display='none';menu('Weiterfahren','Pause · '+(st.pos/1000).toFixed(2)+' km · '+fmtT(st.t));}
+function pauseGame(){if(!running)return;running=false;paused=true;trainer.setGrade(0,0.005,true);offEl.style.display='none';menu('Continue','Pause · '+(st.pos/1000).toFixed(2)+' km · '+fmtT(st.t));}
 const menuBtn=document.getElementById('menuBtn');menuBtn.onclick=pauseGame;
-hintEl.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.getAttribute('data-act');if(a==='d1')setDiff(1);else if(a==='d2')setDiff(2);else if(a==='d3')setDiff(3);else if(a==='d4')setDiff(4);else if(a==='v')toggleFS();else if(a==='q')cycleQ();else if(a==='n'){AUDIO.cycleSound();hintHud.k=null;toastEl.textContent='Sound: '+AUDIO.label;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}else if(a==='w')cycleWX();else if(a==='f'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freilauf: '+(h?h+' Zähne':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}};
+hintEl.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.getAttribute('data-act');if(a==='d1')setDiff(1);else if(a==='d2')setDiff(2);else if(a==='d3')setDiff(3);else if(a==='d4')setDiff(4);else if(a==='v')toggleFS();else if(a==='q')cycleQ();else if(a==='n'){AUDIO.cycleSound();hintHud.k=null;toastEl.textContent='Sound: '+AUDIO.label;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}else if(a==='w')cycleWX();else if(a==='f'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freewheel: '+(h?h+' teeth':'off');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}};
 function resume(){if(needName())return;logRide();if(GRP_CODE&&!GRP.peer)grpJoin();menuBtn.style.display='';paused=false;running=true;AUDIO.hold(false);ov.style.display='none';hudBox.style.display='block';}
 const PK='miworu_prog2_'+RKEY;let SAVED=null;   // prog2: alte Fortschritte gehoerten zu anderen Strecken
 try{const o=JSON.parse(localStorage.getItem(PK)||'null');if(o&&o.pos>50&&Date.now()-o.ts<864e5)SAVED=o;}catch(e){}
@@ -3254,6 +3288,7 @@ setInterval(()=>{if(running&&st.pos>50&&!st.done)try{localStorage.setItem(PK,JSO
 function clearProg(){SAVED=null;try{localStorage.removeItem(PK);}catch(e){}}
 function startSaved(){if(needName())return;const o=SAVED;start();if(o){st.pos=o.pos;st.t=o.t;}}
 function start(){if(needName())return;logRide();AUDIO.init();if(GRP_CODE&&!GRP.peer)grpJoin();menuBtn.style.display='';clearProg();paused=false;reset();if(trainer.connected)trainer.setGrade(0,0.005,true);running=true;AUDIO.hold(false);lastSec=-1;ov.style.display='none';hudBox.style.display='block';}
+setInterval(()=>{document.body.classList.toggle('riding',!!running&&!paused&&ov.style.display==='none');},150);   // Tachos nur waehrend der Fahrt (nicht in Setup, Menue, Pause, Auswertung)
 
 // ================= Kamera & Render =================
 const smp={x:0,y:0,z:0,h:0},smp2={x:0,y:0,z:0,h:0};
@@ -4248,7 +4283,7 @@ function updateVans(dt){   // fahrende Autos: kommen entgegen, bremsen rechtzeit
     v.s=s;v.dir=-1;v.cruise=6+Math.random()*2.5;v.v=v.cruise;v.off=undefined;v.active=true;v.g.visible=true;vanWait=8+Math.random()*16;
   }
 }
-await BOOT('Setze Autos und Mitfahrer …',95);
+await BOOT('Placing cars and riders',95);
 // ================= Gruppenfahrt: farbige Punkte der Mitfahrer =================
 const GRP=makeGroup(),GRP_ROUTE=GPX_ID?'gpx_'+GPX_ID:(RKEY||'tour2');
 let GRP_CODE='';try{GRP_CODE=localStorage.getItem('miworu_group')||'';}catch(e){}
@@ -4387,7 +4422,7 @@ function loop(now){
   setInterval(()=>{TW2.dm.style.opacity=Math.min(0.5,CKBD*0.6).toFixed(2);TW2.dm2.style.opacity=Math.min(0.4,Math.max(0,(CKBD-0.55)*1.5)).toFixed(2);TW2.dw.style.opacity=Math.min(0.55,CKWET*0.6).toFixed(2);},500);
 }
 window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
-if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km','Gespeicherte Fahrt · '+fmtT(SAVED.t));else menu('Start');
+if(SAVED)menu('Continue at '+(SAVED.pos/1000).toFixed(2)+' km','Saved ride · '+fmtT(SAVED.t));else menu('Start');
 if(location.hash==='#go'&&!PAYWALL)start();
 if(PAYWALL)showUnlock(PAYWALL);
 requestAnimationFrame(loop);
@@ -4428,22 +4463,22 @@ if(!(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacInt
    ['d1','d3','d4'].forEach(a=>{const x=hintEl.querySelector('[data-act="'+a+'"]');if(x&&x.style.display!=='none')x.style.display='none';});
    const b=hintEl.querySelector('[data-act="d2"]');if(!b)return;
    const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),tn=[];while(w.nextNode())if(w.currentNode.nodeValue.trim())tn.push(w.currentNode);
-   const key='S',text='Stufe '+DIFFN[diff];
+   const key='S',text='Level '+DIFFN[diff];
    if(tn.length>=2){if(tn[0].nodeValue!==key)tn[0].nodeValue=key;if(tn[1].nodeValue!==text)tn[1].nodeValue=text;}
    else if(tn.length===1){const v=key+' '+text;if(tn[0].nodeValue!==v)tn[0].nodeValue=v;}
    b.classList.add('on');
  };
  hintEl.addEventListener('click',e=>{if(e.target.closest('[data-act="d2"]')){e.stopPropagation();setDiff(diff%4+1);diffOne();}},true);
- const ensure=()=>{one('e','E','E-Bike '+(EBIKE?'an':'aus'),EBIKE);one('t','T','Zeit '+(TODN[TODM]||''),false);diffOne();};
+ const ensure=()=>{one('e','E','Ebike '+(EBIKE?'on':'off'),EBIKE);one('t','T','Time '+(TODN[TODM]||''),false);diffOne();};
  new MutationObserver(ensure).observe(hintEl,{childList:true,subtree:true,characterData:true});
- hintEl.addEventListener('click',e=>{if(e.target.closest('[data-act="e"]')){toggleEbike();ensure();}else if(e.target.closest('[data-act="t"]')){todSet((TODM+1)%6);toastMsg('Tageszeit: '+TODN[TODM]);ensure();}});
+ hintEl.addEventListener('click',e=>{if(e.target.closest('[data-act="e"]')){toggleEbike();ensure();}else if(e.target.closest('[data-act="t"]')){todSet((TODM+1)%6);toastMsg('Time of day: '+TODN[TODM]);ensure();}});
  ensure();window.__ensureEbHint=ensure;setInterval(ensure,1000);}
 
 // Uebersetzung (Taste G) auch in der oberen Leiste: Knopf wird nach jedem Neuaufbau der Leiste ergaenzt
 {const ensureRat=()=>{const src=hintEl.querySelector('[data-act="l"]');if(!src)return;
    let b=hintEl.querySelector('[data-act="rat"]');
-   if(!b){b=src.cloneNode(false);b.setAttribute('data-act','rat');b.classList.remove('on');b.title='Übersetzung umschalten (G): Rennrad-Ritzelpaket auf Berg umrechnen';(hintEl.querySelector('[data-act="e"]')||src).after(b);}
-   const html='<b>G</b>Übersetzung '+RATN[RAT];if(b.innerHTML!==html)b.innerHTML=html;b.classList.toggle('on',RAT>0);};
+   if(!b){b=src.cloneNode(false);b.setAttribute('data-act','rat');b.classList.remove('on');b.title='Switch gearing (G): road bike cassette mapped to mountain bike';(hintEl.querySelector('[data-act="e"]')||src).after(b);}
+   const html='<b>G</b>Gearing '+RATN[RAT];if(b.innerHTML!==html)b.innerHTML=html;b.classList.toggle('on',RAT>0);};
  hintEl.addEventListener('click',e=>{if(e.target.closest('[data-act="rat"]')){e.stopPropagation();e.preventDefault();cycleRat();}},true);
  new MutationObserver(ensureRat).observe(hintEl,{childList:true});ensureRat();window.__ensureRat=ensureRat;setInterval(ensureRat,1000);}
 
