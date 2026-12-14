@@ -40,6 +40,7 @@ const ROUTES={mittwoch:{data:MITT1,label:'Mittwochsrunde',surf:'mittwochsrunde',
 let RKEY=new URLSearchParams(location.search).get('route');
 let PAYWALL=null;   // gewuenschte, noch gesperrte Strecke: es startet MIWORU und das Freischalt-Fenster oeffnet sich
 if(LOCKED.indexOf(RKEY)>=0&&!(await checkPass())){PAYWALL=RKEY;RKEY=null;}
+if(!RKEY&&!PAYWALL){const _pool=hasPass()?['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund']:['tour2'];RKEY=_pool[Math.floor(Math.random()*_pool.length)];}   // Startbild: ohne ?route= fliegt die Kamera ueber eine zufaellige Strecke (ohne Support-Zugang nur die freie)
 const GPX_ID=null,CUSTOM=null;   // eigene GPX-Strecken gibt es nicht mehr
 const RT=RKEY==='halde'?null:(ROUTES[RKEY]||ROUTES.tour2);   // Standard: die Tour vom 5.10.2022; andere Strecken nur noch per URL (?route=halde|mittwoch) für Entwicklung
 const ROUTE=!!RT,MITT=RT?RT.data:MITT1;
@@ -481,7 +482,7 @@ let composer=null,FXon=false,FXP=null;
 function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);}}
 window.addEventListener('resize',resize);resize();
 let HDRTEX=null;const WXB={},PUDH={};
-const WXN=['Klar','Nebel','Nieselregen'];let WX=0,WXC=0,WXR=1;   // WXC: Bewoelkung 0..1 (Live), WXR: Regenstaerke (1 = bisheriger Nieselregen, 0.5 leicht, 1.7 stark)
+const WXN=['Clear','Fog','Drizzle'];let WX=0,WXC=0,WXR=1;   // WXC: Bewoelkung 0..1 (Live), WXR: Regenstaerke (1 = bisheriger Nieselregen, 0.5 leicht, 1.7 stark)
 const WXS={rain:0,fog:0,day:1};
 let PUSHOFF=null;   // Kleinmobiliar-Abstand zu gerenderten Strassen (wird beim Aufbau der Umgebung gesetzt)
 let NIGHT=false,MOON=false,NOIR=false;const NT={emi:[],pools:[],lampPts:[],stars:null,city:null,moon:null,halo:null,lamp:null,lampT:null,flood:null,floodT:null,env:null,bloom:null};   // Nachtfahrt (nur Bergkamen): Taste L
@@ -492,7 +493,7 @@ try{const q=new URLSearchParams(location.search).get('wetter');if(q!==null&&!isN
 // Qualitaetsstufen (Taste Q): Aufloesung, Schattenkarte
 const TILES=[];const TREE_FAR=[0,300,560,950];let GRS=null;   // Sichtweite fuer Baum-/Buschkacheln je Qualitaetsstufe (m)
 let DRS=1;   // dynamische Aufloesung: faellt bei zu niedriger Bildrate in kleinen Schritten, steigt wieder, wenn Luft ist
-const QN={1:'Niedrig',2:'Mittel',3:'Hoch'};let quality=2;try{quality=clamp(+localStorage.getItem('miworu_q')||2,1,3);}catch(e){}
+const QN={1:'Low',2:'Medium',3:'High'};let quality=2;try{quality=clamp(+localStorage.getItem('miworu_q')||2,1,3);}catch(e){}
 const QE=()=>quality>1?3:1;   // Mittel und Hoch teilen die Aufloesung/Sichtweite/Schatten der frueheren Stufe Hoch (lief auf dem iPad gut); Hoch fuegt nur die Nachbearbeitung hinzu
 function applyQ(){
   const dpr=window.devicePixelRatio||1;
@@ -834,7 +835,7 @@ function toggleNight(){if(!MW)return;const want=!NIGHT;   // manuell an/aus; bei
 // Sonnenstand nach Uhrzeit (nur Bergkamen). Nie dunkler als leichte Daemmerung: unter ~5 Grad Sonnenhoehe bleibt das Licht auf diesem Niveau.
 // Test: ?zeit=7.5 (Uhrzeit in Stunden, lokale Zeit)
 var DARK=false;const AMB_SUNNY_ON=()=>AMB_SUNNY&&TODM===0;   // Sonnig: nie dunkel
-let _sunMin=-1,TODM=0,TODUTC=null,NIGHT_MAN=NIGHT,NIGHT_AUTO=false,NIGHT_SUP=false;const TODN=['Live','Morgen','Mittag','Abend','Dämmerung','Nacht'];
+let _sunMin=-1,TODM=0,TODUTC=null,NIGHT_MAN=NIGHT,NIGHT_AUTO=false,NIGHT_SUP=false;const TODN=['Live','Morning','Noon','Evening','Dusk','Night'];
 function applySun(force){
   if(!BK)return;
   const d=new Date(),mn=Math.floor(d.getTime()/60000);if(!force&&mn===_sunMin)return;_sunMin=mn;
@@ -2462,8 +2463,8 @@ var WXFIX=(()=>{try{return localStorage.getItem('miworu_wxfix')==='1';}catch(_){
 var WXSTORM=(()=>{try{return localStorage.getItem('miworu_wxstorm')==='1';}catch(_){return false;}})(),WXLSTORM=false,STORMFX=false;   // Gewitter: Sturm, Starkregen, Blitze, Boeen mit fliegendem Laub (WXLSTORM: Live-Wetter meldet Gewitter)
 function STORM(){return !!(WXSTORM||WXLSTORM)&&WX===2;}   // "Schlecht": fester, leichter Nieselregen
 let WXSNOWM=false,WXLSNOW=false,WXAUTM=false,WXMOON=MOON;try{WXSNOWM=localStorage.getItem('miworu_wxsnow')==='1';WXAUTM=localStorage.getItem('miworu_wxaut')==='1';}catch(_){}   // Wetter "Schnee": Winterlook mit leichtem Schneefall; WXLSNOW: Live-Wetter meldet gerade Schnee
-function WXLBL(){if(WX===2)return WXR<0.8?'Leichter Regen':WXR>1.3?'Starkregen':'Regen';if(WX===0)return WXC>0.8?'Bedeckt':WXC>0.5?'Wolkig':WXC>0.2?'Heiter':'Klar';return WXN[WX];}
-const WXL=()=>NOIR?'Schwarzweiß':WXMOON?'Mondschein':WXSNOWM?'Schnee':WXAUTM?'Herbst':WXSTORM?'Gewitter':WXFIX?'Regen':WXLIVE?'Live'+(WXLIVEOK?(WXLSNOW?' · Schnee':WXLSTORM&&WX===2?' · Gewitter':' · '+WXLBL()):' …'):'Sonnig';
+function WXLBL(){if(WX===2)return WXR<0.8?'Light rain':WXR>1.3?'Heavy rain':'Rain';if(WX===0)return WXC>0.8?'Overcast':WXC>0.5?'Cloudy':WXC>0.2?'Fair':'Clear';return WXN[WX];}
+const WXL=()=>NOIR?'Monochrome':WXMOON?'Moonlight':WXSNOWM?'Snow':WXAUTM?'Autumn':WXSTORM?'Thunderstorm':WXFIX?'Rain':WXLIVE?'Live'+(WXLIVEOK?(WXLSNOW?' · Snow':WXLSTORM&&WX===2?' · Thunderstorm':' · '+WXLBL()):' …'):'Sunny';
 function wxApply(){if(BK)applySun(true);else applyWXOther();applyQ();stormSync();}
 async function wxFetch(){
   if(!WXLIVE)return;
@@ -2517,7 +2518,7 @@ const keys={};
 let running=false,inputMode='keyboard',st;
 const trainer=new Trainer(),click=new ClickPad(),hrm=new HeartRate(),REC=new Rec(),VIT={hr:0,kcal:0};let paused=false,gear=0,bleMsg='',lastMenu=null;   // gear: virtuelle Schaltung = Widerstand in %-Steigung (+/-)
 let gearUsed=false,toastT=0,AUTOM=false;
-const DIFFN={1:'Leicht',2:'Normal',3:'Hardcore',4:'Eskalation'};
+const DIFFN={1:'Easy',2:'Normal',3:'Hardcore',4:'Escalation'};
 let diff=1;try{const v=+localStorage.getItem('miworu_diff');if(v>=1&&v<=4)diff=v;}catch(e){}   // Schwierigkeit: 1 Leicht (Steigungen zählen 40 %), 2 Normal
 let FPSCAP=quality===3?60:0;try{if(+localStorage.getItem('miworu_fps')===30&&(quality===3||quality===1))FPSCAP=30;}catch(e){}   // Bildrate: 0 = frei (Bildschirm-Takt), 60 oder 30
 let EBIKE=false;try{EBIKE=localStorage.getItem('miworu_ebike')==='1';}catch(e){}   // E-Bike: Motor schiebt bis 26 km/h an (nur beim Treten, bergauf begrenzt), bergab darf man schneller sein
@@ -2525,7 +2526,7 @@ document.body.classList.toggle('ebike',EBIKE);
 function toggleEbike(){EBIKE=!EBIKE;try{localStorage.setItem('miworu_ebike',EBIKE?'1':'0');}catch(e){}document.body.classList.toggle('ebike',EBIKE);if(window.__ensureEbHint)window.__ensureEbHint();toastEl.textContent='E-Bike: '+(EBIKE?'an (Motor bis 26 km/h)':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1400);}
 // Uebersetzung (Taste G): rechnet die Steigung am Trainer auf das eigene Ritzelpaket um. Spiel-Tempo kommt weiter aus den Watt, nur der Widerstand/die Trittfrequenz aendert sich.
 // Rennrad-Modus: Wer auf dem Trainer nur eine Rennrad-Uebersetzung hat, faehrt virtuell eine MTB-Uebersetzung (Kettenblatt 32, Kassette 10-51: leichtester Gang 32/51 = 0,63). Faktor = 0,63 / leichtester Rennrad-Gang: kompakt 50/34 mit 11-28: 34/28 = 1,21 -> 0,52; Standard 53/39 mit 11-25: 39/25 = 1,56 -> 0,40
-const RATN=['MTB','Rennrad kompakt','Rennrad Berg'],RATF=[1,0.52,0.4],RATG=['10–51','50/34 · 11–28','53/39 · 11–25'];let RAT=0;try{const v=+localStorage.getItem('miworu_ratio');if(v>=0&&v<RATF.length)RAT=v;}catch(e){}
+const RATN=['MTB','Road compact','Road climb'],RATF=[1,0.52,0.4],RATG=['10–51','50/34 · 11–28','53/39 · 11–25'];let RAT=0;try{const v=+localStorage.getItem('miworu_ratio');if(v>=0&&v<RATF.length)RAT=v;}catch(e){}
 function cycleRat(){RAT=(RAT+1)%RATF.length;try{localStorage.setItem('miworu_ratio',RAT);}catch(e){}
   toastEl.textContent='Übersetzung: '+RATN[RAT]+(RAT?' ('+RATG[RAT]+' → wie MTB 10–51, Widerstand ×'+String(RATF[RAT]).replace('.',',')+')':' (voller Widerstand)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);
   if(window.__ensureRat)window.__ensureRat();}
@@ -3138,75 +3139,83 @@ function menu(title,sub){
   }
   function wizard(){
     const cur=GPX_ID?'gpx_'+GPX_ID:(!ROUTE?'halde':(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2'));
+    const RORD=['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund','alpen','iceland'];
     const RNM={tour2:'MIWORU',wuppertal2:'Whopperthal',hagen:'Hagmoor',hagen2:'Hagfeld',iserlohn:'Isehorst',iserlohn2:'Isebrink',ibenstein:'Bad Ibenstein',deikamm:'Deikamm',hemer:'Hemstein',buellberg:'Bölkamp',dortmund:'Dorbach',alpen:'Sölden',iceland:'Iceland',halde:'MIWORU'};
+    const RSTAT={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',983]};
+    const VIDR={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};
+    const CHR=k=>['tour2','dortmund','hagen','hagen2'].indexOf(k)>=0?'Roots':k==='hemer'?'Stones':'Mixed';
     const steps=['name','route','amb','hub','ebike'].concat(BK?['tod']:[],['diff','dev','rat','mode','go']),L=steps.length-1;
     const connHtml=()=>{const nC=click.devs.filter(x=>!x.lost).length;   // Kopplungsstatus aller Geraete gesammelt (Schritt "Geraete" und Abschluss)
-      return '<div class="btns"><button id="trn2" class="sec"><i class="dot'+(trainer.connected?' on':'')+'"></i>'+(trainer.connected?'Trainer: '+trainer.name+' ✓':'Trainer koppeln')+'</button><button id="clk2" class="sec"><i class="dot'+(click.connected?(nC>=2?' on':' mid'):'')+'"></i>'+(nC>=2?'Zwift Click: beide Hälften ✓':nC===1&&click.connected?'Zwift Click ✓ · zweite Hälfte koppeln':(click.devs.length?'Zwift Click: getrennt, neu koppeln':'Zwift Click koppeln'))+'</button><button id="hrb2" class="sec"><i class="dot'+(hrm.connected?' on':'')+'"></i>'+(hrm.connected?'Brustgurt: '+hrm.name+(hrm.live?' · ♥ '+hrm.bpm:' ✓'):'Brustgurt koppeln (Puls)')+'</button></div>'+
-        '<div class="help" id="blemsg">'+(trainer.connected?trainer.name+': '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'iPad: Seite in der App Bluefy öffnen (Safari kann kein Bluetooth).':'Bluetooth nur in Chrome/Edge (nicht Safari).'):'D100 oder KICKR einschalten, dann „Trainer koppeln“.')+(bleMsg?'<br>'+bleMsg:'')+(click.connected?'<br>Click: kurz drücken = schwerer · gedrückt halten = leichter':'')+'</div>';};
-    const connBind=()=>{const ble=(btn,dev,nm)=>{btn.onclick=async()=>{bleMsg='';if(bleGuard())return;try{await dev.connect();}catch(e){if(dev===click)click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät gewählt.':nm+': '+(e&&e.message||e);}R();};};
-      ble(document.getElementById('trn2'),trainer,'Trainer');ble(document.getElementById('clk2'),click,'Click');ble(document.getElementById('hrb2'),hrm,'Brustgurt');};
+      const it=(id,on,a,b)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"><b>'+a+'</b>'+(b?'<small>'+b+'</small>':'')+'</button>';
+      const tr=trainer.connected?it('trn2',1,'Trainer connected',trainer.name):it('trn2',0,'Connect trainer','');
+      const ck=nC>=2?it('clk2',1,'Zwift Click connected','both halves'):(nC===1&&click.connected?it('clk2',1,'Zwift Click connected','connect the second half for stability'):(click.devs.length?it('clk2',0,'Zwift Click lost','connect again'):it('clk2',0,'Connect Zwift Click','')));
+      const hr=hrm.connected?it('hrb2',1,'Heart rate strap connected',hrm.name+(hrm.live?' · '+hrm.bpm+' bpm':'')):it('hrb2',0,'Connect heart rate strap','');
+      const msg=trainer.connected?trainer.name+' · '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'On iPad open this page in the Bluefy app, Safari has no Bluetooth.':'Bluetooth works in Chrome or Edge only.'):'Switch on your trainer, then connect it. All devices are optional, without a trainer you ride with the keyboard.';
+      return '<div class="nl-list" style="--rows:3">'+tr+ck+hr+'</div><div class="nl-s" id="blemsg">'+msg+(bleMsg?'<br>'+bleMsg:'')+(click.connected?'<br>Click: short press = harder, hold = easier':'')+'</div>';};
+    const connBind=()=>{const ble=(btn,dev,nm)=>{if(!btn)return;btn.onclick=async()=>{bleMsg='';if(bleGuard())return;try{await dev.connect();}catch(e){if(dev===click)click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'No device selected.':nm+': '+(e&&e.message||e);}R();};};
+      ble(document.getElementById('trn2'),trainer,'Trainer');ble(document.getElementById('clk2'),click,'Click');ble(document.getElementById('hrb2'),hrm,'Heart rate strap');};
     if(!WIZ.init){WIZ.init=true;if(WIZ.done){WIZ.step=1;WIZ.ret=true;}else{WIZ.step=0;WIZ.ret=false;}}
     if(WIZ.step<0||WIZ.step>L)WIZ.step=L;
     const id=steps[WIZ.step],R=()=>wizard();
-    const go=n=>{WIZ.step=Math.max(0,Math.min(L,n));R();};
+    const go=n=>{WIZ.rk=null;WIZ.step=Math.max(0,Math.min(L,n));R();};
     const adv=()=>{if(WIZ.ret){WIZ.ret=false;go(L);}else go(WIZ.step+1);};
     const kk=i=>{i.onkeyup=i.onkeypress=e=>e.stopPropagation();};
-    const T=(arr,sel)=>'<div class="wz-g">'+arr.map(o=>'<button class="wz-t'+(String(o[0])===String(sel)?' sel':'')+'" data-k="'+o[0]+'"'+(ICON[o[1]]?' data-ic style="--ic:'+ICON[o[1]].c+';--bg:'+ICON[o[1]].bg+'"':'')+'><span class="wz-i">'+(ICON[o[1]]?icn(o[1]):o[1])+'</span><b>'+o[2]+'</b>'+(o[3]?'<small>'+o[3]+'</small>':'')+'</button>').join('')+'</div>';
-    const tilePick=fn=>document.querySelectorAll('.wz-t').forEach(b=>b.onclick=()=>{fn(b.getAttribute('data-k'));document.querySelectorAll('.wz-t').forEach(x=>x.classList.toggle('sel',x===b));setTimeout(adv,260);});
-    let q='',s='',body='',bind=()=>{},nextOk=null;
-    const bindRoutes=()=>{
-      document.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>showUnlock(b.getAttribute('data-unlock')||null));
-      document.querySelectorAll('[data-video]').forEach(b=>b.onclick=()=>openVideo(b.getAttribute('data-video')));
-      document.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>{window.__regIdx=(window.__regIdx||0)+(+b.getAttribute('data-reg'));const m=document.querySelector('.mine');if(m){m.outerHTML=mineHtml(true);bindRoutes();}});
-      document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{const r=b.getAttribute('data-route');
-        if(r===cur){adv();return;}
-        wizSave({done:WIZ.done,step:WIZ.ret?-1:WIZ.step+1,ret:WIZ.ret});releaseBle();setTimeout(()=>{location.href=location.pathname+'?route='+r;},450);});   // Strecke wechseln = Seite neu laden; der Assistent macht danach beim naechsten Schritt weiter
-    };
-    if(id==='name'){q='Wie heißt du?';s='Ein Spitzname genügt. Er bleibt in dieser Sitzung stehen und erscheint bei Gruppenfahrten.';
-      body='<input id="wzn" class="wz-in" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dein Nickname" aria-label="Dein Nickname" value="'+NAME+'"><div class="help" id="wzm" style="color:#f5a524;min-height:18px"></div>';
+    const T=(arr,sel,rows)=>'<div class="nl-list" style="--rows:'+(rows||(arr.length<=5?arr.length:Math.ceil(arr.length/2)))+'">'+arr.map(o=>'<button class="nl-o'+(String(o[0])===String(sel)?' sel':'')+'" data-k="'+o[0]+'"><b>'+o[2]+'</b>'+(o[3]?'<small>'+o[3]+'</small>':'')+'</button>').join('')+'</div>';
+    const tilePick=fn=>document.querySelectorAll('.nl-o').forEach(b=>b.onclick=()=>{fn(b.getAttribute('data-k'));document.querySelectorAll('.nl-o').forEach(x=>x.classList.toggle('sel',x===b));setTimeout(adv,260);});
+    let q='',s='',body='',info='',bind=()=>{},nextOk=null;
+    if(id==='name'){q='What is your name';s='A nickname is enough. It shows up in group rides.';
+      body='<input id="wzn" class="nl-in" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your name" aria-label="Your name" value="'+NAME+'"><div class="nl-err" id="wzm"></div>';
       bind=()=>{const i=document.getElementById('wzn');kk(i);i.oninput=()=>setName(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>i.focus(),60);};
-      nextOk=()=>{setName(document.getElementById('wzn').value);if(NAME)return true;document.getElementById('wzm').textContent='Bitte einen Nickname eintragen.';return false;};}
-    else if(id==='route'){q='Wo möchtest du fahren?';s='Mit ‹ und › durch die Regionen blättern, dann die Strecke wählen.';body=mineHtml(true);bind=bindRoutes;}
-    else if(id==='amb'){q='Bei welchem Ambiente willst du fahren?';
-      const A=[['sunny','wetter-sonnig','Sonnig'],['live','wetter-live','Live-Wetter','echtes Wetter'],['fix','wetter-regen','Regen'],['storm','wetter-gewitter','Gewitter'],['aut','wetter-herbst','Herbst'],['snow','wetter-schnee','Schnee']];if(MW)A.push(['moon','wetter-mondschein','Mondschein'],['noir','wetter-schwarzweiss','Schwarzweiß']);
-      body=T(A,wxKey());bind=()=>tilePick(k=>{for(let i=0;i<10&&wxKey()!==k;i++)cycleWX();});}
-    else if(id==='hub'){q='Mit Freilaufgeräusch?';s='Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren.';
-      body=T([[0,'freilauf-aus','Aus'],[16,'freilauf-16','16 Zähne','grob'],[32,'freilauf-32','32 Zähne'],[56,'freilauf-56','56 Zähne'],[72,'freilauf-72','72 Zähne','fein']],AUDIO.hub||0);
+      nextOk=()=>{setName(document.getElementById('wzn').value);if(NAME)return true;document.getElementById('wzm').textContent='Please enter a name';return false;};}
+    else if(id==='route'){q='Choose your trail';const rk=WIZ.rk||cur,rs=RSTAT[rk];
+      body='<div class="nl-list" style="--rows:5">'+RORD.map(k=>{const lk=LOCKED.indexOf(k)>=0&&!hasPass();return '<button class="nl-o'+(k===rk?' sel':'')+(lk?' lock':'')+'" data-rk="'+k+'"><b>'+RNM[k]+'</b>'+(lk?'<small>locked</small>':'')+'</button>';}).join('')+'</div>';
+      info='<div class="nl-info"><div>'+(VIDR[rk]?'<button class="nl-play" data-video="'+VIDR[rk]+'" aria-label="Play video"></button>':'')+(rs?'<span>'+rs[0]+' km</span><span>'+rs[1]+' hm</span>':'')+'</div><div><span>'+CHR(rk)+'</span></div></div>';
+      bind=()=>{
+        document.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-rk');if(LOCKED.indexOf(k)>=0&&!hasPass()){showUnlock(k);return;}WIZ.rk=k;R();});
+        document.querySelectorAll('[data-video]').forEach(b=>b.onclick=()=>openVideo(b.getAttribute('data-video')));};
+      nextOk=()=>{const r=WIZ.rk||cur;if(r===cur)return true;   // Strecke wechseln = Seite neu laden (neuer Hintergrund); der Assistent macht danach beim naechsten Schritt weiter
+        wizSave({done:WIZ.done,step:WIZ.ret?-1:WIZ.step+1,ret:WIZ.ret});releaseBle();setTimeout(()=>{location.href=location.pathname+'?route='+r;},450);return false;};}
+    else if(id==='amb'){q='Choose ambient';
+      const A=[['live','','Live weather'],['sunny','','Sunny'],['fix','','Rain'],['storm','','Thunderstorm'],['aut','','Autumn'],['snow','','Snow']];if(MW)A.push(['moon','','Moonlight'],['noir','','Monochrome']);
+      body=T(A,wxKey(),4);bind=()=>tilePick(k=>{for(let i=0;i<10&&wxKey()!==k;i++)cycleWX();});}
+    else if(id==='hub'){q='Freewheel sound';s='Fewer teeth sound coarser and clickier, 72 is the fine whirr.';
+      body=T([[0,'','Off'],[16,'','16 teeth','coarse'],[32,'','32 teeth'],[56,'','56 teeth'],[72,'','72 teeth','fine']],AUDIO.hub||0);
       bind=()=>tilePick(k=>{for(let i=0;i<6&&(AUDIO.hub||0)!==+k;i++)AUDIO.cycleHub();});}
-    else if(id==='ebike'){q='Fährst du ein E-Bike?';s='Der Motor hilft beim Treten bis 26 km/h.';
-      body=T([[0,'antrieb-bio','Ohne Motor'],[1,'antrieb-ebike','E-Bike','Motor an']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
-    else if(id==='tod'){q='Zu welcher Tageszeit?';
-      const I=['zeit-live','zeit-morgen','zeit-mittag','zeit-abend','zeit-daemmerung','zeit-nacht'];body=T(TODN.map((n,i)=>[i,I[i],n,i===0?'nach Uhrzeit':'']),TODM);bind=()=>tilePick(k=>todSet(+k));}
-    else if(id==='diff'){q='In welcher Stufe fährst du?';s='Das Tempo hängt nur von deinen Watt ab. Die Stufe ändert den Widerstand am Trainer.';
-      body=T([[1,'diff-leicht','Leicht','Steigungen zu 40 %'],[2,'diff-normal','Normal','realistisch'],[3,'diff-hardcore','Hardcore','Steigungen zu 120 %'],[4,'diff-eskalation','Eskalation','Steigungen zu 135 %']],diff);bind=()=>tilePick(k=>setDiff(+k));}
-    else if(id==='dev'){q='Verbinde deine Geräte.';s='Trainer, Zwift Click und Brustgurt sind optional. Ohne Trainer fährst du mit der Tastatur. Danach wählst du die Übersetzung.';body=connHtml();bind=connBind;}
-    else if(id==='rat'){q='Auf welcher Übersetzung fährst du?';s='Du hast ein Rennrad auf den Trainer geschnallt? Dann wird es an den Bergen schwer – aber keine Panik: Wähle deine Übersetzung aus, und wir pushen dich auf eine Mountainbike-Übersetzung (10–51), damit du die Anstiege schaffst und mitfahren kannst.';
-      body=T([[0,'bike-mtb','Mountainbike','MTB-Übersetzung, volle Steigung'],[1,'bike-rennrad','Rennrad kompakt','50/34 · 11–28 → wie MTB 10–51 (×0,52)'],[2,'bike-rennrad','Rennrad Berg','53/39 · 11–25 → wie MTB 10–51 (×0,4)']],RAT);bind=()=>tilePick(k=>setRat(+k));}
-    else if(id==='mode'){q='Fährst du alleine oder in der Gruppe?';const grp=WIZ.grp||!!GRP_CODE;
-      s=grp?'Alle Freunde geben denselben Gruppennamen ein und wählen dieselbe Strecke.':'';
-      body=T([['solo','modus-alleine','Alleine'],['grp','modus-team','In der Gruppe','mit Freunden']],grp?'grp':'solo')+(grp?'<input id="wzg" class="wz-in" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gruppenname" aria-label="Gruppenname" value="'+GRP_CODE+'"><div class="help" id="wzm" style="color:#f5a524;min-height:18px"></div>':'');
-      bind=()=>{document.querySelectorAll('.wz-t').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-k');
-          if(k==='solo'){WIZ.grp=false;GRP_CODE='';try{localStorage.setItem('miworu_group','');}catch(_){}grpJoin();setTimeout(adv,200);document.querySelectorAll('.wz-t').forEach(x=>x.classList.toggle('sel',x===b));}
+    else if(id==='ebike'){q='Do you ride an ebike';s='The motor helps you pedal up to 26 kmh.';
+      body=T([[0,'','No motor'],[1,'','Ebike','motor on']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
+    else if(id==='tod'){q='Time of day';
+      body=T(TODN.map((n,i)=>[i,'',n,i===0?'by the clock':'']),TODM,3);bind=()=>tilePick(k=>todSet(+k));}
+    else if(id==='diff'){q='Choose your level';s='Your speed depends only on your watts. The level changes the resistance at the trainer.';
+      body=T([[1,'','Easy','climbs at 40 percent'],[2,'','Normal','realistic'],[3,'','Hardcore','climbs at 120 percent'],[4,'','Escalation','climbs at 135 percent']],diff);bind=()=>tilePick(k=>setDiff(+k));}
+    else if(id==='dev'){q='Connect your devices';body=connHtml();bind=connBind;}
+    else if(id==='rat'){q='Your gearing';s='Got a road bike on the trainer? The climbs will get hard. No panic: pick your gearing and we push you onto a mountain bike gearing of 10 to 51, so you can make the climbs and keep up.';
+      body=T([[0,'','Mountain bike','MTB gearing, full resistance'],[1,'','Road compact','50 34 with 11 28, felt like MTB 10 51, 52 percent resistance'],[2,'','Road climb','53 39 with 11 25, felt like MTB 10 51, 40 percent resistance']],RAT);bind=()=>tilePick(k=>setRat(+k));}
+    else if(id==='mode'){q='Alone or in a group';const grp=WIZ.grp||!!GRP_CODE;
+      s=grp?'Everybody enters the same group name and picks the same trail.':'';
+      body=T([['solo','','Alone'],['grp','','Group','with friends']],grp?'grp':'solo')+(grp?'<input id="wzg" class="nl-in" style="font-size:min(5vh,3.2vw);margin-top:1.6vh" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Group name" aria-label="Group name" value="'+GRP_CODE+'"><div class="nl-err" id="wzm"></div>':'');
+      bind=()=>{document.querySelectorAll('.nl-o').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-k');
+          if(k==='solo'){WIZ.grp=false;GRP_CODE='';try{localStorage.setItem('miworu_group','');}catch(_){}grpJoin();setTimeout(adv,200);document.querySelectorAll('.nl-o').forEach(x=>x.classList.toggle('sel',x===b));}
           else{WIZ.grp=true;R();}});
         const gi=document.getElementById('wzg');if(gi){kk(gi);gi.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>gi.focus(),60);}};
-      nextOk=()=>{const gi=document.getElementById('wzg');if(!gi)return true;const c=gi.value.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);if(!c){document.getElementById('wzm').textContent='Bitte einen Gruppennamen eingeben (nur Buchstaben und Zahlen).';return false;}GRP_CODE=c;try{localStorage.setItem('miworu_group',c);}catch(_){}grpJoin();return true;};}
-    else{q='Alles bereit?';s='So sieht dein Setup aus. Tippe auf einen Punkt, um ihn zu ändern.';
-      const chips=[['Name','name',NAME],['Strecke','route',RNM[cur]||'Eigene Strecke'],['Ambiente','amb',WXL()],['Freilauf','hub',AUDIO.hub?AUDIO.hub+' Zähne':'aus'],['E-Bike','ebike',EBIKE?'an':'aus']].concat(BK?[['Tageszeit','tod',TODN[TODM]||'Live']]:[],[['Stufe','diff',DIFFN[diff]],['Übersetzung','rat',RATN[RAT]],['Fahrweise','mode',GRP_CODE?'Gruppe '+GRP_CODE:'Alleine']]);
-      body=connHtml()+'<div class="wz-sum">'+chips.map(c=>'<button class="sec" data-chip="'+c[1]+'"><small>'+c[0]+'</small>'+c[2]+'</button>').join('')+'</div>';
+      nextOk=()=>{const gi=document.getElementById('wzg');if(!gi)return true;const c=gi.value.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);if(!c){document.getElementById('wzm').textContent='Please enter a group name, letters and numbers only';return false;}GRP_CODE=c;try{localStorage.setItem('miworu_group',c);}catch(_){}grpJoin();return true;};}
+    else{q='Ready';s='This is your setup. Click an item to change it.';
+      const chips=[['Name','name',NAME],['Trail','route',RNM[cur]||'Custom'],['Ambient','amb',WXL()],['Freewheel','hub',AUDIO.hub?AUDIO.hub+' teeth':'off'],['Ebike','ebike',EBIKE?'on':'off']].concat(BK?[['Time of day','tod',TODN[TODM]||'Live']]:[],[['Level','diff',DIFFN[diff]],['Gearing','rat',RATN[RAT]],['Mode','mode',GRP_CODE?'Group '+GRP_CODE:'Alone']]);
+      body=connHtml()+'<div class="nl-sum">'+chips.map(c=>'<button data-chip="'+c[1]+'"><small>'+c[0]+'</small>'+c[2]+'</button>').join('')+'</div>';
       bind=()=>{
         document.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{WIZ.ret=true;go(steps.indexOf(b.getAttribute('data-chip')));});
         connBind();
         const c=document.getElementById('wzc');if(c)c.onclick=()=>{window.__classic=true;menu(title,sub);};
         const r2=document.getElementById('wzrst');if(r2)r2.onclick=()=>{if(needName())return;wizSave({done:true});WIZ.init=false;start();};
-        const sv=document.getElementById('wzstv');if(sv)sv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;sv.textContent=r==='shared'?'Geteilt ✓':'Datei gespeichert ✓';};
+        const sv=document.getElementById('wzstv');if(sv)sv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;sv.textContent=r==='shared'?'Shared':'File saved';};
         document.getElementById('wzgo').onclick=()=>{if(needName())return;wizSave({done:true});WIZ.init=false;(SAVED?startSaved:start)();};};}
-    ov.innerHTML='<div class="intro"><div class="poster"><img src="'+ASSETS+'ui/miworu.png" alt="MIWORU"></div><div class="panel wz">'+
-      '<div class="wz-dots">'+steps.map((x,i)=>'<i class="'+(i<WIZ.step?'on':i===WIZ.step?'cur':'')+'"></i>').join('')+'</div>'+
-      (sub?'<div class="res">'+sub+'</div>':'')+
-      '<div class="wz-q">'+q+'</div>'+(s?'<div class="wz-s">'+s+'</div>':'')+body+
-      '<div class="wz-nav">'+(WIZ.step>0?'<button id="wzb" class="sec">← Zurück</button>':'')+(id==='go'?'<button id="wzgo" class="main">'+(SAVED?'Weiterfahren':title)+'</button>':'<button id="wzn2" class="main">Weiter</button>')+'</div>'+
-      (id==='go'?(SAVED?'<button id="wzrst" class="sec" style="align-self:flex-start">Neu starten</button>':'')+(st&&st.done&&REC.length>1?'<button id="wzstv" class="sec" style="align-self:flex-start">Fahrt als Strava-Datei laden (.tcx)</button>':'')+'<button id="wzc" class="sec" style="align-self:flex-start">Weitere Einstellungen (Grafik, Ton, Hilfe)</button><div class="help" style="font-size:11px;opacity:.6">© 2026 Lars Kröger. Alle Rechte vorbehalten. © OpenStreetMap-Mitwirkende · © Geobasis NRW · Datenquelle: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener" style="color:inherit">Rechtliches</a></div>':'')+
-      '</div></div>';
+    const isGo=id==='go';
+    const segs=steps.map((x,i)=>'<i class="'+(i<WIZ.step?'on':i===WIZ.step?'cur':'')+'"></i>').join('');
+    const extras=isGo?'<div class="nl-ex">'+(SAVED?'<button id="wzrst">Restart</button>':'')+(st&&st.done&&REC.length>1?'<button id="wzstv">Save ride as Strava file</button>':'')+'<button id="wzc">More settings: graphics, sound, help</button></div>':'';
+    const copy=isGo?'<div class="nl-copy">© 2026 Lars Kröger. All rights reserved. © OpenStreetMap contributors · © Geobasis NRW · Data source: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener">Legal</a></div>':'';
+    ov.innerHTML='<div class="nl nl-'+id+'"><div class="nl-logo"><b>MI</b><b>WO</b><b>RU</b><i>SURFIN<br>TRAILS</i></div>'+
+      '<div class="nl-main"><div class="nl-line"></div><div class="nl-up">'+(sub?'<div class="nl-sub">'+sub+'</div>':'')+'<div class="nl-row"><div class="nl-q">'+q+'</div><div class="nl-a">'+body+'</div>'+info+'</div></div>'+
+      '<div class="nl-foot"><div class="nl-prog">'+segs+'</div><div class="nl-nav">'+(WIZ.step>0?'<button id="wzb" class="nl-back">Back</button>':'')+'<button id="'+(isGo?'wzgo':'wzn2')+'" class="nl-next">'+(isGo?(SAVED?'Continue':'Start'):'Next')+'</button></div></div>'+
+      (s&&!isGo?'<div class="nl-s">'+s+'</div>':'')+extras+'</div>'+copy+'</div>';
     const bb=document.getElementById('wzb');if(bb)bb.onclick=()=>{WIZ.ret=false;go(WIZ.step-1);};
     const nb=document.getElementById('wzn2');if(nb)nb.onclick=()=>{if(nextOk&&!nextOk())return;adv();};
     bind();
