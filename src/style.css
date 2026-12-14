@@ -489,3 +489,17 @@ body:not(.riding) #vit,body:not(.riding) #vit2{display:none!important}
 #bigword{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .5s ease-out}
 #bigword.on{opacity:1;transition:opacity .12s ease-in}
 #bigword span{color:#fff;white-space:nowrap;line-height:1;font-weight:700;text-shadow:0 .02em .3em rgba(0,0,0,.35)}
+
+/* Play-Knopf: Kreis mit Dreieck + Beschriftung */
+.nl .nl-play{display:flex!important;align-items:center;gap:.9vw;width:auto;height:auto;background:none!important;padding:0;margin-bottom:2vh!important;cursor:pointer;color:#fff}
+.nl-play:after{display:none}
+.nl-play i{position:relative;flex:none;width:min(7.4vh,4.6vw);height:min(7.4vh,4.6vw);border-radius:50%;border:.28em solid #8cf33c;box-sizing:border-box;font-size:min(1.1vh,.7vw);transition:background .15s,transform .15s}
+.nl-play i:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-36%,-50%);border-left:min(2.5vh,1.6vw) solid #8cf33c;border-top:min(1.5vh,1vw) solid transparent;border-bottom:min(1.5vh,1vw) solid transparent;transition:border-color .15s}
+.nl-play em{font-style:normal;font-size:min(2.7vh,1.7vw);letter-spacing:.06em;text-transform:uppercase}
+.nl-play:hover i,.nl-play:focus-visible i{background:#8cf33c;transform:scale(1.08)}
+.nl-play:hover i:after,.nl-play:focus-visible i:after{border-left-color:#0b0d0f}
+
+/* Tacho km/h: Symbol und Einheit ueberlappen nicht mehr (MiwoFont ist breiter als die alte Schrift) */
+.tw .t-kmh .vn1{flex-wrap:nowrap;gap:calc(1.5 * var(--u))}
+.tw .t-kmh .vn1 i{flex:none;margin-left:auto}
+.tw .t-kmh .vn1 small,.tw .t-kmh .vn1 small{margin-left:0!important;flex:none;white-space:nowrap;font-size:calc(7 * var(--u))}
