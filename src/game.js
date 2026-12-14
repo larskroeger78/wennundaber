@@ -4320,7 +4320,6 @@ function loop(now){
     '<div class="vtl vw"><span>WASSER<i>'+IC.dr+'</i></span><b>0,00 L</b><div class="vbar"><u></u></div></div>'+
     '<div class="vdirt"><i class="vm"></i><i class="vm2"></i><i class="vwd"></i><i class="vsp"></i></div></div></div>';
   const q=k=>vit.querySelector(k),eBpm=q('.vn1 b'),eClk=q('.vh em'),eBt=q('.ib'),eHi=q('.ih'),eAvg=q('.va b'),eKc=q('.vk b'),eW=q('.vw b'),eBar=q('.vbar u'),eDm=q('.vm'),eDm2=q('.vm2'),eDw=q('.vwd'),eSp=q('.vsp');
-  eDm.style.backgroundImage=eDm2.style.backgroundImage=CKB.style.backgroundImage;eSp.style.backgroundImage=CKP.style.backgroundImage;
   let kcal=0,water=0,hrE=72,drift=0,nz=0,hrS=0,hrN=0,last=performance.now(),lastT=0,lastBeat='',lastClk='';
   setInterval(()=>{
     const now=performance.now(),dt=Math.min(2,(now-last)/1000);last=now;
@@ -4347,7 +4346,7 @@ function loop(now){
     if(clk!==lastClk){lastClk=clk;eClk.textContent=clk;}
     eBt.style.color=hrm.connected?'#8dff9a':'#4a525a';eBt.style.filter=hrm.connected?'drop-shadow(0 0 3px rgba(141,255,154,.7))':'none';   // hellgruen = Brustgurt verbunden
     const beat=(60/Math.max(40,bpm)).toFixed(2)+'s';if(beat!==lastBeat){lastBeat=beat;eHi.style.animationDuration=beat;}
-    eDm.style.opacity=Math.min(1,CKBD*1.15).toFixed(2);eDm2.style.opacity=Math.max(0,Math.min(0.9,(CKBD-0.55)*2.2)).toFixed(2);eDw.style.opacity=Math.min(1,CKWET*1.6).toFixed(2);eSp.style.opacity=CKP.style.opacity||'0';   // gleiche Schichten und Staerken wie am Rad (Matsch, Regen, Spritzwasser)
+    eDm.style.opacity=Math.min(0.5,CKBD*0.6).toFixed(2);eDm2.style.opacity=Math.min(0.4,Math.max(0,(CKBD-0.55)*1.5)).toFixed(2);eDw.style.opacity=Math.min(0.55,CKWET*0.6).toFixed(2);eSp.style.opacity='0';   // wenige, grobe Flecken und Tropfen; wachsen mit Matsch (CKBD) und Regen (CKWET), bleiben dezent
   },500);
 }
 window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};

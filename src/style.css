@@ -308,15 +308,17 @@ body.vitoff #vit{display:none!important}
 /* Schmutz und Tropfen auf dem Uhrglas: wachsen mit Matsch (CKBD) bzw. Regen (CKWET), nur leicht */
 #vit .vdirt{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #vit .vdirt i{position:absolute;inset:0;opacity:0;background-repeat:repeat}
-#vit .vm{background-size:60px 60px}#vit .vm2{background-size:44px 44px;background-position:20px 14px}#vit .vsp{background-size:40px 40px}
+#vit .vm{background:
+ radial-gradient(ellipse at 9% 91%,rgba(60,44,28,.9) 0,rgba(60,44,28,.5) 9%,transparent 19%),
+ radial-gradient(ellipse at 93% 84%,rgba(66,48,30,.85) 0,rgba(66,48,30,.4) 7%,transparent 14%)}
+#vit .vm2{background:
+ radial-gradient(ellipse at 78% 10%,rgba(62,46,28,.8) 0,rgba(62,46,28,.4) 6%,transparent 12%),
+ radial-gradient(ellipse at 46% 95%,rgba(56,40,26,.8) 0,rgba(56,40,26,.4) 6%,transparent 12%)}
+#vit .vsp{display:none}
 #vit .vwd{background:
- radial-gradient(circle at 20% 22%,rgba(220,235,255,.85) 0,rgba(170,200,230,.4) 1.6%,transparent 2.4%),
- radial-gradient(circle at 74% 18%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 1.2%,transparent 2%),
- radial-gradient(circle at 52% 44%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 1.8%,transparent 2.6%),
- radial-gradient(circle at 86% 62%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 1.3%,transparent 2.1%),
- radial-gradient(circle at 30% 74%,rgba(220,235,255,.85) 0,rgba(170,200,230,.4) 1.5%,transparent 2.3%),
- radial-gradient(circle at 66% 86%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 1.1%,transparent 1.9%),
- radial-gradient(circle at 10% 54%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 1.2%,transparent 2%)}
+ radial-gradient(circle at 24% 26%,rgba(220,235,255,.85) 0,rgba(170,200,230,.4) 2.6%,transparent 3.6%),
+ radial-gradient(circle at 76% 58%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 2.2%,transparent 3.2%),
+ radial-gradient(circle at 40% 82%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 2.4%,transparent 3.4%)}
 body.night #vit .vcase{filter:brightness(.7)}
 /* Matsch- und Regenschicht am Bildrand liegt unter den Bedienelementen (Buttons, Anzeigen) */
 .hud,#brkBtn,#goBtn{z-index:4}
