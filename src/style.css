@@ -503,3 +503,9 @@ body:not(.riding) #vit,body:not(.riding) #vit2{display:none!important}
 .tw .t-kmh .vn1{flex-wrap:nowrap;gap:calc(1.5 * var(--u))}
 .tw .t-kmh .vn1 i{flex:none;margin-left:auto}
 .tw .t-kmh .vn1 small,.tw .t-kmh .vn1 small{margin-left:0!important;flex:none;white-space:nowrap;font-size:calc(7 * var(--u))}
+#boot .blogo i{font-style:normal;font-weight:700;font-size:min(3.9vh,2.8vw);line-height:.95;margin-top:1.8vh}
+/* kleines Play-Symbol vor dem Streckennamen (Rollover startet das Video) */
+.nl-o .nl-pi{display:inline-block;vertical-align:middle;width:min(2.3vh,1.5vw);height:min(2.3vh,1.5vw);margin-right:.5vw;border-radius:50%;border:.2em solid #8cf33c;box-sizing:border-box;position:relative;font-size:min(1vh,.65vw);cursor:pointer;transition:background .15s,transform .15s}
+.nl-o .nl-pi:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-30%,-50%);border-left:min(.9vh,.6vw) solid #8cf33c;border-top:min(.55vh,.38vw) solid transparent;border-bottom:min(.55vh,.38vw) solid transparent}
+.nl-o .nl-pi:hover{background:#8cf33c;transform:scale(1.25)}.nl-o .nl-pi:hover:after{border-left-color:#0b0d0f}
+.nl-o .nl-pi:before{content:"";position:absolute;inset:-7px}   /* grosse Trefferflaeche fuer den Rollover */

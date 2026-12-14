@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="boot"><div class="blogo"><b>MI</b><b>WO</b><b>RU</b></div><div id="bootbar"><i></i></div><div id="bootmsg">Strecke wird geladen</div></div>
+<div id="boot"><div class="blogo"><b>MI</b><b>WO</b><b>RU</b><i>SURFIN<br>TRAILS</i></div><div id="bootbar"><i></i></div><div id="bootmsg">Strecke wird geladen</div></div>
 <script>addEventListener("error",function(e){var m=document.getElementById("bootmsg");if(m&&document.getElementById("boot"))m.style.display="block";m.textContent="Ladefehler: "+(e.message||"unbekannt")+" - bitte Seite neu laden";});addEventListener("unhandledrejection",function(e){var m=document.getElementById("bootmsg");if(m&&document.getElementById("boot"))m.style.display="block";m.textContent="Ladefehler: "+((e.reason&&e.reason.message)||e.reason)+" - bitte Seite neu laden";});</script>
 <div id="wrap">
   <canvas id="c"></canvas>

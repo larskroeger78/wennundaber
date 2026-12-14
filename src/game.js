@@ -3202,10 +3202,11 @@ function menu(title,sub){
       bind=()=>{const i=document.getElementById('wzn');kk(i);i.oninput=()=>setName(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>i.focus(),60);};
       nextOk=()=>{setName(document.getElementById('wzn').value);if(NAME)return true;document.getElementById('wzm').textContent='Bitte gib einen Namen ein';return false;};}
     else if(id==='route'){q='Wähle deine Strecke';const rk=WIZ.rk||cur,rs=RSTAT[rk];
-      body='<div class="nl-list" style="--rows:7">'+RORD.map(k=>{const lk=LOCKED.indexOf(k)>=0&&!hasPass();return '<button class="nl-o'+(k===rk?' sel':'')+(lk?' lock':'')+'" data-rk="'+k+'"><b>'+RNM[k]+'</b>'+(lk?'<small>gesperrt</small>':'')+'</button>';}).join('')+'</div>';
-      const infoOf=k=>{const r=RSTAT[k];return '<div>'+(VIDR[k]?'<button class="nl-play" data-video="'+VIDR[k]+'" aria-label="Video abspielen"><i></i><em>Video</em></button>':'')+(r?'<span>'+r[0]+' km</span><span>'+r[1]+' hm</span>':'')+'</div><div><span>'+(RGN[k]||'')+'</span><span>'+CHR(k)+'</span></div>';};
+      body='<div class="nl-list" style="--rows:7">'+RORD.map(k=>{const lk=LOCKED.indexOf(k)>=0&&!hasPass();return '<button class="nl-o'+(k===rk?' sel':'')+(lk?' lock':'')+'" data-rk="'+k+'">'+(VIDR[k]?'<span class="nl-pi" data-video="'+VIDR[k]+'" role="button" aria-label="Video abspielen"></span>':'')+'<b>'+RNM[k]+'</b>'+(lk?'<small>gesperrt</small>':'')+'</button>';}).join('')+'</div>';
+      const infoOf=k=>{const r=RSTAT[k];return '<div>'+(r?'<span>'+r[0]+' km</span><span>'+r[1]+' hm</span>':'')+'</div><div><span>'+(RGN[k]||'')+'</span><span>'+CHR(k)+'</span></div>';};
       info='<div class="nl-info" id="nlinfo">'+infoOf(rk)+'</div>';
       bind=()=>{
+        document.querySelectorAll('.nl-pi').forEach(pi=>{const go=e=>{e.stopPropagation();e.preventDefault();if(!document.querySelector('.vidmod'))openVideo(pi.getAttribute('data-video'));};pi.onmouseenter=go;pi.onclick=go;});   // Rollover startet das Video
         document.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-rk');if(LOCKED.indexOf(k)>=0&&!hasPass()){showUnlock(k);return;}WIZ.rk=k;R();});
         const ib=()=>{document.querySelectorAll('#nlinfo [data-video]').forEach(b=>b.onclick=()=>openVideo(b.getAttribute('data-video')));};ib();
         const inf=document.getElementById('nlinfo'),rw=document.querySelector('.nl-row');   // Rollover: rechts erscheinen Daten und Play-Knopf der Strecke unter dem Zeiger
