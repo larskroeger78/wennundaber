@@ -2853,7 +2853,7 @@ function update(dt){
   st.wheel+=st.v/0.36*dt;
   offEl.style.display=off?'block':'none';
   if(st.pos>=TOTAL-16){
-    st.done=true;clearProg();running=false;trainer.setGrade(0,0.005,true);
+    st.done=true;clearProg();logEnd(true);running=false;trainer.setGrade(0,0.005,true);
     showSummary('Ziel! '+fmtT(st.t)+' · Ø '+(st.pos/st.t*3.6).toFixed(1)+' km/h');
   }
 }
@@ -3081,10 +3081,38 @@ function wizSave(o){try{sessionStorage.setItem('miworu_wiz',JSON.stringify(o));}
 function setRat(v){RAT=v;try{localStorage.setItem('miworu_ratio',RAT);}catch(_){}if(window.__ensureRat)window.__ensureRat();}
 const wxKey=()=>NOIR?'noir':WXMOON?'moon':WXSNOWM?'snow':WXAUTM?'aut':WXSTORM?'storm':WXFIX?'fix':WXLIVE?'live':'sunny';
 let LOGGED=false;
-function logRide(){   // Fahrtenprotokoll (nur Nickname, Strecke, Zeitpunkt; einmal je Seitenaufruf)
-  if(LOGGED||!NAME)return;LOGGED=true;
-  try{fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:NAME,route:GPX_ID?'eigene GPX':String(ROUTE?RT.label:'MIWORU').replace(/<[^>]*>/g,'')}),keepalive:true}).catch(()=>{});}catch(e){}
+const SID=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);   // Sitzungs-Kennung: verbindet Start, Ende und Bluetooth-Ereignisse einer Fahrt
+const BT={tries:0,fails:0,last:'',drops:0,noDev:0,ok:{}};   // Bluetooth-Zusammenfassung dieser Sitzung
+const UAS=(()=>{const u=navigator.userAgent;const b=/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Browser';const o=/iPad|iPhone|iPod/.test(u)?'iOS':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS X|Macintosh/.test(u)?'macOS':/Linux/.test(u)?'Linux':'';return b+(o?' · '+o:'')+' · '+(BLE_OK?'Bluetooth ok':'ohne Bluetooth');})();
+function logSend(o,beacon){   // geht an /api/log (Sheet); Beacon beim Schliessen der Seite
+  try{o.sid=SID;o.name=NAME||'';const body=JSON.stringify(o);
+    if(beacon&&navigator.sendBeacon){navigator.sendBeacon('/api/log',new Blob([body],{type:'application/json'}));return;}
+    fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{});}catch(e){}
 }
+const rideName=()=>GPX_ID?'eigene GPX':String(ROUTE?RT.label:'MIWORU').replace(/<[^>]*>/g,'');
+function logRide(){   // Fahrtenprotokoll: Start einmal je Seitenaufruf; Ende/Dauer/Bluetooth folgen ueber logEnd
+  if(LOGGED||!NAME)return;LOGGED=true;
+  logSend({typ:'start',route:rideName(),ua:UAS});
+}
+function diagTail(){   // Fehlerprotokoll: letzte Verbindungs-/Trainerzeilen (ohne die laufenden Fahrtwerte) plus Click-Protokoll
+  try{const t=DIAG.lines.filter(l=>l.indexOf(' s  F pos')<0&&l.indexOf('Steigung an Trainer')<0).slice(-14),c=(click.dlog||[]).slice(-8);return t.concat(c.length?['-- Click --']:[],c).join('\n').slice(-1400);}catch(e){return '';}
+}
+function logEnd(final){
+  if(!LOGGED)return;
+  const done=!!(st&&st.done),dur=st?st.t:0;
+  logSend({typ:'ende',route:rideName(),dauer:Math.round(dur),km:+((st?st.pos:0)/1000).toFixed(2),status:done?'Ziel erreicht':(final?'abgebrochen':'läuft'),trainer:trainer.connected?trainer.name:(BT.ok.trainer?'getrennt':'nie verbunden'),tries:BT.tries,fails:BT.fails,drops:BT.drops,last:BT.last,hrm:BT.ok.hrm?1:0,click:BT.ok.click?1:0,protokoll:(BT.fails||BT.drops)?diagTail():''},!!final);
+}
+(function(){   // Bluetooth-Verbindungsversuche protokollieren (auch Fehlschlaege vor dem Start, z. B. Trainer nicht gefunden)
+  const wrap=(o,kind,label)=>{const f=o.connect.bind(o);o.connect=async function(...a){
+    BT.tries++;
+    try{const r=await f(...a);BT.ok[kind]=1;logSend({typ:'ble',gerat:label,ok:1,fehler:'',ua:UAS});return r;}
+    catch(e){BT.fails++;const nf=e&&e.name==='NotFoundError';if(nf)BT.noDev++;const msg=nf?'Auswahlfenster ohne Gerät (nichts gefunden oder abgebrochen)':((e&&e.name||'')+' '+(e&&e.message||e)).trim();BT.last=label+': '+msg;setTimeout(()=>logSend({typ:'ble',gerat:label,ok:0,fehler:msg,ua:UAS,protokoll:diagTail()}),400);throw e;}};};
+  wrap(trainer,'trainer','Trainer');wrap(click,'click','Zwift Click');wrap(hrm,'hrm','Brustgurt');
+  let was=false;setInterval(()=>{if(was&&!trainer.connected)BT.drops++;was=!!trainer.connected;},1000);   // Trainer-Abbrueche zaehlen
+  setInterval(()=>{if(LOGGED&&running&&!paused)logEnd(false);},120000);   // Zwischenstand alle 2 Minuten (falls der Browser abstuerzt)
+  addEventListener('pagehide',()=>logEnd(true));
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')logEnd(true);});
+})();
 function needName(){   // ohne Nickname kein Start
   const rn=document.getElementById('rname');if(rn)setName(rn.value);
   if(NAME)return false;
