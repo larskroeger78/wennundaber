@@ -3179,7 +3179,7 @@ function menu(title,sub){
     else if(id==='diff'){q='In welcher Stufe fährst du?';s='Das Tempo hängt nur von deinen Watt ab. Die Stufe ändert den Widerstand am Trainer.';
       body=T([[1,'🟢','Leicht','Steigungen zu 40 %'],[2,'🟡','Normal','realistisch'],[3,'🔴','Hardcore','Steigungen zu 120 %'],[4,'🔥','Eskalation','Steigungen zu 135 %']],diff);bind=()=>tilePick(k=>setDiff(+k));}
     else if(id==='dev'){q='Verbinde deine Geräte.';s='Trainer, Zwift Click und Brustgurt sind optional. Ohne Trainer fährst du mit der Tastatur. Danach wählst du die Übersetzung.';body=connHtml();bind=connBind;}
-    else if(id==='rat'){q='Auf welcher Übersetzung fährst du?';s='Hast du am Trainer nur eine Rennrad-Übersetzung, rechnet das Spiel sie auf eine Mountainbike-Übersetzung (10–51) um: Der Widerstand am Berg wird geringer, damit du die Anstiege schaffst und mitfahren kannst.';
+    else if(id==='rat'){q='Auf welcher Übersetzung fährst du?';s='Du hast ein Rennrad auf den Trainer geschnallt? Dann wird es an den Bergen schwer – aber keine Panik: Wähle deine Übersetzung aus, und wir pushen dich auf eine Mountainbike-Übersetzung (10–51), damit du die Anstiege schaffst und mitfahren kannst.';
       body=T([[0,'🚵','Mountainbike','MTB-Übersetzung, volle Steigung'],[1,'🚲','Rennrad kompakt','50/34 · 11–28 → wie MTB 10–51 (×0,52)'],[2,'🚲','Rennrad Berg','53/39 · 11–25 → wie MTB 10–51 (×0,4)']],RAT);bind=()=>tilePick(k=>setRat(+k));}
     else if(id==='mode'){q='Fährst du alleine oder in der Gruppe?';const grp=WIZ.grp||!!GRP_CODE;
       s=grp?'Alle Freunde geben denselben Gruppennamen ein und wählen dieselbe Strecke.':'';
