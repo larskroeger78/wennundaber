@@ -4318,8 +4318,9 @@ function loop(now){
     '<div class="vtl vt1"><div class="vh"><span>PULS</span><i class="ih">'+IC.heart+'</i><em></em><i class="ib">'+IC.bt+'</i></div><div class="vn1"><b>--</b><small>BPM</small></div></div>'+
     '<div class="vrow"><div class="vtl va"><span>Ø BPM</span><b>–</b></div><div class="vtl vk"><span>KCAL<i>'+IC.fl+'</i></span><b>0</b></div></div>'+
     '<div class="vtl vw"><span>WASSER<i>'+IC.dr+'</i></span><b>0,00 L</b><div class="vbar"><u></u></div></div>'+
-    '<div class="vdirt"><i class="vm"></i><i class="vm2"></i><i class="vwd"></i><i class="vsp"></i></div></div></div>';
-  const q=k=>vit.querySelector(k),eBpm=q('.vn1 b'),eClk=q('.vh em'),eBt=q('.ib'),eHi=q('.ih'),eAvg=q('.va b'),eKc=q('.vk b'),eW=q('.vw b'),eBar=q('.vbar u'),eDm=q('.vm'),eDm2=q('.vm2'),eDw=q('.vwd'),eSp=q('.vsp');
+    '<div class="vdirt"><i class="vm"></i><i class="vm2"></i><i class="vwd"></i><i class="vsp"></i></div></div><i class="vgr"></i></div>';
+  const q=k=>vit.querySelector(k),eBpm=q('.vn1 b'),eClk=q('.vh em'),eBt=q('.ib'),eHi=q('.ih'),eAvg=q('.va b'),eKc=q('.vk b'),eW=q('.vw b'),eBar=q('.vbar u'),eGr=q('.vgr'),eDm=q('.vm'),eDm2=q('.vm2'),eDw=q('.vwd'),eSp=q('.vsp');
+  eGr.style.backgroundImage=GRAINS[1];   // statisches Filmkorn wie am Lenker (steht still, flimmert nicht)
   let kcal=0,water=0,hrE=72,drift=0,nz=0,hrS=0,hrN=0,last=performance.now(),lastT=0,lastBeat='',lastClk='';
   setInterval(()=>{
     const now=performance.now(),dt=Math.min(2,(now-last)/1000);last=now;

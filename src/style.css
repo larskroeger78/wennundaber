@@ -322,3 +322,5 @@ body.vitoff #vit{display:none!important}
 body.night #vit .vcase{filter:brightness(.7)}
 /* Matsch- und Regenschicht am Bildrand liegt unter den Bedienelementen (Buttons, Anzeigen) */
 .hud,#brkBtn,#goBtn{z-index:4}
+#vit .vcase{isolation:isolate}
+#vit .vgr{position:absolute;inset:0;border-radius:15%/12%;pointer-events:none;background-size:96px 96px;mix-blend-mode:hard-light;opacity:.13}
