@@ -1,6 +1,7 @@
 /* MIWORU - © 2026 Lars Kröger. Alle Rechte vorbehalten. Kopie, Weitergabe und Weiterverwendung ohne schriftliche Genehmigung untersagt. */
 // MIWORU – Spielcode (Stand Prototyp 0.6).
 // Noch eine einzige Datei; wird schrittweise in Module aufgeteilt (Strecke, Gelände, Vegetation, Figuren, HUD).
+import {ICON,icn} from './icons.js';
 import './legacycolor.js';
 import * as THREE from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
@@ -3150,7 +3151,7 @@ function menu(title,sub){
     const go=n=>{WIZ.step=Math.max(0,Math.min(L,n));R();};
     const adv=()=>{if(WIZ.ret){WIZ.ret=false;go(L);}else go(WIZ.step+1);};
     const kk=i=>{i.onkeyup=i.onkeypress=e=>e.stopPropagation();};
-    const T=(arr,sel)=>'<div class="wz-g">'+arr.map(o=>'<button class="wz-t'+(String(o[0])===String(sel)?' sel':'')+'" data-k="'+o[0]+'"><span class="wz-i">'+o[1]+'</span><b>'+o[2]+'</b>'+(o[3]?'<small>'+o[3]+'</small>':'')+'</button>').join('')+'</div>';
+    const T=(arr,sel)=>'<div class="wz-g">'+arr.map(o=>'<button class="wz-t'+(String(o[0])===String(sel)?' sel':'')+'" data-k="'+o[0]+'"'+(ICON[o[1]]?' data-ic style="--ic:'+ICON[o[1]].c+';--bg:'+ICON[o[1]].bg+'"':'')+'><span class="wz-i">'+(ICON[o[1]]?icn(o[1]):o[1])+'</span><b>'+o[2]+'</b>'+(o[3]?'<small>'+o[3]+'</small>':'')+'</button>').join('')+'</div>';
     const tilePick=fn=>document.querySelectorAll('.wz-t').forEach(b=>b.onclick=()=>{fn(b.getAttribute('data-k'));document.querySelectorAll('.wz-t').forEach(x=>x.classList.toggle('sel',x===b));setTimeout(adv,260);});
     let q='',s='',body='',bind=()=>{},nextOk=null;
     const bindRoutes=()=>{
@@ -3167,23 +3168,23 @@ function menu(title,sub){
       nextOk=()=>{setName(document.getElementById('wzn').value);if(NAME)return true;document.getElementById('wzm').textContent='Bitte einen Nickname eintragen.';return false;};}
     else if(id==='route'){q='Wo möchtest du fahren?';s='Mit ‹ und › durch die Regionen blättern, dann die Strecke wählen.';body=mineHtml(true);bind=bindRoutes;}
     else if(id==='amb'){q='Bei welchem Ambiente willst du fahren?';
-      const A=[['sunny','☀️','Sonnig'],['live','🌤️','Live-Wetter','echtes Wetter'],['fix','🌧️','Regen'],['storm','⛈️','Gewitter'],['aut','🍂','Herbst'],['snow','❄️','Schnee']];if(MW)A.push(['moon','🌙','Mondschein'],['noir','🎞️','Schwarzweiß']);
+      const A=[['sunny','wetter-sonnig','Sonnig'],['live','wetter-live','Live-Wetter','echtes Wetter'],['fix','wetter-regen','Regen'],['storm','wetter-gewitter','Gewitter'],['aut','wetter-herbst','Herbst'],['snow','wetter-schnee','Schnee']];if(MW)A.push(['moon','wetter-mondschein','Mondschein'],['noir','wetter-schwarzweiss','Schwarzweiß']);
       body=T(A,wxKey());bind=()=>tilePick(k=>{for(let i=0;i<10&&wxKey()!==k;i++)cycleWX();});}
     else if(id==='hub'){q='Mit Freilaufgeräusch?';s='Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren.';
-      body=T([[0,'🔇','Aus'],[16,'🔔','16 Zähne','grob'],[32,'🔔','32 Zähne'],[56,'🔔','56 Zähne'],[72,'🔔','72 Zähne','fein']],AUDIO.hub||0);
+      body=T([[0,'freilauf-aus','Aus'],[16,'freilauf-16','16 Zähne','grob'],[32,'freilauf-32','32 Zähne'],[56,'freilauf-56','56 Zähne'],[72,'freilauf-72','72 Zähne','fein']],AUDIO.hub||0);
       bind=()=>tilePick(k=>{for(let i=0;i<6&&(AUDIO.hub||0)!==+k;i++)AUDIO.cycleHub();});}
     else if(id==='ebike'){q='Fährst du ein E-Bike?';s='Der Motor hilft beim Treten bis 26 km/h.';
-      body=T([[0,'🚴','Ohne Motor'],[1,'⚡','E-Bike','Motor an']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
+      body=T([[0,'antrieb-bio','Ohne Motor'],[1,'antrieb-ebike','E-Bike','Motor an']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
     else if(id==='tod'){q='Zu welcher Tageszeit?';
-      const I=['🕒','🌅','☀️','🌇','🌆','🌙'];body=T(TODN.map((n,i)=>[i,I[i],n,i===0?'nach Uhrzeit':'']),TODM);bind=()=>tilePick(k=>todSet(+k));}
+      const I=['zeit-live','zeit-morgen','zeit-mittag','zeit-abend','zeit-daemmerung','zeit-nacht'];body=T(TODN.map((n,i)=>[i,I[i],n,i===0?'nach Uhrzeit':'']),TODM);bind=()=>tilePick(k=>todSet(+k));}
     else if(id==='diff'){q='In welcher Stufe fährst du?';s='Das Tempo hängt nur von deinen Watt ab. Die Stufe ändert den Widerstand am Trainer.';
-      body=T([[1,'🟢','Leicht','Steigungen zu 40 %'],[2,'🟡','Normal','realistisch'],[3,'🔴','Hardcore','Steigungen zu 120 %'],[4,'🔥','Eskalation','Steigungen zu 135 %']],diff);bind=()=>tilePick(k=>setDiff(+k));}
+      body=T([[1,'diff-leicht','Leicht','Steigungen zu 40 %'],[2,'diff-normal','Normal','realistisch'],[3,'diff-hardcore','Hardcore','Steigungen zu 120 %'],[4,'diff-eskalation','Eskalation','Steigungen zu 135 %']],diff);bind=()=>tilePick(k=>setDiff(+k));}
     else if(id==='dev'){q='Verbinde deine Geräte.';s='Trainer, Zwift Click und Brustgurt sind optional. Ohne Trainer fährst du mit der Tastatur. Danach wählst du die Übersetzung.';body=connHtml();bind=connBind;}
     else if(id==='rat'){q='Auf welcher Übersetzung fährst du?';s='Du hast ein Rennrad auf den Trainer geschnallt? Dann wird es an den Bergen schwer – aber keine Panik: Wähle deine Übersetzung aus, und wir pushen dich auf eine Mountainbike-Übersetzung (10–51), damit du die Anstiege schaffst und mitfahren kannst.';
-      body=T([[0,'🚵','Mountainbike','MTB-Übersetzung, volle Steigung'],[1,'🚲','Rennrad kompakt','50/34 · 11–28 → wie MTB 10–51 (×0,52)'],[2,'🚲','Rennrad Berg','53/39 · 11–25 → wie MTB 10–51 (×0,4)']],RAT);bind=()=>tilePick(k=>setRat(+k));}
+      body=T([[0,'bike-mtb','Mountainbike','MTB-Übersetzung, volle Steigung'],[1,'bike-rennrad','Rennrad kompakt','50/34 · 11–28 → wie MTB 10–51 (×0,52)'],[2,'bike-rennrad','Rennrad Berg','53/39 · 11–25 → wie MTB 10–51 (×0,4)']],RAT);bind=()=>tilePick(k=>setRat(+k));}
     else if(id==='mode'){q='Fährst du alleine oder in der Gruppe?';const grp=WIZ.grp||!!GRP_CODE;
       s=grp?'Alle Freunde geben denselben Gruppennamen ein und wählen dieselbe Strecke.':'';
-      body=T([['solo','🚵','Alleine'],['grp','👥','In der Gruppe','mit Freunden']],grp?'grp':'solo')+(grp?'<input id="wzg" class="wz-in" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gruppenname" aria-label="Gruppenname" value="'+GRP_CODE+'"><div class="help" id="wzm" style="color:#f5a524;min-height:18px"></div>':'');
+      body=T([['solo','modus-alleine','Alleine'],['grp','modus-team','In der Gruppe','mit Freunden']],grp?'grp':'solo')+(grp?'<input id="wzg" class="wz-in" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gruppenname" aria-label="Gruppenname" value="'+GRP_CODE+'"><div class="help" id="wzm" style="color:#f5a524;min-height:18px"></div>':'');
       bind=()=>{document.querySelectorAll('.wz-t').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-k');
           if(k==='solo'){WIZ.grp=false;GRP_CODE='';try{localStorage.setItem('miworu_group','');}catch(_){}grpJoin();setTimeout(adv,200);document.querySelectorAll('.wz-t').forEach(x=>x.classList.toggle('sel',x===b));}
           else{WIZ.grp=true;R();}});

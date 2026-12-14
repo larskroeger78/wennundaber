@@ -372,3 +372,13 @@ body.night .tw .vcase{filter:brightness(.7)}
 .tw .t-s em{font-size:5.6cqw}.tw .t-s .sl span{font-size:4.8cqw}
 .tw .t-eb>span{font-size:4.5cqw}.tw .r2 .t-eb{padding:2.2cqw 2.4cqw}
 .tw .t-kmh .vn1 small{font-size:7.6cqw;margin-left:-9cqw}
+
+/* Setup-Kacheln mit Vektor-Iconset: Rahmen und Hintergrund in der Farbe des Icons */
+.wz-t[data-ic]{background:color-mix(in srgb,var(--bg) 90%,transparent);border-color:color-mix(in srgb,var(--ic) 42%,transparent)}
+.wz-t[data-ic]:hover{border-color:color-mix(in srgb,var(--ic) 80%,transparent)}
+.wz-t[data-ic].sel{border-color:var(--ic);background:color-mix(in srgb,var(--bg) 90%,var(--ic) 10%);box-shadow:0 0 0 2px var(--ic) inset}
+.wz-t .wz-i{display:flex;align-items:center;justify-content:center;height:62px;font-size:44px}
+.wz-t .wz-i svg.wzs{width:66px;height:66px;overflow:visible}
+.wz-t .wz-i{height:84px}.wz-t .wz-i svg.wzs{width:92px;height:92px}
+.wz-t b{font-size:clamp(15px,1.5vw,22px);max-width:100%;overflow-wrap:anywhere;text-align:center}
+.wz-t b{font-size:clamp(14px,1.3vw,22px);overflow-wrap:break-word;word-break:normal}
