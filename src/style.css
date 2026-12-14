@@ -285,12 +285,12 @@ body.ebike #spd::before{content:'';display:inline-block;width:.31em;height:.5em;
 .rcb .mn{font-size:20px}.rcb .mn small{font-size:14px}.rcb button,.rcb .act{font-size:16px;padding:8px 10px}.rci .vid{font-size:15px}
 
 /* Tacho am Lenker: sitzt im Cockpit-Layer (bewegt sich mit dem Lenker), geneigt zum Fahrer */
-#vit{position:absolute;left:37.8%;top:-8.5%;width:7%;aspect-ratio:4/5;container-type:inline-size;display:none;pointer-events:auto;cursor:pointer;transform-origin:50% 100%;transform:perspective(520px) rotateX(36deg);z-index:3}
+#vit{position:absolute;left:20px;bottom:20px;width:150px;aspect-ratio:4/5;container-type:inline-size;display:none;pointer-events:auto;cursor:pointer;z-index:4;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+@media (max-width:760px){#vit{width:120px;left:14px;bottom:14px}}
 body.vitw #vit{display:block}body.vitw #mini{display:none!important}
 body.vitoff #vit{display:none!important}
 @keyframes vbeat{0%,100%{transform:scale(1)}18%{transform:scale(1.28)}36%{transform:scale(1)}}
 #vit .vcase{position:absolute;inset:0;border-radius:15%/12%;background:linear-gradient(150deg,#454950,#16181b 55%,#2c2f34);padding:3.4cqw;box-sizing:border-box;box-shadow:0 1.5cqw 3cqw rgba(0,0,0,.65),inset 0 0 0 .6cqw rgba(255,255,255,.15)}
-#vit .vcase:after{content:"";position:absolute;left:28%;right:28%;bottom:-8%;height:10%;background:linear-gradient(#26282c,#111214);border-radius:0 0 40% 40%/0 0 100% 100%;z-index:-1}
 #vit .vscr{position:relative;width:100%;height:100%;border-radius:11%/8.5%;background:#050506;overflow:hidden;padding:4.5cqw;box-sizing:border-box;display:flex;flex-direction:column;gap:3.2cqw;font-family:'Barlow Condensed',system-ui,sans-serif;color:#f1f3f5}
 #vit .vscr:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,.1),transparent 34%);pointer-events:none}
 #vit .vtl{background:#161618;border-radius:6cqw;padding:3.6cqw 4.6cqw;box-sizing:border-box;position:relative;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
@@ -307,16 +307,8 @@ body.vitoff #vit{display:none!important}
 #vit .vbar{height:2.2cqw;border-radius:2cqw;background:#1f4152;overflow:hidden}#vit .vbar u{display:block;height:100%;width:0;background:#86bcd9;border-radius:2cqw;transition:width .5s}
 /* Schmutz und Tropfen auf dem Uhrglas: wachsen mit Matsch (CKBD) bzw. Regen (CKWET), nur leicht */
 #vit .vdirt{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#vit .vdirt i{position:absolute;inset:0;opacity:0}
-#vit .vm{background:
- radial-gradient(circle at 8% 92%,rgba(58,42,26,.95) 0,rgba(58,42,26,.6) 7%,transparent 16%),
- radial-gradient(circle at 94% 80%,rgba(66,48,30,.9) 0,transparent 13%),
- radial-gradient(circle at 70% 96%,rgba(52,38,24,.85) 0,transparent 11%),
- radial-gradient(circle at 24% 8%,rgba(60,44,28,.8) 0,transparent 9%),
- radial-gradient(circle at 88% 12%,rgba(62,46,28,.7) 0,transparent 7%),
- radial-gradient(circle at 40% 60%,rgba(70,52,34,.5) 0,transparent 4%),
- radial-gradient(circle at 62% 38%,rgba(66,48,30,.5) 0,transparent 3%),
- radial-gradient(circle at 15% 45%,rgba(66,48,30,.5) 0,transparent 3.5%)}
+#vit .vdirt i{position:absolute;inset:0;opacity:0;background-repeat:repeat}
+#vit .vm{background-size:60px 60px}#vit .vm2{background-size:44px 44px;background-position:20px 14px}#vit .vsp{background-size:40px 40px}
 #vit .vwd{background:
  radial-gradient(circle at 20% 22%,rgba(220,235,255,.85) 0,rgba(170,200,230,.4) 1.6%,transparent 2.4%),
  radial-gradient(circle at 74% 18%,rgba(220,235,255,.8) 0,rgba(170,200,230,.4) 1.2%,transparent 2%),

@@ -4303,8 +4303,8 @@ function loop(now){
   render(dt,now);drsTick(el);
   requestAnimationFrame(loop);
 }
-{   // Tacho am Lenker (Sportuhr-Stil, sitzt auf dem Lenker und bewegt sich mit ihm): Puls (echt vom Brustgurt, sonst aus den Watt geschaetzt), Ø-Puls, Kalorien, Wasser, Uhrzeit. Antippen wechselt zur Streckenkarte.
-  const vit=document.createElement('div');vit.id='vit';CKW.appendChild(vit);
+{   // Tacho unten links (Sportuhr-Stil; Matsch, Regen und Spritzwasser wirken wie am Rad): Puls (echt vom Brustgurt, sonst aus den Watt geschaetzt), Ø-Puls, Kalorien, Wasser, Uhrzeit. Antippen wechselt zur Streckenkarte.
+  const vit=document.createElement('div');vit.id='vit';mini.parentNode.appendChild(vit);
   let mapOn=false;try{mapOn=localStorage.getItem('miworu_vitmap')==='1';}catch(e){}
   const sync=()=>document.body.classList.toggle('vitw',!mapOn);sync();
   vit.onclick=()=>{mapOn=true;try{localStorage.setItem('miworu_vitmap','1');}catch(e){}sync();};
@@ -4318,8 +4318,9 @@ function loop(now){
     '<div class="vtl vt1"><div class="vh"><span>PULS</span><i class="ih">'+IC.heart+'</i><em></em><i class="ib">'+IC.bt+'</i></div><div class="vn1"><b>--</b><small>BPM</small></div></div>'+
     '<div class="vrow"><div class="vtl va"><span>Ø BPM</span><b>–</b></div><div class="vtl vk"><span>KCAL<i>'+IC.fl+'</i></span><b>0</b></div></div>'+
     '<div class="vtl vw"><span>WASSER<i>'+IC.dr+'</i></span><b>0,00 L</b><div class="vbar"><u></u></div></div>'+
-    '<div class="vdirt"><i class="vm"></i><i class="vwd"></i></div></div></div>';
-  const q=k=>vit.querySelector(k),eBpm=q('.vn1 b'),eClk=q('.vh em'),eBt=q('.ib'),eHi=q('.ih'),eAvg=q('.va b'),eKc=q('.vk b'),eW=q('.vw b'),eBar=q('.vbar u'),eDm=q('.vm'),eDw=q('.vwd');
+    '<div class="vdirt"><i class="vm"></i><i class="vm2"></i><i class="vwd"></i><i class="vsp"></i></div></div></div>';
+  const q=k=>vit.querySelector(k),eBpm=q('.vn1 b'),eClk=q('.vh em'),eBt=q('.ib'),eHi=q('.ih'),eAvg=q('.va b'),eKc=q('.vk b'),eW=q('.vw b'),eBar=q('.vbar u'),eDm=q('.vm'),eDm2=q('.vm2'),eDw=q('.vwd'),eSp=q('.vsp');
+  eDm.style.backgroundImage=eDm2.style.backgroundImage=CKB.style.backgroundImage;eSp.style.backgroundImage=CKP.style.backgroundImage;
   let kcal=0,water=0,hrE=72,drift=0,nz=0,hrS=0,hrN=0,last=performance.now(),lastT=0,lastBeat='',lastClk='';
   setInterval(()=>{
     const now=performance.now(),dt=Math.min(2,(now-last)/1000);last=now;
@@ -4346,7 +4347,7 @@ function loop(now){
     if(clk!==lastClk){lastClk=clk;eClk.textContent=clk;}
     eBt.style.color=hrm.connected?'#8dff9a':'#4a525a';eBt.style.filter=hrm.connected?'drop-shadow(0 0 3px rgba(141,255,154,.7))':'none';   // hellgruen = Brustgurt verbunden
     const beat=(60/Math.max(40,bpm)).toFixed(2)+'s';if(beat!==lastBeat){lastBeat=beat;eHi.style.animationDuration=beat;}
-    eDm.style.opacity=Math.min(0.42,CKBD*0.55).toFixed(2);eDw.style.opacity=Math.min(0.6,CKWET*0.6).toFixed(2);   // Matsch und Regen auf dem Uhrglas, nur leicht
+    eDm.style.opacity=Math.min(1,CKBD*1.15).toFixed(2);eDm2.style.opacity=Math.max(0,Math.min(0.9,(CKBD-0.55)*2.2)).toFixed(2);eDw.style.opacity=Math.min(1,CKWET*1.6).toFixed(2);eSp.style.opacity=CKP.style.opacity||'0';   // gleiche Schichten und Staerken wie am Rad (Matsch, Regen, Spritzwasser)
   },500);
 }
 window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
