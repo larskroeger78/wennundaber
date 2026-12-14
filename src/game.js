@@ -2523,9 +2523,10 @@ let EBIKE=false;try{EBIKE=localStorage.getItem('miworu_ebike')==='1';}catch(e){}
 document.body.classList.toggle('ebike',EBIKE);
 function toggleEbike(){EBIKE=!EBIKE;try{localStorage.setItem('miworu_ebike',EBIKE?'1':'0');}catch(e){}document.body.classList.toggle('ebike',EBIKE);if(window.__ensureEbHint)window.__ensureEbHint();toastEl.textContent='E-Bike: '+(EBIKE?'an (Motor bis 26 km/h)':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1400);}
 // Uebersetzung (Taste G): rechnet die Steigung am Trainer auf das eigene Ritzelpaket um. Spiel-Tempo kommt weiter aus den Watt, nur der Widerstand/die Trittfrequenz aendert sich.
-const RATN=['MTB','Rennrad kompakt','Rennrad Berg'],RATF=[1,0.6,0.4];let RAT=0;try{const v=+localStorage.getItem('miworu_ratio');if(v>=0&&v<RATF.length)RAT=v;}catch(e){}
+// Rennrad-Modus: Wer auf dem Trainer nur eine Rennrad-Uebersetzung hat, faehrt virtuell eine MTB-Uebersetzung (Kettenblatt 32, Kassette 10-51: leichtester Gang 32/51 = 0,63). Faktor = 0,63 / leichtester Rennrad-Gang: kompakt 50/34 mit 11-28: 34/28 = 1,21 -> 0,52; Standard 53/39 mit 11-25: 39/25 = 1,56 -> 0,40
+const RATN=['MTB','Rennrad kompakt','Rennrad Berg'],RATF=[1,0.52,0.4],RATG=['10–51','50/34 · 11–28','53/39 · 11–25'];let RAT=0;try{const v=+localStorage.getItem('miworu_ratio');if(v>=0&&v<RATF.length)RAT=v;}catch(e){}
 function cycleRat(){RAT=(RAT+1)%RATF.length;try{localStorage.setItem('miworu_ratio',RAT);}catch(e){}
-  toastEl.textContent='Übersetzung: '+RATN[RAT]+(RAT?' (Steigung am Trainer ×'+String(RATF[RAT]).replace('.',',')+')':' (voller Widerstand)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);
+  toastEl.textContent='Übersetzung: '+RATN[RAT]+(RAT?' ('+RATG[RAT]+' → wie MTB 10–51, Widerstand ×'+String(RATF[RAT]).replace('.',',')+')':' (voller Widerstand)');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600);
   if(window.__ensureRat)window.__ensureRat();}
 const gearF=(neutral)=>(gear<0?Math.pow(1.26,gear):1+gear*0.09)*(neutral?1:(diff===1?0.4:(diff===3?1.2:(diff===4?1.35:1))))*RATF[RAT];   // Faktor auf die Steigung: Gang x Schwierigkeit x Uebersetzung
 function setDiff(d){diff=d;try{localStorage.setItem('miworu_diff',d);}catch(e){}gearHud.k=null;hintHud.k=null;toastEl.textContent='Schwierigkeit: '+DIFFN[d];toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}
@@ -3178,8 +3179,8 @@ function menu(title,sub){
     else if(id==='diff'){q='In welcher Stufe fährst du?';s='Das Tempo hängt nur von deinen Watt ab. Die Stufe ändert den Widerstand am Trainer.';
       body=T([[1,'🟢','Leicht','Steigungen zu 40 %'],[2,'🟡','Normal','realistisch'],[3,'🔴','Hardcore','Steigungen zu 120 %'],[4,'🔥','Eskalation','Steigungen zu 135 %']],diff);bind=()=>tilePick(k=>setDiff(+k));}
     else if(id==='dev'){q='Verbinde deine Geräte.';s='Trainer, Zwift Click und Brustgurt sind optional. Ohne Trainer fährst du mit der Tastatur. Danach wählst du die Übersetzung.';body=connHtml();bind=connBind;}
-    else if(id==='rat'){q='Auf welcher Übersetzung fährst du?';s='Das Spiel rechnet die Steigung am Trainer auf deine Übersetzung um: Mit Rennrad-Ritzelpaket ist der Widerstand am Berg geringer.';
-      body=T([[0,'🚵','Mountainbike','normale MTB-Übersetzung'],[1,'🚲','Rennrad kompakt','Steigung ×0,6'],[2,'🚲','Rennrad Berg','Steigung ×0,4']],RAT);bind=()=>tilePick(k=>setRat(+k));}
+    else if(id==='rat'){q='Auf welcher Übersetzung fährst du?';s='Hast du am Trainer nur eine Rennrad-Übersetzung, rechnet das Spiel sie auf eine Mountainbike-Übersetzung (10–51) um: Der Widerstand am Berg wird geringer, damit du die Anstiege schaffst und mitfahren kannst.';
+      body=T([[0,'🚵','Mountainbike','MTB-Übersetzung, volle Steigung'],[1,'🚲','Rennrad kompakt','50/34 · 11–28 → wie MTB 10–51 (×0,52)'],[2,'🚲','Rennrad Berg','53/39 · 11–25 → wie MTB 10–51 (×0,4)']],RAT);bind=()=>tilePick(k=>setRat(+k));}
     else if(id==='mode'){q='Fährst du alleine oder in der Gruppe?';const grp=WIZ.grp||!!GRP_CODE;
       s=grp?'Alle Freunde geben denselben Gruppennamen ein und wählen dieselbe Strecke.':'';
       body=T([['solo','🚵','Alleine'],['grp','👥','In der Gruppe','mit Freunden']],grp?'grp':'solo')+(grp?'<input id="wzg" class="wz-in" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gruppenname" aria-label="Gruppenname" value="'+GRP_CODE+'"><div class="help" id="wzm" style="color:#f5a524;min-height:18px"></div>':'');
