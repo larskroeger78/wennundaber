@@ -1613,7 +1613,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   trees.forEach(t=>{t.ch=Math.max(1,Math.min(t.ch,t.H-3));});   // Kronen beginnen ueberall mindestens 3 m ueber dem Boden
 const FQ=(typeof quality!=='undefined'?quality:3),FR1=IOSX?0:(FQ>=3?16:(FQ===2?10:0)),FR2=IOSX?Math.min(32,FQ>=3?32:(FQ===2?26:20)):(FQ>=3?95:(FQ===2?70:40)),FMAX=IOSX?60:(FQ>=3?520:FQ===2?340:170);   // iPad/iPhone: nur LOD2, kuerzere Reichweite, hoechstens FMAX Foto-Tannen   // Reichweiten der Foto-Tannen (LOD1 / LOD2) je Grafikstufe
 UHN.value=(FGL&&SPEC==='fir')?FR2-2:0;
-if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD:1e9;t.pi=hit?nI:0;t.nr=!!(hit&&nD<(FGL?FR2:36));});
+if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD:1e9;t.pi=hit?nI:0;t.nr=!!(hit&&nD<(FGL?FR2:36));if(FGL&&t.nr)t.fg=t.nd<FR1?1:2;});
    // nur die naechsten Baeume als Foto-Tannen, der Rest bleibt einfach   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
   const trF=trees.filter(t=>t.sp==='f'),trB=trees.filter(t=>t.sp!=='f');
   if(trF.length){
