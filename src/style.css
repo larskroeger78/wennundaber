@@ -48,7 +48,7 @@ body.fpv #prof{bottom:auto;top:58px}
 #gear .bars{display:flex;gap:4px;justify-content:flex-end;align-items:flex-end;height:30px;margin-top:6px}
 #gear .bars i{display:block;width:9px;background:rgba(255,255,255,.35);border-radius:2px}
 #gear .bars i.on{background:#8cf33c;box-shadow:0 0 8px rgba(245,165,36,.8)}
-#toast{left:50%;top:34%;transform:translateX(-50%);font-size:46px;font-weight:800;color:#8cf33c;opacity:0;transition:opacity .35s;letter-spacing:.05em;white-space:nowrap}
+#toast{left:50%;top:34%;transform:translateX(-50%);font-size:min(64px,7vw);font-weight:400;color:#8cf33c;opacity:0;transition:opacity .35s;letter-spacing:.04em;text-transform:uppercase;line-height:1;white-space:normal;max-width:88vw;text-align:center}
 #toast.on{opacity:1;transition:none}
 #gear .dif{padding:1px 8px;border-radius:4px;background:#2f9e5b;color:#fff;letter-spacing:.1em}
 #gear .dif.d2{background:#c0392b}

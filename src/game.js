@@ -33,7 +33,7 @@ import DEI from './routes/deikamm.json';
 import { LOCKED, hasPass, checkPass, redeem, payConfig, loadPayPal, payCreate, payCapture } from './unlock.js';
 const SURF_FILES=import.meta.glob('./routes/*.surf.json');   // Streckendaten werden pro Strecke nachgeladen (nicht mehr alle im Startpaket)
 // Strecken: Standard ist MIWORU, andere per ?route=
-const ROUTES={tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW.nhn0,place:'Bergkamen',dem:'miworu'},wuppertal2:{data:WUP2,label:'Whopperthal',surf:'wuppertal2',btn:'Whopperthal',nhn0:WUP2.nhn0,place:'Whopperthal',dem:'wuppertal'},hagen:{data:HAG,label:'Hagmoor',surf:'hagen',btn:'Hagmoor',nhn0:HAG.nhn0,place:'Hagmoor',dem:'hagen'},iserlohn:{data:ISE,label:'Isehorst',surf:'iserlohn',btn:'Isehorst',nhn0:ISE.nhn0,place:'Isehorst',dem:'iserlohn'},ibenstein:{data:IBE,label:'Bad Ibenstein',surf:'ibenstein',btn:'Bad Ibenstein',nhn0:IBE.nhn0,place:'Bad Ibenstein',dem:'ibenstein'},deikamm:{data:DEI,label:'Deikamm',surf:'deikamm',btn:'Deikamm',nhn0:DEI.nhn0,place:'Deikamm',dem:'deikamm'},hemer:{data:HEM,label:'Hemstein',surf:'hemer',btn:'Hemstein',nhn0:HEM.nhn0,place:'Hemstein',dem:'hemer'},buellberg:{data:BUE,label:'Bölkamp',surf:'buellberg',btn:'Bölkamp',nhn0:BUE.nhn0,place:'Bölkamp',dem:'buellberg'},dortmund:{data:DOR,label:'Dorbach',surf:'dortmund',btn:'Dorbach',nhn0:DOR.nhn0,place:'Dorbach',dem:'dortmund'},hagen2:{data:HAG2,label:'Hagfeld',surf:'hagen2',btn:'Hagfeld',nhn0:HAG2.nhn0,place:'Hagfeld',dem:'hagen2'},iserlohn2:{data:ISE2,label:'Isebrink',surf:'iserlohn2',btn:'Isebrink',nhn0:ISE2.nhn0,place:'Isebrink',dem:'iserlohn2'},alpen:{data:ALP,label:'Sölden',surf:'alpen',btn:'Sölden',nhn0:ALP.nhn0,place:'Sölden',dem:'alpen',alp:true},iceland:{data:ICE,label:'Iceland',surf:'iceland',btn:'Iceland',nhn0:ICE.nhn0,place:'Hengill',dem:'iceland',alp:true,isl:true}};
+const ROUTES={tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW.nhn0,place:'Bergkamen',dem:'miworu'},wuppertal2:{data:WUP2,label:'Whopperthal',surf:'wuppertal2',btn:'Whopperthal',nhn0:WUP2.nhn0,place:'Whopperthal',dem:'wuppertal'},hagen:{data:HAG,label:'Hagmoor',surf:'hagen',btn:'Hagmoor',nhn0:HAG.nhn0,place:'Hagmoor',dem:'hagen'},iserlohn:{data:ISE,label:'Isehorst',surf:'iserlohn',btn:'Isehorst',nhn0:ISE.nhn0,place:'Isehorst',dem:'iserlohn'},ibenstein:{data:IBE,label:'Bad Ibenstein',surf:'ibenstein',btn:'Bad Ibenstein',nhn0:IBE.nhn0,place:'Bad Ibenstein',dem:'ibenstein'},deikamm:{data:DEI,label:'Deikamm',surf:'deikamm',btn:'Deikamm',nhn0:DEI.nhn0,place:'Deikamm',dem:'deikamm'},hemer:{data:HEM,label:'Hemstein',surf:'hemer',btn:'Hemstein',nhn0:HEM.nhn0,place:'Hemstein',dem:'hemer'},buellberg:{merge:true,data:BUE,label:'Bölkamp',surf:'buellberg',btn:'Bölkamp',nhn0:BUE.nhn0,place:'Bölkamp',dem:'buellberg'},dortmund:{data:DOR,label:'Dorbach',surf:'dortmund',btn:'Dorbach',nhn0:DOR.nhn0,place:'Dorbach',dem:'dortmund'},hagen2:{data:HAG2,label:'Hagfeld',surf:'hagen2',btn:'Hagfeld',nhn0:HAG2.nhn0,place:'Hagfeld',dem:'hagen2'},iserlohn2:{data:ISE2,label:'Isebrink',surf:'iserlohn2',btn:'Isebrink',nhn0:ISE2.nhn0,place:'Isebrink',dem:'iserlohn2'},alpen:{data:ALP,label:'Sölden',surf:'alpen',btn:'Sölden',nhn0:ALP.nhn0,place:'Sölden',dem:'alpen',alp:true},iceland:{data:ICE,label:'Iceland',surf:'iceland',btn:'Iceland',nhn0:ICE.nhn0,place:'Hengill',dem:'iceland',alp:true,isl:true}};
 let RKEY=new URLSearchParams(location.search).get('route');
 let PAYWALL=null;   // gewuenschte, noch gesperrte Strecke: es startet MIWORU und das Freischalt-Fenster oeffnet sich
 if(LOCKED.indexOf(RKEY)>=0&&!(await checkPass())){PAYWALL=RKEY;RKEY=null;}
@@ -41,7 +41,7 @@ if(!RKEY&&!PAYWALL){const _pool=hasPass()?['tour2','wuppertal2','hagen','hagen2'
 const RT=ROUTES[RKEY]||ROUTES.tour2;
 const MITT=RT.data;
 const WILD=(['tour2','dortmund','hagen','hagen2'].indexOf(RKEY)>=0||RKEY==null)?'root':RKEY==='hemer'?'stone':'mix';   // Charakter der Abfahrten: Wurzelstrecke (Halde, Dortmund, Hagen), Steinstrecke (Hemer), sonst gemischt
-const W_ROOT=WILD==='root'?1.8:WILD==='stone'?0.85:1.15,W_STONE=WILD==='root'?0.4:WILD==='stone'?1.6:1;
+const W_ROOT=WILD==='root'?1.8:WILD==='stone'?0.85:RKEY==='buellberg'?1.9:1.15,W_STONE=WILD==='root'?0.4:WILD==='stone'?1.6:RKEY==='buellberg'?1.9:1;   // Bölkamp: ruppiger, mehr Wurzeln und mehr Steine
 const MW=!!RT&&!RT.custom&&!!RT.dem;   // feste Strecken mit Geländedaten: Feinschliff (Unterwuchs, Wegzustand, Fassaden, Autos, Nightride, Nachbearbeitung)
 // Echtes Geländemodell (DGM1 NRW, per npm run terrain erzeugt): Höhenraster in Dezimetern
 const TERR=[];   // Gelaendekacheln (fuer die Bodenhoehe der Autos)
@@ -119,7 +119,7 @@ function buildRouteRaw(){
     for(let i=1;i<n-1;i++){nx[i]=(raw[i-1].x+2*raw[i].x+raw[i+1].x)/4;nz[i]=(raw[i-1].z+2*raw[i].z+raw[i+1].z)/4;}
     for(let i=0;i<n;i++){raw[i].x=nx[i];raw[i].z=nz[i];}
   }
-  if(RT&&RT.alp){   // Strecken werden mehrfach gefahren: Wiederholungen liegen wegen GPS-Versatz oft 1-8 m neben der ersten Fahrt und ergaeben parallele Linien. Spaetere Punkte werden auf die fruehere Linie gezogen.
+  if(RT&&(RT.alp||RT.merge)){   // Strecken werden mehrfach gefahren: Wiederholungen liegen wegen GPS-Versatz oft 1-8 m neben der ersten Fahrt und ergaeben parallele Linien. Spaetere Punkte werden auf die fruehere Linie gezogen.
     const cum=[0];for(let i=1;i<n;i++)cum.push(cum[i-1]+Math.hypot(raw[i].x-raw[i-1].x,raw[i].z-raw[i-1].z));
     const G=new Map(),key=(x,z)=>Math.floor(x/10)*100003+Math.floor(z/10);
     for(let i=0;i<n;i++){
@@ -861,6 +861,13 @@ const texFields=canvasTex(1024,1024,(g,w,h)=>{
 
 await BOOT('Gelände wird gebaut',25);
 // ================= Gelände =================
+const FC_HAY=L3(0x9a9052),FC_BRN=L3(0x5e4a30),FC_DK=L3(0x4a6628),FC_LT=L3(0x7f9a3e),FC_WD=L3(0x6c7a38);
+function fieldCol(x,z){   // Felder/Wiesen: Flickenteppich aus Gruen, Heu, gepfluegt, Brache; unregelmaessige Raender, Verwilderung (keine einheitliche Plantage)
+  const q=fbm(x/48+11,z/48+5),w=fbm(x/9+3,z/9+8),f=fbm(x/2.3+1,z/2.3+4);
+  let c=mix3(FC_DK,FC_LT,sstep(0.38,0.62,fbm(x/31+2,z/31+9)));
+  c=mix3(c,FC_HAY,sstep(0.56,0.7,q)*0.8);c=mix3(c,FC_BRN,sstep(0.62,0.74,fbm(x/70+20,z/70+3))*0.75);
+  c=mix3(c,FC_WD,sstep(0.5,0.7,w)*0.55);
+  const k=0.86+0.28*f;return [c[0]*k,c[1]*k,c[2]*k];}
 const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x2f4a48);
 function lightF(x,z){return sstep(0.5,0.66,fbm(x/13+3,z/13+8));}   // Lichtflecken im Wald: wo es hell ist, waechst mehr (Farn, Gras, Brombeere), im Schatten liegen nur Laub und Nadeln
 function forestD(x,z){
@@ -897,8 +904,9 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
           const dk=0.6+0.4*lt;lit=[lit[0]*dk,lit[1]*dk,lit[2]*dk];
           lit=mix3(lit,mix3(cMoss,cGrassA,fbm(x/5+1,z/5+3)),lt*0.3);
           c=mix3(c,lit,Math.min(1,fd*1.05));M[vi]=Math.min(M[vi],1-0.7*fd);}
-        c=mix3(c,cField,(1-sstep(0.04,0.22,routePresence(x,z)))*(1-(LU?lu(LU.K,x,z):0)));
-        if(LU){c=mix3(c,cField,lu(LU.OP,x,z)*0.75);c=mix3(c,cUrban,lu(LU.UR,x,z)*0.85);c=mix3(c,cWater,Math.min(1,lu(LU.WA,x,z)*1.5)*0.7);}
+        const cF=fieldCol(x,z);
+        c=mix3(c,cF,(1-sstep(0.04,0.22,routePresence(x,z)))*(1-(LU?lu(LU.K,x,z):0)));
+        if(LU){c=mix3(c,cF,lu(LU.OP,x,z)*0.75);c=mix3(c,cUrban,lu(LU.UR,x,z)*0.85);c=mix3(c,cWater,Math.min(1,lu(LU.WA,x,z)*1.5)*0.7);}
         if(RT&&RT.isl){const sl=Math.hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))/4;c=islColor(x,z,NHN0+h,sl);M[vi]=1;}   // Island-Landschaft (siehe islColor)
       }
       if(found){
@@ -1636,10 +1644,10 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
           nT=s+110+rnd()*180;
         }
       }
-      const IM=vars.map(v=>{const im=new THREE.InstancedMesh(v.g,v.m,Math.max(1,Math.min(v.pl.length,IOSX?16:48)));im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;im.setColorAt(0,UC.setRGB(1,1,1));scene.add(im);return im;});
+      const IM=vars.map(v=>{const im=new THREE.InstancedMesh(v.g,v.m,Math.max(1,Math.min(v.pl.length,IOSX?90:260)));im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;im.setColorAt(0,UC.setRGB(1,1,1));scene.add(im);return im;});
       const upd=()=>{
         let p=0;try{p=st.pos||0;}catch(e){return;}
-        const s0=p-40,s1=p+(IOSX?85:125),ri=Math.max(0,Math.min(N-1,Math.floor(p/SEG))),cx0=PX[ri],cz0=PZ[ri],D2=IOSX?6400:14400;
+        const s0=p-40,s1=p+(IOSX?110:140),ri=Math.max(0,Math.min(N-1,Math.floor(p/SEG))),cx0=PX[ri],cz0=PZ[ri],D2=IOSX?6400:14400;
         vars.forEach((v,k)=>{const im=IM[k],cap=im.instanceMatrix.count;let c=0;
           for(let q=0;q<v.pl.length&&c<cap;q++){const e=v.pl[q];if(e.s<0){const dx=e.x-cx0,dz=e.z-cz0;if(dx*dx+dz*dz>D2)continue;}else if(e.s<s0||e.s>s1)continue;im.setMatrixAt(c,e.m);im.setColorAt(c,e.c);c++;}
           im.count=c;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;});
@@ -2738,9 +2746,9 @@ const profY=i=>58-((PY[i]-pMin)/Math.max(20,pMax-pMin))*50;   // Hoehenprofil an
 const proLp=document.createElement('canvas');proLp.id='proflupe';proLp.className='hud';proLp.width=168;proLp.height=168;document.body.appendChild(proLp);
 const plg=proLp.getContext('2d');
 function drawProfLupe(i){
-  const Z=250,a=Math.max(0,Math.min(TOTAL-2*Z,st.pos-Z)),b=a+2*Z,S=168,R=80;
+  const Z=160,a=st.pos-Z,b=a+2*Z,S=168,R=80;
   let lo=1e9,hi=-1e9;for(let x=0;x<=S;x+=6){const v=PY[Math.max(0,Math.min(N,Math.round((a+x/S*(b-a))/SEG)))];lo=Math.min(lo,v);hi=Math.max(hi,v);}
-  const yy=m=>{const v=PY[Math.max(0,Math.min(N,Math.round(m/SEG)))];return S*0.72-(v-lo)/Math.max(10,hi-lo)*(S*0.5);};
+  const y0=PY[Math.max(0,Math.min(N,Math.round(st.pos/SEG)))],yy=m=>{const v=PY[Math.max(0,Math.min(N,Math.round(m/SEG)))];return S/2-(v-y0)/Math.max(10,hi-lo)*(S*0.5);};   // Punkt immer in der Mitte der Linse
   plg.clearRect(0,0,S,S);plg.save();plg.beginPath();plg.arc(S/2,S/2,R,0,7);plg.clip();
   plg.fillStyle='rgba(11,13,15,.38)';plg.fillRect(0,0,S,S);
   plg.shadowColor='rgba(0,0,0,.6)';plg.shadowBlur=3;plg.lineWidth=4;plg.lineCap='round';
@@ -2748,10 +2756,9 @@ function drawProfLupe(i){
   plg.restore();
   const mx=(st.pos-a)/(b-a)*S;plg.fillStyle='#29d3e6';plg.strokeStyle='#fff';plg.lineWidth=2.5;plg.beginPath();plg.arc(mx,yy(st.pos),6,0,7);plg.fill();plg.stroke();
   plg.strokeStyle='rgba(41,211,230,.9)';plg.lineWidth=3;plg.beginPath();plg.arc(S/2,S/2,R,0,7);plg.stroke();
-  plg.lineWidth=6;plg.lineCap='round';plg.beginPath();plg.moveTo(S/2+R*0.72,S/2+R*0.72);plg.lineTo(S/2+R*0.98,S/2+R*0.98);plg.stroke();   // Griff
 }
-function placeProfLupe(i){const r=prof.getBoundingClientRect();proLp.style.display=(r.width&&getComputedStyle(prof).display!=='none')?'':'none';if(!r.width)return;const w=Math.min(r.width*0.34,96);proLp.style.width=w+'px';proLp.style.height=w+'px';
-  const cx=r.left+Math.max(0.1,Math.min(0.9,i/N))*r.width;proLp.style.left=(cx-w/2)+'px';proLp.style.top=(r.bottom+4)+'px';}
+function placeProfLupe(i){const r=prof.getBoundingClientRect();proLp.style.display=(r.width&&getComputedStyle(prof).display!=='none')?'':'none';if(!r.width)return;const w=Math.min(r.width*0.12,54);proLp.style.width=w+'px';proLp.style.height=w+'px';
+  const cx=r.left+Math.max(0.05,Math.min(0.95,i/N))*r.width,cy=r.top+profY(Math.min(N-1,i))/64*r.height;proLp.style.left=(cx-w/2)+'px';proLp.style.top=(cy-w/2)+'px';}   // Lupe liegt direkt auf dem Profil an der eigenen Position
 const SEGRGB=[[232,245,238],[41,211,230],[140,243,60]];
 function segCol(i){i=Math.max(0,Math.min(N-1,i));let st=0,n=0;for(let k=Math.max(0,i-7);k<Math.min(N,i+8);k++){st+=GR[k];n++;}st=Math.max(0,Math.min(1,(-st/n-6)/6));const c=SEGRGB[SURF[i]||0]||SEGRGB[0];return 'rgb('+Math.round(c[0]+(255-c[0])*st)+','+Math.round(c[1]+(77-c[1])*st)+','+Math.round(c[2]+(58-c[2])*st)+')';}
 let lastSec=-1;
