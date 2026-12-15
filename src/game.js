@@ -2985,10 +2985,10 @@ function menu(title,sub){
     const VIDR={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};
     const RGN={tour2:'Ruhrgebiet',dortmund:'Ruhrgebiet',buellberg:'Ruhrgebiet',wuppertal2:'Bergisches Land',hagen:'Sauerland',hagen2:'Sauerland',iserlohn:'Sauerland',iserlohn2:'Sauerland',hemer:'Sauerland',ibenstein:'Niedersachsen',deikamm:'Niedersachsen',alpen:'Alpen',iceland:'Island'};
     const CHR=k=>['tour2','dortmund','hagen','hagen2'].indexOf(k)>=0?'Wurzeln':k==='hemer'?'Steine':'Gemischt';
-    const steps=['name','route','amb','hub','ebike'].concat(BK?['tod']:[],['diff','dev','mode','go']),L=steps.length-1;
+    const steps=['name','route','amb','hub'].concat(BK?['tod']:[],['diff','dev','mode','go']),L=steps.length-1;
     const connHtml=()=>{const nC=click.devs.filter(x=>!x.lost).length;   // Kopplungsstatus aller Geraete gesammelt (Schritt "Geraete" und Abschluss)
       const it=(id,on,a,b)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"><b>'+a+'</b>'+(b?'<small>'+b+'</small>':'')+'</button>';
-      const tr=trainer.connected?it('trn2',1,'Trainer verbunden',trainer.name):it('trn2',0,'Trainer koppeln','')+it('trn3',0,'Trainer nicht in der Liste','alle Bluetooth-Geräte anzeigen');
+      const tr=trainer.connected?it('trn2',1,'Trainer verbunden',trainer.name):it('trn2',0,'Trainer koppeln','')+it('trn3',0,'Dein Trainer wird nicht angezeigt?','alle Bluetooth-Geräte anzeigen');
       const ck=nC>=2?it('clk2',1,'Zwift Click verbunden','beide Hälften'):(nC===1&&click.connected?it('clk2',1,'Zwift Click verbunden','zweite Hälfte koppeln, das ist stabiler'):(click.devs.length?it('clk2',0,'Zwift Click getrennt','neu koppeln'):it('clk2',0,'Zwift Click koppeln','')));
       const hr=hrm.connected?it('hrb2',1,'Brustgurt verbunden',hrm.name+(hrm.live?' · '+hrm.bpm+' bpm':'')):it('hrb2',0,'Brustgurt koppeln','');
       const msg=trainer.connected?trainer.name+' · '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'Auf dem iPad die Seite in der App Bluefy öffnen, Safari kann kein Bluetooth.':'Bluetooth geht nur in Chrome oder Edge.'):'D100 oder KICKR einschalten, dann koppeln. Alle Geräte sind optional, ohne Trainer fährst du mit der Tastatur.';
@@ -2996,6 +2996,35 @@ function menu(title,sub){
       return {list:'<div class="nl-list" style="--rows:'+(trainer.connected?3:4)+'">'+tr+ck+hr+'</div>',note};};
     const connBind=()=>{const ble=(btn,dev,nm)=>{if(!btn)return;btn.onclick=async()=>{bleMsg='';if(bleGuard())return;try{await dev.connect();}catch(e){if(dev===click)click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät ausgewählt.':nm+': '+(e&&e.message||e);}R();};};
       ble(document.getElementById('trn2'),trainer,'Trainer');{const t3=document.getElementById('trn3');if(t3){const t2=document.getElementById('trn2');t3.onclick=()=>{trainer.all=true;t2.click();};}}ble(document.getElementById('clk2'),click,'Click');ble(document.getElementById('hrb2'),hrm,'Heart rate strap');};
+    if(SAVED&&!WIZ.resumeDone){   // offene Fahrt erkannt: erst fragen, ob weitergefahren oder neu gestartet wird (mit Hoehenprofil, Position waehlbar, Lupe)
+      const R2=()=>wizard(),km=m=>(m/1000).toFixed(1).replace('.',',');
+      PICK=SAVED.pos;
+      ov.innerHTML='<div class="nl nl-resume"><div class="nl-logo"><b>MI</b><b>WO</b><b>RU</b><i>SURFIN<br>TRAILS</i></div><div class="nl-main"><div class="nl-line"></div>'+
+        '<div class="nl-up"><div class="nl-row"><div class="nl-q">Weiterfahren oder neu starten?</div><div class="nl-a"><div class="nl-list" style="--rows:2"><button class="nl-o sel" id="rsgo"><b>Weiterfahren</b><small id="rskm">bei '+km(PICK)+' km</small></button><button class="nl-o" id="rsnew"><b>Neu starten</b><small>von vorn beginnen</small></button></div></div></div></div>'+
+        '<div class="nl-s" style="margin-top:2.4vh">Hey, unsere Systeme erkennen noch einen offenen Ride. Willst du weiterfahren oder neu durchstarten? Zieh im Profil, um an einer anderen Stelle weiterzufahren.</div>'+
+        '<div class="rs-prof"><canvas id="rsloupe"></canvas><canvas id="rsprof"></canvas></div></div></div>';
+      const cv=document.getElementById('rsprof'),lp=document.getElementById('rsloupe'),box=cv.parentNode,dpr=Math.min(2,window.devicePixelRatio||1);
+      const W=Math.round(box.clientWidth||900),H=Math.round(box.clientHeight*0.55)||100,LW=Math.round(W*0.3),LH=Math.round(box.clientHeight*0.42)||80;
+      cv.width=W*dpr;cv.height=H*dpr;lp.width=LW*dpr;lp.height=LH*dpr;
+      let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}
+      const hy=(m,h,pad)=>{const v=PY[Math.max(0,Math.min(N,Math.round(m/SEG)))];return h-pad-(v-mn)/Math.max(1,mx-mn)*(h-2*pad);};
+      const draw=(c,w,h,a,b,mark,saved)=>{const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+        g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=2)g.lineTo(x,hy(a+(x/w)*(b-a),h,6));g.lineTo(w,h);g.closePath();
+        const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(140,243,60,.38)');gr.addColorStop(1,'rgba(140,243,60,.04)');g.fillStyle=gr;g.fill();
+        g.beginPath();for(let x=0;x<=w;x+=2){const y=hy(a+(x/w)*(b-a),h,6);x?g.lineTo(x,y):g.moveTo(x,y);}g.strokeStyle='#8cf33c';g.lineWidth=2;g.stroke();
+        if(saved!=null&&saved>=a&&saved<=b){const x=(saved-a)/(b-a)*w;g.strokeStyle='rgba(255,255,255,.35)';g.setLineDash([4,4]);g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();g.setLineDash([]);}
+        const mxp=(mark-a)/(b-a)*w;g.strokeStyle='#29d3e6';g.lineWidth=2;g.beginPath();g.moveTo(mxp,0);g.lineTo(mxp,h);g.stroke();
+        g.fillStyle='#29d3e6';g.beginPath();g.arc(mxp,hy(mark,h,6),5,0,6.3);g.fill();};
+      const upd=()=>{draw(cv,W,H,0,TOTAL,PICK,SAVED.pos);
+        const z=Math.min(700,TOTAL/2),a=Math.max(0,Math.min(TOTAL-2*z,PICK-z));draw(lp,LW,LH,a,a+2*z,PICK,null);
+        lp.style.left=Math.max(0,Math.min(W-LW,PICK/TOTAL*W-LW/2))+'px';
+        document.getElementById('rskm').textContent='bei '+km(PICK)+' km';};
+      let dr=false;const pick=e=>{const r=cv.getBoundingClientRect();PICK=Math.max(0,Math.min(TOTAL-10,(e.clientX-r.left)/r.width*TOTAL));upd();};
+      cv.onpointerdown=e=>{dr=true;try{cv.setPointerCapture(e.pointerId);}catch(_){}pick(e);e.preventDefault();};cv.onpointermove=e=>{if(dr)pick(e);};cv.onpointerup=cv.onpointercancel=()=>{dr=false;};
+      upd();
+      document.getElementById('rsgo').onclick=()=>{WIZ.resumeDone=true;R2();};
+      document.getElementById('rsnew').onclick=()=>{PICK=null;clearProg();WIZ.resumeDone=true;R2();};
+      return;}
     if(!WIZ.init){WIZ.init=true;if(WIZ.done){WIZ.step=1;WIZ.ret=true;}else{WIZ.step=0;WIZ.ret=false;}}
     if(WIZ.step<0||WIZ.step>L)WIZ.step=L;
     const id=steps[WIZ.step],R=()=>wizard();
@@ -3029,13 +3058,12 @@ function menu(title,sub){
     else if(id==='hub'){q='Freilaufgeräusch';s='Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren.';
       body=T([[0,'','Aus'],[16,'','16 Zähne'],[32,'','32 Zähne'],[56,'','56 Zähne'],[72,'','72 Zähne']],AUDIO.hub||0);
       bind=()=>tilePick(k=>{for(let i=0;i<6&&(AUDIO.hub||0)!==+k;i++)AUDIO.cycleHub();});}
-    else if(id==='ebike'){q='Fährst du ein E-Bike';s='Der Motor hilft beim Treten bis 26 km/h.';
-      body=T([[0,'','Ohne Motor'],[1,'','E-Bike']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
     else if(id==='tod'){q='Tageszeit';
       body=T(TODN.map((n,i)=>[i,'',n,'']),TODM,3);bind=()=>tilePick(k=>todSet(+k));}
-    else if(id==='diff'){q='Leistung';s='Die Stufe ändert den Widerstand am Trainer, das Tempo hängt nur von deinen Watt ab. Rennrad auf dem Trainer? Dann wähle deine Übersetzung, wir rechnen sie auf eine MTB-Übersetzung (10–51) um.';
-      body='<div class="nl-two2"><div id="dfl">'+T([[1,'','Leicht','Steigungen zu 40 Prozent'],[2,'','Normal','realistisch'],[3,'','Hardcore','Steigungen zu 120 Prozent'],[4,'','Eskalation','Steigungen zu 135 Prozent']],diff)+'</div><div id="dfr">'+T([[0,'','Mountainbike','MTB-Übersetzung, voller Widerstand'],[1,'','Rennrad kompakt','50 34 mit 11 28, wie MTB 10 51, 52 Prozent Widerstand'],[2,'','Rennrad Berg','53 39 mit 11 25, wie MTB 10 51, 40 Prozent Widerstand']],RAT)+'</div></div>';
-      bind=()=>{const grp=(id,fn)=>document.querySelectorAll('#'+id+' .nl-o').forEach(b=>b.onclick=()=>{fn(+b.getAttribute('data-k'));document.querySelectorAll('#'+id+' .nl-o').forEach(x=>x.classList.toggle('sel',x===b));});grp('dfl',setDiff);grp('dfr',setRat);};}
+    else if(id==='diff'){q='Leistung';s='Die Stufe ändert den Widerstand am Trainer, das Tempo hängt nur von deinen Watt ab. Rennrad auf dem Trainer? Dann wähle deine Übersetzung, wir rechnen sie auf eine MTB-Übersetzung (10–51) um. Beim E-Bike hilft der Motor beim Treten bis 26 km/h.';
+      const P=n=>' <span class="nl-pc">'+n+'</span>';
+      body='<div class="nl-two2"><div id="dfl">'+T([[1,'','Leicht'+P('40 %')],[2,'','Normal'+P('100 %')],[3,'','Hardcore'+P('120 %')],[4,'','Eskalation'+P('135 %')]],diff)+'</div><div id="dfr">'+T([[0,'','Mountainbike','MTB-Übersetzung, voller Widerstand'],[1,'','Rennrad kompakt','50 34 mit 11 28, wie MTB 10 51, 52 Prozent Widerstand'],[2,'','Rennrad Berg','53 39 mit 11 25, wie MTB 10 51, 40 Prozent Widerstand']],RAT)+'</div><div id="dfe">'+T([[0,'','Bio-Bike','ohne Motor'],[1,'','E-Bike','Motor hilft bis 26 km/h']],EBIKE?1:0)+'</div></div>';
+      bind=()=>{const grp=(id,fn)=>document.querySelectorAll('#'+id+' .nl-o').forEach(b=>b.onclick=()=>{fn(+b.getAttribute('data-k'));document.querySelectorAll('#'+id+' .nl-o').forEach(x=>x.classList.toggle('sel',x===b));});grp('dfl',setDiff);grp('dfr',setRat);grp('dfe',k=>{if((k===1)!==EBIKE)toggleEbike();});};}
     else if(id==='dev'){q='Verbinde deine Geräte';const cx=connHtml();body=cx.list;s=cx.note;bind=connBind;}
     else if(id==='mode'){q='Allein oder mit Crew';const grp=WIZ.grp||!!GRP_CODE;
       s=grp?'Alle aus deiner Crew geben denselben Crewnamen ein und wählen dieselbe Strecke.':'';
@@ -3046,21 +3074,20 @@ function menu(title,sub){
         const gi=document.getElementById('wzg');if(gi){kk(gi);gi.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>gi.focus(),60);}};
       nextOk=()=>{const gi=document.getElementById('wzg');if(!gi)return true;const c=gi.value.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);if(!c){document.getElementById('wzm').textContent='Bitte gib einen Crewnamen ein, nur Buchstaben und Zahlen';return false;}GRP_CODE=c;try{localStorage.setItem('miworu_group',c);}catch(_){}grpJoin();return true;};}
     else{q='Bereit';
-      const cx=connHtml();body=cx.list+'<div class="nl-s" id="blemsg">'+cx.note+'</div>';
+      const cx=connHtml();body=cx.list;s=cx.note;
       bind=()=>{
         connBind();
         const c=document.getElementById('wzc');if(c)c.onclick=()=>{window.__classic=true;menu(title,sub);};
-        const r2=document.getElementById('wzrst');if(r2)r2.onclick=()=>{PICK=null;if(needName())return;wizSave({done:true});WIZ.init=false;start();};posBind();
         const sv=document.getElementById('wzstv');if(sv)sv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;sv.textContent=r==='shared'?'Geteilt':'Datei gespeichert';};
         document.getElementById('wzgo').onclick=()=>{if(needName())return;wizSave({done:true});WIZ.init=false;(SAVED?startSaved:start)();};};}
     const isGo=id==='go';
     const segs=steps.map((x,i)=>'<i class="'+(i<WIZ.step?'on':i===WIZ.step?'cur':'')+'"></i>').join('');
-    const extras=isGo?'<div class="nl-ex">'+(SAVED?posHtml(SAVED.pos)+'<button id="wzrst">Neu starten</button>':'')+(st&&st.done&&REC.length>1?'<button id="wzstv">Fahrt als Strava-Datei speichern</button>':'')+'<button id="wzc">Weitere Einstellungen: Grafik, Ton, Hilfe</button></div>':'';
+    const extras=isGo?'<div class="nl-ex">'+(st&&st.done&&REC.length>1?'<button id="wzstv">Fahrt als Strava-Datei speichern</button>':'')+'<button id="wzc">Weitere Einstellungen: Grafik, Ton, Hilfe</button></div>':'';
     const copy=isGo?'<div class="nl-copy">© 2026 Lars Kröger. Alle Rechte vorbehalten. © OpenStreetMap-Mitwirkende · © Geobasis NRW · Datenquelle: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener">Rechtliches</a></div>':'';
     ov.innerHTML='<div class="nl nl-'+id+'"><div class="nl-logo"><b>MI</b><b>WO</b><b>RU</b><i>SURFIN<br>TRAILS</i></div>'+
       '<div class="nl-main"><div class="nl-line"></div><div class="nl-up">'+(sub?'<div class="nl-sub">'+sub+'</div>':'')+'<div class="nl-row"><div class="nl-q">'+q+'</div><div class="nl-a">'+body+'</div>'+info+'</div></div>'+
-      '<div class="nl-foot"><div class="nl-prog">'+segs+'</div><div class="nl-nav">'+(WIZ.step>0?'<button id="wzb" class="nl-back">Zurück</button>':'')+'<button id="'+(isGo?'wzgo':'wzn2')+'" class="nl-next">'+(isGo?(SAVED?'Weiter':'Start'):'Weiter')+'</button></div></div>'+
-      (s&&!isGo?'<div class="nl-s">'+s+'</div>':'')+extras+'</div>'+copy+'</div>';
+      '<div class="nl-foot"><div class="nl-prog">'+segs+'</div><div class="nl-nav">'+(WIZ.step>0?'<button id="wzb" class="nl-back">Zurück</button>':'')+'<button id="'+(isGo?'wzgo':'wzn2')+'" class="nl-next">'+(isGo?'Start':'Weiter')+'</button></div></div>'+
+      (s?'<div class="nl-s">'+s+'</div>':'')+extras+'</div>'+copy+'</div>';
     const bb=document.getElementById('wzb');if(bb)bb.onclick=()=>{WIZ.ret=false;go(WIZ.step-1);};
     const nb=document.getElementById('wzn2');if(nb)nb.onclick=()=>{if(nextOk&&!nextOk())return;adv();};
     bind();
@@ -3101,7 +3128,7 @@ try{const o=JSON.parse(localStorage.getItem(PK)||'null');if(o&&o.pos>50&&Date.no
 setInterval(()=>{if(running&&st.pos>50&&!st.done)try{localStorage.setItem(PK,JSON.stringify({pos:st.pos,t:st.t,ts:Date.now()}));}catch(e){}},2000);
 function clearProg(){SAVED=null;try{localStorage.removeItem(PK);}catch(e){}}
 function startSaved(){if(needName())return;const o=SAVED,pk=PICK;start();if(o){st.pos=pk!=null?pk:o.pos;st.t=o.t;}}
-function start(){if(needName())return;logRide();AUDIO.init();if(GRP_CODE&&!GRP.peer)grpJoin();menuBtn.style.display='';clearProg();paused=false;reset();if(trainer.connected)trainer.setGrade(0,0.005,true);running=true;AUDIO.hold(false);lastSec=-1;ov.style.display='none';hudBox.style.display='block';}
+function start(){if(needName())return;DIAG.add('START: Trainer '+(trainer.connected?'verbunden':'nicht verbunden')+', Click '+click.devs.length+', Brustgurt '+(hrm.connected?'verbunden':'nicht verbunden'));[2000,6000,15000].forEach(ms=>setTimeout(()=>DIAG.add('Nach Start +'+ms/1000+' s: Trainer '+(trainer.connected?'verbunden':'GETRENNT')+', Click '+(click.connected?'verbunden':'GETRENNT')+', Brustgurt '+(hrm.connected?'verbunden':'GETRENNT')),ms));logRide();AUDIO.init();if(GRP_CODE&&!GRP.peer)grpJoin();menuBtn.style.display='';clearProg();paused=false;reset();if(trainer.connected)trainer.setGrade(0,0.005,true);running=true;AUDIO.hold(false);lastSec=-1;ov.style.display='none';hudBox.style.display='block';}
 setInterval(()=>{document.body.classList.toggle('riding',!!running&&!paused&&ov.style.display==='none');},150);   // Tachos nur waehrend der Fahrt (nicht in Setup, Menue, Pause, Auswertung)
 
 // ================= Kamera & Render =================
@@ -4254,7 +4281,9 @@ function releaseBle(){   // Funkverbindungen vor dem Neuladen/Verlassen sauber t
   try{click.devs.forEach(d=>{try{d.dev.gatt.disconnect();}catch(_){}});}catch(_){}
   try{if(hrm.dev&&hrm.dev.gatt&&hrm.dev.gatt.connected)hrm.dev.gatt.disconnect();}catch(_){}
 }
-addEventListener('pagehide',e=>{if(!e.persisted)releaseBle();});
+addEventListener('pagehide',e=>{try{sessionStorage.setItem('miworu_ph',JSON.stringify({t:Date.now(),p:!!e.persisted,tr:!!trainer.connected,ck:click.devs.length}));}catch(_){}if(!e.persisted)releaseBle();});
+try{const o=JSON.parse(sessionStorage.getItem('miworu_ph')||'null');if(o)DIAG.add('SEITE NEU GELADEN: vorige Seite verlassen vor '+Math.round((Date.now()-o.t)/1000)+' s (Trainer war '+(o.tr?'verbunden':'nicht verbunden')+', Click-Haelften '+o.ck+')');sessionStorage.removeItem('miworu_ph');}catch(_){}
+document.addEventListener('visibilitychange',()=>DIAG.add('Seite '+(document.hidden?'verborgen':'sichtbar')));
 {let bleBusy=false;   // Trainer/Click nach Neuladen oder Abbruch immer wieder still verbinden (statt nur einmal 1,5 s nach dem Laden): direkt nach dem Reload sendet das Geraet oft noch nicht wieder
  let bleTry=0,bleWas=false;   // hoechstens 8 stille Versuche, danach Ruhe (staendiges Funk-Suchen kostet Leistung); nach einem Abriss gibt es wieder 8
  const bleKeep=async()=>{if(bleBusy||document.hidden)return;const now=trainer.connected||click.devs.length>0;if(now)bleWas=true;else if(bleWas){bleWas=false;bleTry=0;}if(now&&(trainer.connected||!localStorage.getItem('miworu_trn_id'))&&(click.devs.length||!localStorage.getItem('miworu_clk_ids')))return;if(bleTry>=14)return;bleTry++;bleBusy=true;try{
