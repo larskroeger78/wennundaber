@@ -1752,15 +1752,22 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
         const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y0+yoff,z),QN.clone(),ONE.set(sc,sc,sc));
         V.pl.push({s:0,m:m,c:col.clone()});return V.pl[V.pl.length-1];
       };
+      if(VR.length)rm.visible=false;   // alte Strichwurzeln aus; die Querbuckel (BUMPS) bleiben fuers Ruetteln
+      if(VS.length){   // alte weisse Brocken (nicht die Absprungplatten) durch Scan-Felsen ersetzen
+        const Z0=new THREE.Matrix4().makeScale(0,0,0);
+        stones.forEach((r,q)=>{if(r.k||r.w<0.09)return;sm.setMatrixAt(q,Z0);
+          const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),b=0.72+rnd()*0.2;
+          const e=put(V,r.x,r.z,r.y-gndM(r.x,r.z)-0.01,rnd()*6.283,Math.min(2.2,r.w*2*0.95)/dim,UC.setRGB(b*0.95,b*0.9,b*0.85));e.s=-1;e.x=r.x;e.z=r.z;});
+        sm.instanceMatrix.needsUpdate=true;
+      }
       let nR=0,nG=0,nS=0;
       for(let i=0;i<N;i++){
         if(SURF[i]===0)continue;
         const s=i*SEG,dn=Math.max(0,-GR[i]),stp=STEEP[i],h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
         if(SURF[i]===2&&!(RT&&RT.isl)&&s>=nR&&VR.length){
           const V=VR[(rnd()*VR.length)|0],o=(rnd()-0.5)*HW[i]*0.7,x=PX[i]+rx*o,z=PZ[i]+rz*o,sc=0.6+rnd()*0.25,b=0.82+rnd()*0.2;
-          const e=put(V,x,z,0.02,h+(rnd()<0.5?0:Math.PI)+(rnd()-0.5)*0.5,sc,UC.setRGB(b,b,b));e.s=s;
-          for(let q=0;q<3;q++)BUMPS.push({s:s+(q-1)*(0.8+rnd()*0.5),o0:-HW[i]*0.8+o,o1:HW[i]*0.8+o,a:0.42+rnd()*0.35});
-          nR=s+(11+rnd()*8)/Math.min(1.5,W_ROOT)-Math.min(5,dn*0.4);
+          const e=put(V,x,z,0.02,h+(rnd()<0.5?0:Math.PI)+(rnd()-0.5)*0.5,sc,UC.setRGB(b*0.98,b*0.7,b*0.48));e.s=s;
+          nR=s+4.5+rnd()*3.5;
         }
         if(SURF[i]===1&&s>=nG&&VG.length){
           const V=VG[(rnd()*VG.length)|0],o=(rnd()-0.5)*HW[i]*0.5,x=PX[i]+rx*o,z=PZ[i]+rz*o,sc=0.72+rnd()*0.3,b=0.8+rnd()*0.16;
@@ -1778,12 +1785,12 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
           nS=s+(5+rnd()*7)/Math.min(1.6,W_STONE+0.5);
         }
       }
-      const IM=vars.map(v=>{const im=new THREE.InstancedMesh(v.g,v.m,Math.max(1,Math.min(v.pl.length,IOSX?14:26)));im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;im.setColorAt(0,UC.setRGB(1,1,1));scene.add(im);return im;});
+      const IM=vars.map(v=>{const im=new THREE.InstancedMesh(v.g,v.m,Math.max(1,Math.min(v.pl.length,IOSX?16:48)));im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;im.setColorAt(0,UC.setRGB(1,1,1));scene.add(im);return im;});
       const upd=()=>{
         let p=0;try{p=st.pos||0;}catch(e){return;}
-        const s0=p-40,s1=p+(IOSX?85:125);
+        const s0=p-40,s1=p+(IOSX?85:125),ri=Math.max(0,Math.min(N-1,Math.floor(p/SEG))),cx0=PX[ri],cz0=PZ[ri],D2=IOSX?6400:14400;
         vars.forEach((v,k)=>{const im=IM[k],cap=im.instanceMatrix.count;let c=0;
-          for(let q=0;q<v.pl.length&&c<cap;q++){const e=v.pl[q];if(e.s<s0||e.s>s1)continue;im.setMatrixAt(c,e.m);im.setColorAt(c,e.c);c++;}
+          for(let q=0;q<v.pl.length&&c<cap;q++){const e=v.pl[q];if(e.s<0){const dx=e.x-cx0,dz=e.z-cz0;if(dx*dx+dz*dz>D2)continue;}else if(e.s<s0||e.s>s1)continue;im.setMatrixAt(c,e.m);im.setColorAt(c,e.c);c++;}
           im.count=c;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;});
       };
       upd();setInterval(upd,350);
@@ -3280,7 +3287,7 @@ function menu(title,sub){
         sec('Hilfe',oi('hlp','Anleitung und Problem melden','')+oi('dgb','Diagnoseprotokoll speichern',''))+
         '<div class="nl-sec tr"><h4>Strecken</h4><div class="nl-two">'+rl+'</div></div>'+
       '</div>'+
-      '<div class="nl-smf"><button id="go" class="nl-next">'+title+'</button>'+(paused||SAVED?'<button id="rst" class="nl-back">Neu starten</button>':'')+(st&&st.done&&REC.length>1?'<button id="stv" class="nl-back" style="color:#fc4c02">Fahrt als Strava-Datei speichern</button>':'')+'</div>'+
+      (paused||SAVED?posHtml(paused?st.pos:SAVED.pos):'')+'<div class="nl-smf"><button id="go" class="nl-next">'+title+'</button>'+(paused||SAVED?'<button id="rst" class="nl-back">Neu starten</button>':'')+(st&&st.done&&REC.length>1?'<button id="stv" class="nl-back" style="color:#fc4c02">Fahrt als Strava-Datei speichern</button>':'')+'</div>'+
       '<div class="nl-copy" style="position:static;margin-top:3vh">© 2026 Lars Kröger. Alle Rechte vorbehalten. © OpenStreetMap-Mitwirkende · © Geobasis NRW · Datenquelle: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener">Rechtliches</a></div>'+
     '</div></div>';
   document.getElementById('dif').onclick=()=>{setDiff(diff%4+1);menu(title,sub);};
@@ -3380,12 +3387,12 @@ function menu(title,sub){
         document.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{WIZ.ret=true;go(steps.indexOf(b.getAttribute('data-chip')));});
         connBind();
         const c=document.getElementById('wzc');if(c)c.onclick=()=>{window.__classic=true;menu(title,sub);};
-        const r2=document.getElementById('wzrst');if(r2)r2.onclick=()=>{if(needName())return;wizSave({done:true});WIZ.init=false;start();};
+        const r2=document.getElementById('wzrst');if(r2)r2.onclick=()=>{PICK=null;if(needName())return;wizSave({done:true});WIZ.init=false;start();};posBind();
         const sv=document.getElementById('wzstv');if(sv)sv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;sv.textContent=r==='shared'?'Geteilt':'Datei gespeichert';};
         document.getElementById('wzgo').onclick=()=>{if(needName())return;wizSave({done:true});WIZ.init=false;(SAVED?startSaved:start)();};};}
     const isGo=id==='go';
     const segs=steps.map((x,i)=>'<i class="'+(i<WIZ.step?'on':i===WIZ.step?'cur':'')+'"></i>').join('');
-    const extras=isGo?'<div class="nl-ex">'+(SAVED?'<button id="wzrst">Neu starten</button>':'')+(st&&st.done&&REC.length>1?'<button id="wzstv">Fahrt als Strava-Datei speichern</button>':'')+'<button id="wzc">Weitere Einstellungen: Grafik, Ton, Hilfe</button></div>':'';
+    const extras=isGo?'<div class="nl-ex">'+(SAVED?posHtml(SAVED.pos)+'<button id="wzrst">Neu starten</button>':'')+(st&&st.done&&REC.length>1?'<button id="wzstv">Fahrt als Strava-Datei speichern</button>':'')+'<button id="wzc">Weitere Einstellungen: Grafik, Ton, Hilfe</button></div>':'';
     const copy=isGo?'<div class="nl-copy">© 2026 Lars Kröger. Alle Rechte vorbehalten. © OpenStreetMap-Mitwirkende · © Geobasis NRW · Datenquelle: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener">Rechtliches</a></div>':'';
     ov.innerHTML='<div class="nl nl-'+id+'"><div class="nl-logo"><b>MI</b><b>WO</b><b>RU</b><i>SURFIN<br>TRAILS</i></div>'+
       '<div class="nl-main"><div class="nl-line"></div><div class="nl-up">'+(sub?'<div class="nl-sub">'+sub+'</div>':'')+'<div class="nl-row"><div class="nl-q">'+q+'</div><div class="nl-a">'+body+'</div>'+info+'</div></div>'+
@@ -3416,18 +3423,21 @@ function menu(title,sub){
   document.getElementById('clk').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await click.connect();}catch(e){click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät ausgewählt.':'Click: '+(e&&e.message||e);}menu(title,sub);};
   {const rn=document.getElementById('rname');rn.onkeydown=rn.onkeyup=rn.onkeypress=e=>e.stopPropagation();rn.oninput=()=>{setName(rn.value);const m=document.getElementById('nmmsg');if(m&&NAME)m.textContent='';};}
   document.getElementById('go').onclick=paused?resume:(SAVED?startSaved:start);
-  const rst=document.getElementById('rst');if(rst)rst.onclick=start;
+  const rst=document.getElementById('rst');if(rst)rst.onclick=()=>{PICK=null;start();};posBind();
 }
 // Pause + Hauptmenue (Esc oder Menue-Knopf oben rechts, z. B. fuer iPad ohne Tastatur)
 function pauseGame(){if(!running)return;running=false;paused=true;trainer.setGrade(0,0.005,true);offEl.style.display='none';menu('Weiterfahren','Pause · '+(st.pos/1000).toFixed(2)+' km · '+fmtT(st.t));}
 const menuBtn=document.getElementById('menuBtn');menuBtn.onclick=pauseGame;
 hintEl.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.getAttribute('data-act');if(a==='d1')setDiff(1);else if(a==='d2')setDiff(2);else if(a==='d3')setDiff(3);else if(a==='d4')setDiff(4);else if(a==='v')toggleFS();else if(a==='q')cycleQ();else if(a==='n'){AUDIO.cycleSound();hintHud.k=null;toastEl.textContent='Sound: '+AUDIO.label;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}else if(a==='w')cycleWX();else if(a==='f'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freilauf: '+(h?h+' Zähne':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}};
-function resume(){if(needName())return;logRide();if(GRP_CODE&&!GRP.peer)grpJoin();menuBtn.style.display='';paused=false;running=true;AUDIO.hold(false);ov.style.display='none';hudBox.style.display='block';}
+function resume(){if(needName())return;if(PICK!=null){st.pos=PICK;try{st.v=0;}catch(e){}PICK=null;}logRide();if(GRP_CODE&&!GRP.peer)grpJoin();menuBtn.style.display='';paused=false;running=true;AUDIO.hold(false);ov.style.display='none';hudBox.style.display='block';}
+let PICK=null;   // gewaehlte Position (m), wenn der Fahrer eine begonnene Fahrt an anderer Stelle fortsetzen will
+function posHtml(p0){PICK=null;return '<div class="nl-pos"><span>Weiter bei <b id="posv">'+(p0/1000).toFixed(1).replace('.',',')+'</b> km</span><input id="posr" type="range" min="0" max="'+Math.floor(TOTAL/100)+'" step="1" value="'+Math.round(p0/100)+'" aria-label="Position auf der Strecke"></div>';}
+function posBind(){const r=document.getElementById('posr'),v=document.getElementById('posv');if(!r)return;r.oninput=()=>{PICK=+r.value*100;v.textContent=(PICK/1000).toFixed(1).replace('.',',');};}
 const PK='miworu_prog2_'+RKEY;let SAVED=null;   // prog2: alte Fortschritte gehoerten zu anderen Strecken
 try{const o=JSON.parse(localStorage.getItem(PK)||'null');if(o&&o.pos>50&&Date.now()-o.ts<864e5)SAVED=o;}catch(e){}
 setInterval(()=>{if(running&&st.pos>50&&!st.done)try{localStorage.setItem(PK,JSON.stringify({pos:st.pos,t:st.t,ts:Date.now()}));}catch(e){}},2000);
 function clearProg(){SAVED=null;try{localStorage.removeItem(PK);}catch(e){}}
-function startSaved(){if(needName())return;const o=SAVED;start();if(o){st.pos=o.pos;st.t=o.t;}}
+function startSaved(){if(needName())return;const o=SAVED,pk=PICK;start();if(o){st.pos=pk!=null?pk:o.pos;st.t=o.t;}}
 function start(){if(needName())return;logRide();AUDIO.init();if(GRP_CODE&&!GRP.peer)grpJoin();menuBtn.style.display='';clearProg();paused=false;reset();if(trainer.connected)trainer.setGrade(0,0.005,true);running=true;AUDIO.hold(false);lastSec=-1;ov.style.display='none';hudBox.style.display='block';}
 setInterval(()=>{document.body.classList.toggle('riding',!!running&&!paused&&ov.style.display==='none');},150);   // Tachos nur waehrend der Fahrt (nicht in Setup, Menue, Pause, Auswertung)
 
@@ -4565,7 +4575,7 @@ function loop(now){
   setInterval(()=>{TW2.dm.style.opacity=Math.min(0.5,CKBD*0.6).toFixed(2);TW2.dm2.style.opacity=Math.min(0.4,Math.max(0,(CKBD-0.55)*1.5)).toFixed(2);TW2.dw.style.opacity=Math.min(0.55,CKWET*0.6).toFixed(2);},500);
 }
 window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
-if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km','Gespeicherte Fahrt · '+fmtT(SAVED.t));else menu('Start');
+if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km',fmtT(SAVED.t));else menu('Start');
 if(location.hash==='#go'&&!PAYWALL)start();
 if(PAYWALL)showUnlock(PAYWALL);
 requestAnimationFrame(loop);

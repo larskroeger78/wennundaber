@@ -541,3 +541,6 @@ body:not(.riding) #vit,body:not(.riding) #vit2{display:none!important}
 /* ohne Zwift Click: kein Gang und kein Click-Symbol, Watt nimmt die ganze Zeile */
 .tw.noclk .t-g,.tw.noclk .ic-ck{display:none}
 .tw.noclk .t-w .vn2 b{font-size:calc(18 * var(--u))}
+
+.nl-pos{display:flex;align-items:center;gap:1.2vw;margin:1.6vh 0 .4vh;font-size:min(2.2vh,1.4vw);color:#fff}.nl-pos span{white-space:nowrap}.nl-pos b{color:#8cf33c}.nl-pos input{flex:1;accent-color:#8cf33c;min-width:120px}
+.nl-ex .nl-pos{flex:1 1 100%}
