@@ -343,13 +343,13 @@ html,body,button,input,textarea{font-synthesis:none}
 .nl-info>div{display:flex;flex-direction:column;gap:.5vh}
 .nl-list{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows,4),auto);column-gap:min(5vw,90px);row-gap:.5vh;justify-content:start;align-content:end}
 .nl-o{display:block;color:#fff;line-height:1.02!important}.nl-o b{font-weight:700;white-space:nowrap}
-.nl-o small{display:block;font-size:.5em;opacity:.7;line-height:1.2;margin-top:.2em;text-transform:none;font-family:'DM Sans',system-ui,sans-serif;font-weight:700;letter-spacing:0}
+.nl-o small{display:block;font-size:.5em;opacity:.7;line-height:1.2;margin-top:.2em;text-transform:uppercase;font-family:'DM Sans',system-ui,sans-serif;font-weight:700;letter-spacing:.05em}
 .nl-o:hover{color:#d5f5b0}.nl-o.sel{color:var(--g)}
 .nl-o.lock{opacity:.55}
  .nl-two2{display:flex;align-items:flex-end;gap:min(3.4vw,60px);font-size:.78em}.nl-pc{font-size:.6em;opacity:.7;margin-left:.3em}
 .nl .nl-in{font-family:inherit;font-size:min(10vh,6.4vw);line-height:.95;color:#fff;background:transparent;border:0;outline:0;width:100%;padding:0;margin:0;text-transform:uppercase;caret-color:var(--g);border-radius:0}
 .nl .nl-in::placeholder{color:rgba(255,255,255,.28)}
-.nl-a{position:relative}.nl-err{font-family:'DM Sans',system-ui,sans-serif;font-weight:700;text-transform:none;position:absolute;left:0;top:100%;margin-top:.8vh;font-size:min(2.4vh,1.5vw);color:var(--r);white-space:nowrap}
+.nl-a{position:relative}.nl-err{font-family:'DM Sans',system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.05em;position:absolute;left:0;top:100%;margin-top:.8vh;font-size:min(2.4vh,1.5vw);color:var(--r);white-space:nowrap}
 .nl-foot{display:flex;align-items:center;justify-content:space-between;margin-top:2.4vh;gap:2vw}
 .nl-prog{display:flex;gap:.55vw;width:33vw;max-width:60%}
 .nl-prog i{flex:1;height:3px;background:rgba(255,255,255,.9)}
@@ -357,7 +357,7 @@ html,body,button,input,textarea{font-synthesis:none}
 .nl-nav{display:flex;align-items:center;gap:1.8vw}
 .nl-nav .nl-back{color:var(--r);font-size:min(2.9vh,1.8vw)}
 .nl-nav .nl-next{color:var(--g);font-size:min(4.2vh,2.6vw)}
-.nl-s{font-family:'DM Sans',system-ui,sans-serif;font-weight:700;text-transform:none;margin-top:2.2vh;font-size:min(1.8vh,1.15vw);opacity:.7;max-width:46vw;line-height:1.2}
+.nl-s{font-family:'DM Sans',system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-top:2.2vh;font-size:min(1.8vh,1.15vw);opacity:.7;max-width:46vw;line-height:1.2}
 .nl-ex{display:flex;flex-wrap:wrap;gap:1vh 2vw;margin-top:2vh;font-size:min(2.2vh,1.4vw)}
 .nl-ex button{opacity:.7}.nl-ex button:hover{opacity:1}
 .nl-copy{position:absolute;left:10vw;right:10vw;bottom:2.4vh;font-size:min(1.7vh,1.1vw);opacity:.45;line-height:1.3;text-transform:none}
@@ -393,7 +393,7 @@ button.sec{color:#fff}
 .nl-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15vw,1fr));gap:3.4vh 2.6vw;align-items:start}
 .nl-sec h4{margin:0 0 1.2vh;font-size:.85em;font-weight:700;color:var(--c);letter-spacing:.04em}
 .nl-sec .nl-o{margin-bottom:.9vh}
-.nl-sec .nl-s{margin-top:1vh;font-size:.8em;max-width:none;text-transform:none}
+.nl-sec .nl-s{margin-top:1vh;font-size:.8em;max-width:none}
 .nl-smf{display:flex;align-items:center;gap:2vw;margin-top:4vh;padding-top:2vh;border-top:2px solid rgba(255,255,255,.88)}
 .nl-smf .nl-next{font-size:min(4.2vh,2.6vw)}
 .nl .nl-in.sm{font-size:inherit;font-weight:700}
@@ -466,3 +466,24 @@ body:not(.riding) #vit,body:not(.riding) #vit2{display:none!important}
 #boot{background:linear-gradient(rgba(8,10,12,.58),rgba(8,10,12,.72)),#0b0d0f url(/assets/ui/opener.webp) center/cover no-repeat}
 
 .nl-resume .rs-prof{position:relative;height:25vh;margin-top:1.4vh}.nl-resume .rs-prof canvas{position:absolute;display:block}#rsprof{left:0;bottom:0;width:100%;height:55%;cursor:pointer;touch-action:none}#rsloupe{top:0;width:30%;height:42%;border:2px solid #29d3e6;border-radius:8px;background:rgba(11,13,15,.78);pointer-events:none}
+
+/* Menue (Einstellungen): einheitliche Zeilenliste, kleine Ueberschriften, Werte rechts in DM Sans */
+.nl-set .nl-sm{font-size:min(2.5vh,1.55vw)}
+.nl-set .nl-smh{gap:1.6vw;margin-bottom:2.6vh;font-family:'DM Sans',system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:min(1.7vh,1.05vw);opacity:.8}
+.nl-set .nl-smh .nl-trail{font-family:inherit;font-size:min(2.4vh,1.5vw);letter-spacing:.08em;color:var(--g)}
+.nl-set .nl-cols{gap:3.2vh 3vw;grid-template-columns:repeat(3,1fr)}
+.nl-set .nl-sec h4{font-family:'DM Sans',system-ui,sans-serif;font-weight:700;font-size:min(1.55vh,.95vw);letter-spacing:.16em;text-transform:uppercase;color:var(--c);margin:0 0 .6vh;padding-bottom:.9vh;border-bottom:1px solid rgba(255,255,255,.28)}
+.nl-set .nl-sec .nl-o{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:1.2vw;margin:0;padding:.85vh 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:.74em;text-align:left;line-height:1.05!important}
+.nl-set .nl-sec .nl-o small{display:inline;margin:0;font-size:.62em;opacity:.78;white-space:nowrap;text-align:right;color:#fff}
+.nl-set .nl-sec .nl-o.sel small{color:var(--g);opacity:.95}
+.nl-set .nl-sec .nl-o.lock small{opacity:.5}
+.nl-set .nl-sec .nl-o:hover small{color:#8cf33c}
+.nl-set .nl-sec .nl-s{margin-top:1.1vh;font-size:min(1.45vh,.9vw);line-height:1.35;opacity:.65}
+.nl-set .nl-sec .nl-in.sm{font-size:.74em;padding:.7vh 0;border-bottom:1px solid rgba(255,255,255,.28)}
+.nl-set .nl-sec.tr{grid-column:1/-1}
+.nl-set .nl-two{columns:3;column-gap:3vw}
+.nl-set .nl-smf .nl-back{font-family:'DM Sans',system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:min(1.7vh,1.05vw)}
+@media (max-width:900px){.nl-set .nl-cols{grid-template-columns:1fr}.nl-set .nl-two{columns:1}}
+#proflupe{position:fixed;transform:none;z-index:4}body.phone #proflupe{display:none!important}
+/* Menue offen: Tacho, Pulsuhr, Streckenprofil und Lupe ausblenden */
+body:has(#overlay[style*="flex"]) :is(#prof,#proflupe,#mini,.tw,#stats,#hint,#sec,#grp,#off,#toast){visibility:hidden!important}
