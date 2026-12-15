@@ -544,3 +544,6 @@ body:not(.riding) #vit,body:not(.riding) #vit2{display:none!important}
 
 .nl-pos{display:flex;align-items:center;gap:1.2vw;margin:1.6vh 0 .4vh;font-size:min(2.2vh,1.4vw);color:#fff}.nl-pos span{white-space:nowrap}.nl-pos b{color:#8cf33c}.nl-pos input{flex:1;accent-color:#8cf33c;min-width:120px}
 .nl-ex .nl-pos{flex:1 1 100%}
+
+/* Ladebild: Foto als Hintergrund, dunkel abgedunkelt damit Logo und Balken lesbar bleiben */
+#boot{background:linear-gradient(rgba(8,10,12,.58),rgba(8,10,12,.72)),#0b0d0f url(/assets/ui/opener.webp) center/cover no-repeat}

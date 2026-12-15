@@ -1230,7 +1230,7 @@ if(FERN_RAW&&RT.alp){(function(){
 
 // ================= Wege =================
 function ribbon(i0,i1,wScale,mat,vLen,lift){
-  const cnt=i1-i0+1,C5=5,pos=new Float32Array(cnt*C5*3),uv=new Float32Array(cnt*C5*2),cl=new Float32Array(cnt*C5*3),idx=[];
+  const cnt=i1-i0+1,C5=5,pos=new Float32Array(cnt*C5*3),uv=new Float32Array(cnt*C5*2),cl=new Float32Array(cnt*C5*3),art=new Float32Array(cnt*C5),idx=[];
   for(let k=0;k<cnt;k++){
     const i=i0+k,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),w=HW[i]*wScale;
     const sh=1-0.55*STEEP[i];
@@ -1241,12 +1241,13 @@ function ribbon(i0,i1,wScale,mat,vLen,lift){
       if(useDem){const gg=gnd(x,z)+lift+0.08;pos[o*3+1]=Math.min(PY[i]+lift+0.6,Math.max(PY[i]+lift-0.6,gg));}
       uv[o*2]=(t+1)/2;uv[o*2+1]=i*SEG/vLen;
       cl[o*3]=sh;cl[o*3+1]=sh*0.93;cl[o*3+2]=sh*0.86;
+      art[o]=(mat===trailMat&&ROUTE&&!(RT&&RT.isl))?Math.max(0,Math.min(1,0.3+0.9*STEEP[i]+0.45*Math.sin(sd*0.043+1.3)*Math.sin(sd*0.0171+0.4)))*Math.min(1,Math.min(c,C5-1-c)*0.9+0.15):0;   // Wurzelnetz im Wegbelag: steile Abschnitte dicht, flache lockerer, am Wegrand ausgeblendet
     }
     if(k<cnt-1)for(let c=0;c<C5-1;c++){const a=k*C5+c,b=a+1,d=a+C5,e=d+1;idx.push(a,b,d,b,e,d);}
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('color',new THREE.BufferAttribute(cl,3));
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('color',new THREE.BufferAttribute(cl,3));if(mat===trailMat)g.setAttribute('aRt',new THREE.BufferAttribute(art,1));
   g.setIndex(idx);g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m;
 }
@@ -1262,6 +1263,14 @@ if(RT&&RT.isl){   // Island: kein Foto, sondern ungleichmaessiger grauer Basaltk
 else applyPhoto(trailMat,'forest_ground_04',1,1.6,{arm:true,color:new THREE.Color(1.25,1.2,1.15),onDiffuse:()=>{
   trailMat.alphaMap=canvasTex(64,4,(g,w,h)=>{const ag=g.createLinearGradient(0,0,w,0);ag.addColorStop(0,'#000');ag.addColorStop(0.2,'#fff');ag.addColorStop(0.8,'#fff');ag.addColorStop(1,'#000');g.fillStyle=ag;g.fillRect(0,0,w,h);},true);
   trailMat.alphaMap.encoding=THREE.LinearEncoding;trailMat.needsUpdate=true;}});
+if(ROUTE&&!(RT&&RT.isl)){   // Wurzelnetz (aus dem Foto-Scan roots_path_1, in Spielfarben) flach in den Wegbelag der Trails gemischt
+  const rnT=TL.load(ASSETS+'models/rootnet.webp');rnT.wrapS=rnT.wrapT=THREE.MirroredRepeatWrapping;rnT.anisotropy=8;const rnU={value:rnT};
+  const ob=trailMat.onBeforeCompile,ck=trailMat.customProgramCacheKey;
+  trailMat.onBeforeCompile=function(sh,rr){if(ob)ob.call(trailMat,sh,rr);sh.uniforms.uRoot=rnU;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aRt;varying float vRt;varying vec3 vRWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRt=aRt;vRWp=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uRoot;varying float vRt;varying vec3 vRWp;').replace('#include <map_fragment>','#include <map_fragment>\n{vec4 rt=texture2D(uRoot,vRWp.xz/1.9);vec3 rc=pow(rt.rgb,vec3(2.2));diffuseColor.rgb=mix(diffuseColor.rgb,rc*1.7,clamp(rt.a*vRt*1.1,0.0,1.0));}');};
+  trailMat.customProgramCacheKey=function(){return (ck?ck.call(trailMat):'')+'rn';};trailMat.needsUpdate=true;
+}
 if(!ROUTE)ribbon(iTrail-2,N,1.7,trailMat,5,0.07);
 else{
   const gravelMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});seaPatch(gravelMat,'gvl',false);
@@ -1775,8 +1784,8 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
       BUMPS.push({s:i*SEG+(Math.random()-0.5)*0.4,o0:o-ex,o1:o+ex,a:Math.min(0.3,0.1+r.r*1.2)});});
     if(RT&&RT.isl)roots.length=0;   // Island: keine Baumwurzeln, nur Steine
     const rm=new THREE.InstancedMesh(rootG,farGrow(new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,bumpMap:barkTex,bumpScale:2.5,side:THREE.DoubleSide}),false),Math.max(1,roots.length));rm.count=roots.length;
-    roots.forEach((r,i)=>{const dxr=Math.cos(r.a)*r.L*0.5,dzr=-Math.sin(r.a)*r.L*0.5,y0=gndM(r.x-dxr,r.z-dzr),y1=gndM(r.x+dxr,r.z+dzr),th=Math.min(r.r,0.095),sw=Math.max(0.8,Math.min(1.8,r.L*0.8+th*4));   // Wurzel folgt dem Hang; Staerke haengt an der Laenge (dick = lang, wie im Wald)
-      DUM.rotation.order='YZX';DUM.rotation.set(0,r.a,Math.atan2(y1-y0,Math.max(0.5,r.L))*0.95);DUM.position.set(r.x,(y0+y1)/2,r.z);DUM.scale.set(sw,sw,(i&1)?-sw:sw);DUM.updateMatrix();DUM.rotation.order='XYZ';rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.34+r.t*0.13,0.29+r.t*0.11,0.24+r.t*0.09));});   // weniger Rotstich: graubraune Rinde
+    roots.forEach((r,i)=>{const dxr=Math.cos(r.a)*r.L*0.5,dzr=-Math.sin(r.a)*r.L*0.5,y0=gndM(r.x-dxr,r.z-dzr),y1=gndM(r.x+dxr,r.z+dzr),th=Math.min(r.r,0.095),sw=Math.max(0.7,Math.min(1.5,r.L*0.7+th*3));   // Wurzel folgt dem Hang; Staerke haengt an der Laenge (dick = lang, wie im Wald)
+      DUM.rotation.order='YZX';DUM.rotation.set(0,r.a,Math.atan2(y1-y0,Math.max(0.5,r.L))*0.95);DUM.position.set(r.x,(y0+y1)/2-sw*0.02,r.z);DUM.scale.set(sw,sw*0.5,(i&1)?-sw:sw);DUM.updateMatrix();DUM.rotation.order='XYZ';rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.34+r.t*0.13,0.29+r.t*0.11,0.24+r.t*0.09));});   // weniger Rotstich: graubraune Rinde
     rm.castShadow=false;rm.receiveShadow=true;rm.frustumCulled=false;scene.add(rm);
     if(RT&&RT.isl){for(let i=stones.length-1;i>=0;i--){if(i%3)stones.splice(i,1);else{const r=stones[i];r.w*=0.5;r.hh*=0.5;}}}   // Island: wenige, kleine Steine (keine dicken Waldfindlinge)
     const sm=new THREE.InstancedMesh(stoneG,rockMat(),Math.max(1,stones.length));sm.count=stones.length;
@@ -1785,7 +1794,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
     if(UGL){   // Realistische Untergruende: Wurzelboden auf Trails, Schotter auf Forstwegen und steilen Abfahrten, Felsbrocken daneben (nur in Fahrnaehe sichtbar)
       const UP=new THREE.Vector3(0,1,0),QN=new THREE.Quaternion(),QY=new THREE.Quaternion(),NV=new THREE.Vector3(),ONE=new THREE.Vector3(),UC=new THREE.Color();
       const vars=[];const mk=(list,max)=>list.slice(0,max).map(v=>{const o={g:v.g,m:v.m,k:v.k,pl:[]};vars.push(o);return o;});
-      const VR=[],VG=mk(UGL.gp,IOSX?3:5),VS=mk(UGL.gs,IOSX?5:8);
+      const VR=[],VG=[],VS=mk(UGL.gs,IOSX?5:8);
       const put=(V,x,z,yoff,yaw,sc,col)=>{
         const y0=gndM(x,z),gx=gndM(x+0.5,z)-y0,gz=gndM(x,z+0.5)-y0;NV.set(-gx/0.5,1,-gz/0.5).normalize();
         QN.setFromUnitVectors(UP,NV);QY.setFromAxisAngle(UP,yaw);QN.multiply(QY);
@@ -1819,7 +1828,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
             const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=0.28+Math.pow(rnd(),1.6)*0.5,sc=tw/dim;
             const o=(rnd()*2-1)*HW[i]*0.9,x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG,b=0.74+rnd()*0.2;
             const e=put(V,x,z,-0.2*tw,rnd()*6.283,sc,UC.setRGB(b*0.82,b*0.75,b*0.67));e.s=s;
-            if(tw>0.34)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:0.05+tw*0.25});
+            if(tw>0.34)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:tw>0.5?0.3+tw*0.5:0.05+tw*0.25,q:tw>0.5?1:0});
           }
           nE=s+(7+rnd()*9)*(PRET[i]?0.9:1);
         }
@@ -1829,7 +1838,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
             const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=(0.32+rnd()*0.5)*(1+0.5*stp),sc=tw/dim;
             const o=(rnd()<0.5?-1:1)*HW[i]*(0.45+rnd()*0.9),x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG,b=0.75+rnd()*0.2;
             const e=put(V,x,z,-0.03*sc/0.5,rnd()*6.283,sc,UC.setRGB(b*0.82,b*0.75,b*0.67));e.s=s;
-            if(tw>0.5)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:0.12+tw*0.6});
+            if(tw>0.45)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:0.3+tw*0.55,q:1});
           }
           nS=s+(5+rnd()*7)/Math.min(1.6,W_STONE+0.5);
         }
@@ -1839,7 +1848,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
             const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=0.55+rnd()*0.4,sc=tw/dim;
             const o=-w/2+(q+0.5)*w/n+(rnd()-0.5)*0.2,x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*0.7,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*0.7,b=0.8+rnd()*0.2;
             const e=put(V,x,z,-0.3*tw,rnd()*6.283,sc,UC.setRGB(b*0.68,b*0.62,b*0.55));e.s=s;
-            BUMPS.push({s:s,o0:o-tw*0.5-0.15,o1:o+tw*0.5+0.15,a:0.3+tw*0.3});
+            BUMPS.push({s:s,o0:o-tw*0.5-0.15,o1:o+tw*0.5+0.15,a:0.4+tw*0.45,q:1});
           }
           nT=s+110+rnd()*180;
         }
@@ -1914,10 +1923,10 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
     if(TABS.length){   // Tables als Erdhuegel mit Rampe, Plateau und Landung
       const P=[],U=[],I=[],S={};let vi=0;
       TABS.forEach(t=>{const n=Math.round((t.L+0.2)/0.4);
-        for(let k=0;k<=n;k++){const ss=t.s0+k*0.4,hh=tabH(ss);sample(ss,S);const ii=Math.min(N-1,Math.floor(ss/SEG)),hw=Math.max(1.1,Math.min(1.5,HW[ii]*0.9)),rx=-Math.cos(S.h),rz=Math.sin(S.h);
-          [[-(hw+0.8),0],[-hw,1],[hw,1],[hw+0.8,0]].forEach(q=>{const x=S.x+rx*q[0],z=S.z+rz*q[0];P.push(x,gndM(x,z)+(q[1]?hh+0.02:-0.04),z);U.push(q[0]/2,ss/2);});
-          if(k<n){const b0=vi;for(let c=0;c<3;c++){I.push(b0+c,b0+c+4,b0+c+1,b0+c+1,b0+c+4,b0+c+5);}}
-          vi+=4;}
+        for(let k=0;k<=n;k++){const ss=t.s0+k*0.4,hh=tabH(ss);sample(ss,S);const ii=Math.min(N-1,Math.floor(ss/SEG)),hw=Math.max(1.1,Math.min(1.5,HW[ii]*0.9))*(1+0.16*Math.sin(ss*1.7+t.s0)+0.1*Math.sin(ss*4.1)),rx=-Math.cos(S.h),rz=Math.sin(S.h),hv=1+0.09*Math.sin(ss*2.3+t.s0*0.7)+0.05*Math.sin(ss*6.1),wl=1.5+0.5*Math.sin(ss*1.3+1.0),wr=1.5+0.5*Math.sin(ss*1.1+4.0);
+          [[-(hw+wl),0],[-hw*0.8,0.78],[-hw*0.35,1],[hw*0.35,1],[hw*0.8,0.78],[hw+wr,0]].forEach(q=>{const x=S.x+rx*q[0],z=S.z+rz*q[0];P.push(x,gndM(x,z)+(q[1]?hh*hv*q[1]+0.02:-0.04),z);U.push(q[0]/2,ss/2);});
+          if(k<n){const b0=vi;for(let c=0;c<5;c++){I.push(b0+c,b0+c+6,b0+c+1,b0+c+1,b0+c+6,b0+c+7);}}
+          vi+=6;}
       });
       const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));tg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));tg.setIndex(I);tg.computeVertexNormals();
       const tm2=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({map:texDirt,color:new THREE.Color().setRGB(cDirt[0]*1.5,cDirt[1]*1.5,cDirt[2]*1.5),roughness:1,side:THREE.DoubleSide}));tm2.receiveShadow=true;tm2.castShadow=false;tm2.frustumCulled=false;scene.add(tm2);
