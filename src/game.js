@@ -1,14 +1,12 @@
 /* MIWORU - © 2026 Lars Kröger. Alle Rechte vorbehalten. Kopie, Weitergabe und Weiterverwendung ohne schriftliche Genehmigung untersagt. */
 // MIWORU – Spielcode (Stand Prototyp 0.6).
 // Noch eine einzige Datei; wird schrittweise in Module aufgeteilt (Strecke, Gelände, Vegetation, Figuren, HUD).
-import {ICON,icn} from './icons.js';
 import './legacycolor.js';
 import * as THREE from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import './style.css';
-import { makeVan } from './van.js';
 import { straightenLegs } from './deerpose.js';
 import { makeGroup, GROUP_COLORS } from './group.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -17,7 +15,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Trainer, ClickPad, HeartRate, BLE_OK, DIAG } from './ble.js';
-import { Rec, downloadTCX, shareTCX } from './strava.js';
+import { Rec, shareTCX } from './strava.js';
 import { AUDIO } from './audio.js';
 import MITT1 from './routes/mittwochsrunde.json';
 import MIW from './routes/miworu.json';
@@ -41,7 +39,7 @@ let RKEY=new URLSearchParams(location.search).get('route');
 let PAYWALL=null;   // gewuenschte, noch gesperrte Strecke: es startet MIWORU und das Freischalt-Fenster oeffnet sich
 if(LOCKED.indexOf(RKEY)>=0&&!(await checkPass())){PAYWALL=RKEY;RKEY=null;}
 if(!RKEY&&!PAYWALL){const _pool=hasPass()?['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund']:['tour2'];RKEY=_pool[Math.floor(Math.random()*_pool.length)];}   // Startbild: ohne ?route= fliegt die Kamera ueber eine zufaellige Strecke (ohne Support-Zugang nur die freie)
-const GPX_ID=null,CUSTOM=null;   // eigene GPX-Strecken gibt es nicht mehr
+const GPX_ID=null;   // eigene GPX-Strecken gibt es nicht mehr
 const RT=RKEY==='halde'?null:(ROUTES[RKEY]||ROUTES.tour2);   // Standard: die Tour vom 5.10.2022; andere Strecken nur noch per URL (?route=halde|mittwoch) für Entwicklung
 const ROUTE=!!RT,MITT=RT?RT.data:MITT1;
 const WILD=(['tour2','mittwoch','halde','dortmund','hagen','hagen2'].indexOf(RKEY)>=0||RKEY==null)?'root':RKEY==='hemer'?'stone':'mix';   // Charakter der Abfahrten: Wurzelstrecke (Halde, Dortmund, Hagen), Steinstrecke (Hemer), sonst gemischt
@@ -113,7 +111,6 @@ function islColor(x,z,el,sl){
 // Kegelförmige Halde: Fuß bei RBASE, Gipfelplateau bei RTOP, 90 m Höhenunterschied (55,8 -> 145,8 m ü. NHN)
 const HTOP=90,RTOP=62,RBASE=340,KR=(RBASE-RTOP)/HTOP,SEG=2,NHN0=(RT&&RT.nhn0!==undefined)?RT.nhn0:55.8;
 const TRACK_NAME='Halde Großes Holz · Uphill + Trail „Highway“';
-const SECN=ROUTE?['Asphaltweg','Schotterweg','Trail']:['Anfahrt am Haldenfuß','Uphill · Asphalt','Zwischenplateau · Blauer Leuchtmarker','Uphill · Asphalt','Gipfelplateau · 145,8 m ü. NHN','Trail „Highway“'];
 const PLACE=ROUTE?RT.label+(((RT.custom?'GPX':(RT.place||'Bergkamen'))===RT.label)?'':' · '+(RT.custom?'GPX':(RT.place||'Bergkamen'))):'Halde Großes Holz · Bergkamen';
 const coneH=r=>HTOP*clamp((RBASE-r)/(RBASE-RTOP),0,1);
 
@@ -1037,7 +1034,7 @@ function textTex(txt,bg,fg){
 
 await BOOT('Gelände wird gebaut',25);
 // ================= Gelände =================
-const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cForest=L3(0x3d4a25),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cRough=L3(0x2b2019),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70),cBas=L3(0x2f2a25),cBasL=L3(0x5a5148),cMossI=L3(0x4f5b2e),cMossI2=L3(0x7a8442),cScoria=L3(0x5a3526),cScor2=L3(0x7a432c),cBrnW=L3(0x6d5538),cMossG1=L3(0x5b6040),cMossG2=L3(0x8d9269),cOchre=L3(0x8f6d2f),cRust=L3(0x7a3f26),cYel=L3(0xa8934a);   // Island: Basalt, Geroell, Moos, rote Schlacke
+const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cForest=L3(0x3d4a25),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70);
 function forestD(x,z){
   if(RT&&RT.isl)return 0;   // Island: kein Wald
   if(ROUTE){
@@ -1745,7 +1742,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
     // Kleinteile (Wurzeln, Steine) wachsen mit der Entfernung leicht an: sonst sind sie unter einem Pixel gross und tauchen erst kurz vor dem Rad auf
     const farGrow=(m,full)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n vec3 ip_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float k_=1.0+clamp((distance(ip_,cameraPosition)-22.0)/60.0,0.0,1.0)*'+(full?'0.9':'0.5')+';\n'+(full?'transformed*=k_;':'transformed.yz*=k_;')+'\n#endif');};m.customProgramCacheKey=()=>'fg'+(full?1:0);return m;};
     const rockMat=()=>farGrow(new THREE.MeshStandardMaterial({roughness:0.93,color:(RT&&RT.isl)?0x5c5650:0xa89f94,map:window.__rockTex,bumpMap:window.__rockTex,bumpScale:2.2}),true);
-    const roots=[],stones=[],jumps=[],edges=[],hw0=i=>HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7);
+    const roots=[],stones=[],edges=[],hw0=i=>HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7);
     let curI=0;{const _rp=roots.push.bind(roots);roots.push=function(o){o.i=curI;return _rp(o);};}   // Wegpunkt je Wurzel merken (fuer verlaessliches Ruetteln)
     for(let i=(ROUTE?0:iTrail);i<N;i++){curI=i;
       if(ROUTE&&SURF[i]===0)continue;
@@ -2183,7 +2180,7 @@ const wheels=[];
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.12,10),mFrame);hub.rotation.z=Math.PI/2;g.add(hub);
   bike.add(g);wheels.push(g);
 });
-const bR=V3(0,0.36,-0.56),bF=V3(0,0.36,0.6),bBB=V3(0,0.33,-0.08),bS=V3(0,0.96,-0.3),bST=V3(0,0.72,-0.22),bHT=V3(0,0.98,0.4),bHB=V3(0,0.8,0.45);
+const bR=V3(0,0.36,-0.56),bBB=V3(0,0.33,-0.08),bS=V3(0,0.96,-0.3),bST=V3(0,0.72,-0.22),bHT=V3(0,0.98,0.4),bHB=V3(0,0.8,0.45);
 [[bR,bBB,0.022,mFrame],[bR,bST,0.016,mFrame],[bBB,bS,0.024,mFrame],[bST,bHT,0.028,mAccent],[bBB,bHB,0.036,mAccent],[bHT,bHB,0.032,mFrame],[V3(0,0.62,-0.19),V3(0,0.47,-0.03),0.02,mMetal]]
   .forEach(t=>setTube(tube(t[3],t[2],bike),t[0],t[1]));
 [-1,1].forEach(sd=>{setTube(tube(mGold,0.018,bike),V3(sd*0.055,0.78,0.455),V3(sd*0.055,0.58,0.53));setTube(tube(mFrame,0.024,bike),V3(sd*0.055,0.58,0.53),V3(sd*0.055,0.36,0.6));});
@@ -2690,7 +2687,6 @@ function setMoonAmb(on){   // Ambiente Mondschein: Licht und Nightride-Look gehe
   else{NIGHT_MAN=false;NIGHT=NIGHT_AUTO&&!NIGHT_SUP;try{localStorage.setItem('miworu_night','0');}catch(_){}}
   AMB_SUNNY=!on;wxSaveFlags();wxApply();nightApply();hintHud.k=null;
 }
-let ambLogoT=0;
 function ambLogo(){   // Ambiente gewechselt: statt Text das passende Logo 2 s einblenden
   toastEl.textContent='Ambiente: '+(NOIR?'Schwarzweiß (Licht an, dunkel, hoher Kontrast, Horror)':WXMOON?'Mondschein (Licht an, kühles Mondlicht, Nebelschwaden)':WXSNOWM?'Schnee (leichter Schneefall)':WXAUTM?'Herbst (Laubfarben, fallendes Laub)':WXSTORM?'Gewitter (Sturm, Starkregen, Blitze, Böen mit Laub)':WXFIX?'Regen (leichter Regen)':WXLIVE?'Live (wird geladen …)':'Sonnig (Sonne scheint, je nach Tageszeit)');
   toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1500);
@@ -2723,7 +2719,7 @@ function cycleWX(){   // Aus -> Live -> Schlecht (leichter, dauerhafter Nieselre
   if(NOIR){setMoonAmb(false);cycleWXFinish();return;}   // Schwarzweiss -> Sonnig: Licht aus, Tagesmodus
   if(WXMOON){setNoirAmb();cycleWXFinish();return;}   // Mondschein -> Schwarzweiss
   if(WXSNOWM&&MW){WXSNOWM=false;if(SEAS!==0)seasonSet(0);setMoonAmb(true);cycleWXFinish();return;}   // Schnee -> Mondschein (nur Bergkamen): Licht an
-  const wasSeason=WXSNOWM||WXAUTM||WXLSNOW,hadNight=NIGHT;
+  const wasSeason=WXSNOWM||WXAUTM||WXLSNOW;
   if(WXSNOWM){WXSNOWM=false;}else if(WXAUTM){WXAUTM=false;WXSNOWM=true;}else if(!WXLIVE&&!WXFIX&&!WXSTORM){WXLIVE=true;}else if(WXLIVE){WXLIVE=false;WXFIX=true;}else if(WXFIX){WXFIX=false;WXSTORM=true;}else{WXSTORM=false;WXAUTM=true;}
   WXLSNOW=false;WXLSTORM=false;WXC=0;WXR=1;
   try{localStorage.setItem('miworu_wxl',WXLIVE?'1':'0');localStorage.setItem('miworu_wxfix',WXFIX?'1':'0');localStorage.setItem('miworu_wxstorm',WXSTORM?'1':'0');localStorage.setItem('miworu_wxsnow',WXSNOWM?'1':'0');localStorage.setItem('miworu_wxaut',WXAUTM?'1':'0');}catch(_){}
@@ -2735,7 +2731,7 @@ function cycleWX(){   // Aus -> Live -> Schlecht (leichter, dauerhafter Nieselre
 if(WXLIVE)setTimeout(wxFetch,600);else if(WXFIX||WXSTORM){WX=2;setTimeout(wxApply,600);}
 
 // ================= Zustand, Eingabe, Physik =================
-const M=95,CDA=0.38,RHO=1.2,GRAV=9.81,PMAX=300,BRAKE=260;
+const M=95,CDA=0.38,RHO=1.2,GRAV=9.81,BRAKE=260;
 const keys={};
 let running=false,inputMode='keyboard',st;
 const trainer=new Trainer(),click=new ClickPad(),hrm=new HeartRate(),REC=new Rec(),VIT={hr:0,kcal:0};let paused=false,gear=0,bleMsg='',lastMenu=null;   // gear: virtuelle Schaltung = Widerstand in %-Steigung (+/-)
@@ -2781,7 +2777,7 @@ click.onNote=t=>{toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(
 let bleKey='';
 const bleChange=()=>{document.body.classList.toggle('trainer',!!trainer.connected);if(trainer.connected)inputMode='trainer';else if(inputMode==='trainer')inputMode='keyboard';const ck=click.connected+'|'+click.devs.length;if(bleKey.indexOf(ck)<0&&bleMsg.indexOf('Click')===0)bleMsg='';const k=trainer.connected+'|'+ck+'|'+bleMsg;if(k===bleKey)return;bleKey=k;if(ov.style.display!=='none'&&lastMenu&&!helpOpen)menu(lastMenu[0],lastMenu[1]);};
 trainer.onChange=bleChange;click.onChange=bleChange;   // nur noch Lenkeransicht (Cockpit)
-const CK_STAND=[1,3,0,900,30];const COCK=1;
+const CK_STAND=[1,3,0,900,30];
 // Neuer Lenker: leichtes Filmkorn ueber dem Lenker und ein sich drehender Stollenreifen (Draufsicht), beides deckungsgleich mit dem Lenkerbild
 const CKT=document.createElement('div'),CKG=document.createElement('div'),CKM=document.createElement('div'),CKS=document.createElement('div'),CKD=document.createElement('div'),CKP=document.createElement('div'),CKW=document.createElement('div');
 CKW.className='ckfx';CKW.id='ckwrap';CKW.style.display='none';document.getElementById('cockpit').after(CKW);
@@ -3032,7 +3028,6 @@ function update(dt){
   if(AUDIO.on&&AUDIO.suspended&&st.t>3&&!update.sndT){update.sndT=1;toastEl.textContent='Sound aktivieren: einmal klicken oder eine Taste drücken';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),4000);}
   {const fd=forestD(PX[i],PZ[i]);CKENV.fd=fd;CKENV.gr=GR[i];CKENV.surf=SURF[i];CKENV.pud=!!update.inPud;CKENV.mud=!!(update.inPud&&update.muddy);AUDIO.update(dt,{running:true,v:st.v,surf:SHK.air?-1:SURF[i],pedal:st.power>20?1:0,brake:!!down,forest:fd,rain:WXS.rain,day:WXS.day,night:NIGHT,pud:!!update.inPud,lat:update.lat||0});}
   updateJoggers(dt);updateWildlife(dt);updateVans(dt);updateGroup(dt);
-  const steer=(right?1:0)-(left?1:0);
   // Automatische Lenkung (Rollentrainer wie D100 oder KICKR können nicht lenken): Lenker und Neigung folgen dem
   // Streckenverlauf, Ausweichen übernimmt das Spiel. Auf Asphalt/Schotter fährt das Rad rechts (Gegenverkehr links),
   // auf dem Trail mittig; vor Hindernissen (Joggerinnen) weicht es rechtzeitig aus.
@@ -3067,7 +3062,7 @@ if(ROUTE){
   for(let i=0;i<=N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i]);}
   MCX=(x0+x1)/2;MCZ=(z0+z1)/2;MS=164/Math.max(x1-x0,z1-z0);
 }
-const SURFCOL=['#e6e6e6','#d9c27a','#8cf33c'],SURFFILL=['rgba(230,230,230,0.8)','rgba(217,194,122,0.85)','rgba(245,165,36,0.9)'];
+const SURFCOL=['#e6e6e6','#d9c27a','#8cf33c'];
 const miniBase=document.createElement('canvas');miniBase.width=miniBase.height=180;
 (function(){
   const g=miniBase.getContext('2d');
@@ -3142,9 +3137,7 @@ function drawHud(){
 let HM=90;
 if(ROUTE){HM=0;for(let i=0;i<N;i++)HM+=Math.max(0,PY[i+1]-PY[i]);HM=Math.round(HM/10)*10;}
 const ov=document.getElementById('overlay');
-function routeBtns(){return '';}   // nur eine Strecke im Spiel
 function mineHtml(wiz){   // Streckenliste (wiz: im Start-Assistenten, aktuelle Strecke = "gewaehlt", alle anderen "Waehlen"): feste Strecken + eigene GPX-Strecken (Zusatzstrecken)
-  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const cur=GPX_ID?'gpx_'+GPX_ID:(!ROUTE?'halde':(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2'));
   const base=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['alpen','Sölden'],['iceland','Iceland']];
   const RS={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',983]};   // km und Hoehenmeter wie im Startbild (nach Aenderung einer Strecke neu auslesen)
@@ -3437,7 +3430,7 @@ function menu(title,sub){
         document.querySelectorAll('.nl-pi').forEach(pi=>{const go=e=>{e.stopPropagation();e.preventDefault();if(!document.querySelector('.vidmod'))openVideo(pi.getAttribute('data-video'));};pi.onclick=go;});   // Video startet erst beim Klick
         document.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-rk');if(LOCKED.indexOf(k)>=0&&!hasPass()){showUnlock(k);return;}WIZ.rk=k;R();});
         const ib=()=>{document.querySelectorAll('#nlinfo [data-video]').forEach(b=>b.onclick=()=>openVideo(b.getAttribute('data-video')));};ib();
-        const inf=document.getElementById('nlinfo'),rw=document.querySelector('.nl-row');   // Rollover: rechts erscheinen Daten und Play-Knopf der Strecke unter dem Zeiger
+        const inf=document.getElementById('nlinfo');   // Rollover: rechts erscheinen Daten und Play-Knopf der Strecke unter dem Zeiger
         let hT=0,shown=rk;   // Anzeige bleibt stehen und wechselt erst nach kurzer Verweildauer, damit man mit der Maus zum Play-Knopf wandern kann
         document.querySelectorAll('[data-rk]').forEach(b=>{b.onmouseenter=()=>{const k=b.getAttribute('data-rk');clearTimeout(hT);if(k===shown)return;hT=setTimeout(()=>{shown=k;inf.innerHTML=infoOf(k);ib();},320);};b.onmouseleave=()=>clearTimeout(hT);});
         inf.onmouseenter=()=>clearTimeout(hT);};
@@ -3535,7 +3528,7 @@ function sample(s,o){
   o.h=HS[i]+wrapA(HS[Math.min(i+1,N)]-HS[i])*f;
   o.x=lerp(PX[i],PX[i+1],f)+Math.sin(o.h)*e;o.y=lerp(PY[i],PY[i+1],f);o.z=lerp(PZ[i],PZ[i+1],f)+Math.cos(o.h)*e;
 }
-const camT=new THREE.Vector3(),lookT=new THREE.Vector3(),lookC=new THREE.Vector3(0,60,0),ctr=new THREE.Vector3();
+const lookT=new THREE.Vector3(),lookC=new THREE.Vector3(0,60,0),ctr=new THREE.Vector3();
 let camInit=false,BRK=0,yawC=0;
 const OR=ROUTE?{cx:MCX,cz:MCZ,r:1000,h:420,ly:55,cr:260}:{cx:0,cz:0,r:540,h:170,ly:58,cr:120};
 const RAIN_N=900,rainG=new THREE.BufferGeometry(),rainP=new Float32Array(RAIN_N*6),rainS=new Float32Array(RAIN_N*3);
@@ -3589,7 +3582,7 @@ function mkPts(n,tex,additive){
 const T_LEAF=softTex('leaf'),T_SOFT=softTex('soft');
 const FALL=mkPts(1500,T_LEAF,false),FALL_PH=new Float32Array(1500).map(()=>Math.random()*6.283),FALL_REST=new Float32Array(1500);   // FALL_REST: Herbstlaub bleibt nach der Landung einige Sekunden auf dem Boden liegen
 const DUST=mkPts(110,T_SOFT,false),DUST_V=new Float32Array(110*3),DUST_L=new Float32Array(110),DUST_A=new Float32Array(110);let dustI=0,dustAcc=0;
-let SEAS=0,SPD=0;const SEAN=['Standard','Herbst','Winter'];
+let SEAS=0,SPD=0;
 // ---- Gewitter: Boeen (Wind), Blitz-Flash, Laub im Sturm ----
 const WIND={k:0,g:0,x:0,z:0,dir:0,gt:0,dur:3,pk:1,next:2,lt:5};
 const FLASH=document.createElement('div');FLASH.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:4;background:#e2e8ff;opacity:0;transition:opacity .07s linear';document.getElementById('wrap').appendChild(FLASH);
@@ -3897,7 +3890,7 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
     const flat=(x0,z0,x1,z1,ww,col,y0,y1)=>{const ddx=x1-x0,ddz=z1-z0,ll=Math.hypot(ddx,ddz)||1,nn=[-ddz/ll*ww/2,ddx/ll*ww/2];
       [[x0+nn[0],y0,z0+nn[1]],[x0-nn[0],y0,z0-nn[1]],[x1+nn[0],y1,z1+nn[1]],[x0-nn[0],y0,z0-nn[1]],[x1-nn[0],y1,z1-nn[1]],[x1+nn[0],y1,z1+nn[1]]].forEach(v=>{MP.push(v[0],v[1],v[2]);MC.push(col[0],col[1],col[2]);});};
     roadSegs.forEach(L=>{
-      const q=L[1],ex=L[2]||{},w=ex.w||5,hw=ex.h,paved=!ex.u&&hw!=='service'||(hw==='service'&&!ex.u);
+      const q=L[1],ex=L[2]||{},w=ex.w||5,hw=ex.h;
       if(ex.u||ex.br)return;
       const pts=[];for(let i=0;i+3<q.length;i+=2){const ax=q[i],az=q[i+1],bx=q[i+2],bz=q[i+3],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(l/2));for(let t=(i?1:0);t<=n;t++)pts.push([ax+(bx-ax)*t/n,az+(bz-az)*t/n]);}
       const mid=(hw==='primary'||hw==='secondary'||hw==='tertiary'||hw==='trunk'||(hw==='unclassified'&&w>=5.4)),edge=(hw==='primary'||hw==='secondary'||hw==='trunk'),kerb=(hw==='residential'||hw==='living_street'||hw==='tertiary')&&w>=4;   // nur echte Strassen, keine Zufahrten

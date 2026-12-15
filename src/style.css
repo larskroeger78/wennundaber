@@ -26,11 +26,6 @@ button:disabled{background:rgba(255,255,255,.08);color:#888;cursor:not-allowed}
 
 #cockpit,#cockfork{position:absolute;left:50%;bottom:-19.2vw;width:176vw;max-width:none;pointer-events:none;user-select:none;transform-origin:50% 19.1%;will-change:transform}
 body.fpv #prof{bottom:auto;top:58px}
-
-/* Startscreen MIWORU */
-.intro{margin:auto 0;display:flex;align-items:center;gap:clamp(20px,3vw,48px);width:100%;justify-content:center}
-.poster{flex:0 0 auto;height:min(72vh,660px);max-width:38vw;aspect-ratio:361.42/547.35;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6));transform:rotate(-1.6deg)}
-.poster img{display:block;width:100%;height:100%}
 .panel{display:flex;flex-direction:column;gap:9px;flex:1 1 0;min-width:0}
 .panel .by{font-size:17px;letter-spacing:.2em;text-transform:uppercase;color:#8cf33c;font-weight:700}
 .panel h1{margin:0;font-size:clamp(52px,6.5vw,92px);font-weight:800;line-height:.88;letter-spacing:.02em;text-transform:uppercase}
@@ -39,15 +34,11 @@ body.fpv #prof{bottom:auto;top:58px}
 .panel .route span{display:block;font-size:16px;font-weight:500;opacity:.8;letter-spacing:.14em}
 .stats{display:flex;gap:24px;border-top:1px solid rgba(255,255,255,.25);border-bottom:1px solid rgba(255,255,255,.25);padding:5px 0}
 .stats b{font-size:44px;font-weight:800;line-height:1}
-.stats i{font-style:normal;font-size:15px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-left:8px}
-.btns{display:flex;flex-wrap:wrap;gap:6px}
-.btns .bg{flex:1 1 100%;margin-top:5px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.6;border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:2px}
-.btns button{margin:0;font-size:15px;padding:9px 13px;letter-spacing:.05em}
-.btns button.main,button.main{background:#8cf33c;color:#fff;font-size:26px;padding:11px 24px;flex:1 1 0;min-width:0}
+.stats i{font-style:normal;font-size:15px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-left:8px}button.main{background:#8cf33c;color:#fff;font-size:26px;padding:11px 24px;flex:1 1 0;min-width:0}
 .keys{font-size:13px;opacity:.85;margin-top:6px}
-.keys div{margin:3px 0}.keys .kh{font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.9}.keys .note{opacity:.7}
+.keys div{margin:3px 0}.keys .note{opacity:.7}
 .keys b{display:inline-block;min-width:16px;padding:0 4px;text-align:center;border:1px solid rgba(255,255,255,.5);border-radius:3px}
-@media (max-width:860px){.intro{flex-direction:column;gap:12px}.poster{height:26vh}.panel h1{font-size:56px}.stats b{font-size:38px}}
+@media (max-width:860px){.panel h1{font-size:56px}.stats b{font-size:38px}}
 #overlay{overflow-y:auto}
 
 #gear{right:24px;bottom:150px;text-align:right;font-weight:800}
@@ -93,9 +84,7 @@ body.fpv #prof{bottom:auto;top:58px}
 @media (min-width:1px){#hint{gap:4px}#hint button{font-size:11px;letter-spacing:.06em;padding:7px 6px}#hint b{margin-right:3px;min-width:11px;padding:0 2px}}
 @media (max-width:1250px){#hint{gap:2px}#hint button{padding:5px 3px;font-size:9px;letter-spacing:0}#hint b{margin-right:2px;min-width:9px}}
 #hint button:active{background:rgba(245,165,36,.8);color:#111}
-@media (pointer:coarse){#hint button{padding:12px 14px;font-size:14px;min-height:44px}#hint{top:92px;flex-wrap:wrap;max-width:62vw}#menuBtn{top:150px}}   /* iPad: Buttons unter dem Hoehenprofil, damit es per Finger bedienbar ist */
-
-.clog{font:11px/1.35 ui-monospace,Menlo,monospace;text-align:left;white-space:pre-wrap;opacity:.8;margin:8px 0 0;padding:6px 8px;background:rgba(0,0,0,.35);border-radius:6px;max-height:190px;overflow:auto}
+@media (pointer:coarse){#hint button{padding:12px 14px;font-size:14px;min-height:44px}#hint{top:92px;flex-wrap:wrap;max-width:62vw}#menuBtn{top:150px}}   /* iPad: Buttons unter dem Hoehenprofil{font:11px/1.35 ui-monospace,Menlo,monospace;text-align:left;white-space:pre-wrap;opacity:.8;margin:8px 0 0;padding:6px 8px;background:rgba(0,0,0,.35);border-radius:6px;max-height:190px;overflow:auto}
 
 #prof{pointer-events:auto;cursor:pointer;touch-action:none}
 
@@ -105,7 +94,6 @@ body.fpv #prof{bottom:auto;top:58px}
 
 #boot{position:fixed;inset:0;z-index:99;background:#14181c;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:inherit;letter-spacing:.06em;text-transform:uppercase;transition:opacity .5s}
 #boot.off{opacity:0;pointer-events:none}
-.bspin{width:46px;height:46px;border:4px solid rgba(255,255,255,.18);border-top-color:#8cf33c;border-radius:50%;animation:bsp 1s linear infinite}
 @keyframes bsp{to{transform:rotate(360deg)}}
 #bootbar{width:min(320px,70vw);height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
 #bootbar i{display:block;height:100%;width:0;background:#8cf33c;transition:width .4s}
@@ -127,8 +115,6 @@ body.night #cockpit,body.night #cockfork{filter:brightness(.55) saturate(.85)}
 #story .sph{display:block;width:150px;height:150px;object-fit:cover;border-radius:50%;margin:0 auto 10px;border:3px solid #8cf33c}
 #story .sx{position:absolute;right:10px;top:6px;background:none;border:0;color:#fff;font-size:28px;cursor:pointer;opacity:.7}
 #story .sok{width:100%;margin-top:6px}
-.unlock .uchk{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.35;margin-bottom:10px;cursor:pointer}
-.unlock .uchk input{margin-top:3px;flex:none;width:18px;height:18px}
 .unlock #upp{margin-top:10px}
 .unlock .ulinks a{color:#8cf33c}
 @media (pointer:coarse){body.fpv #prof{top:16px}}   /* iPad: Tasten stehen schon unter dem Profil */
@@ -141,13 +127,7 @@ body.night #cockpit,body.night #cockfork{filter:brightness(.55) saturate(.85)}
 #lift b{font-size:34px;letter-spacing:.08em;text-transform:uppercase}
 #lift i{font-style:normal;font-size:20px;opacity:.8}
 
-/* Hilfe: lesbar, scrollbar */
-.panel.helpP{max-width:680px;max-height:92vh}
-.helpP .hscroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:8px;margin:4px 0;text-align:left;flex:1 1 auto;min-height:0}
-.helpP .hs{margin:0 0 16px}
-.helpP .hs h3{margin:0 0 6px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#8cf33c}
-.helpP .hs p{margin:0 0 7px;font-size:15px;line-height:1.5;opacity:.92}
-.helpP .hs b{display:inline-block;min-width:16px;padding:0 5px;text-align:center;border:1px solid rgba(255,255,255,.45);border-radius:3px;font-size:13px}
+/* Hilfe: lesbar{max-width:680px;max-height:92vh}
 #fsx{position:fixed;left:14px;top:14px;z-index:70;display:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.55);color:#fff;font-size:22px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #fsx:active{background:rgba(245,165,36,.85);color:#111}
 
@@ -189,7 +169,7 @@ body.ebike #spd::before{content:'';display:inline-block;width:.31em;height:.5em;
 @media (max-width:900px){#hint [data-act="e"],#hint [data-act="t"]{display:none!important}}
 /* Tablets (iPad alt und neu): weniger Rand, Menue bleibt von oben bis unten scrollbar, groessere Touch-Ziele */
 @media (max-width:1200px){#overlay{padding:4vh 5vw}}
-@media (pointer:coarse){.btns button.sec{padding:12px 15px}.mine button{padding:8px 13px}}
+@media (pointer:coarse){.mine button{padding:8px 13px}}
 #rst{font-size:20px;padding:11px 20px;flex:0 0 auto}   /* Weiterfahren und Neu starten in einer Zeile */
 /* iPad / Tablets (Touch, bis 1200px): Hoehenprofil gross und sichtbar, Minikarte kleiner, Tasten klein und in einer Reihe */
 @media (pointer:coarse) and (max-width:1200px){
@@ -204,7 +184,6 @@ body.ebike #spd::before{content:'';display:inline-block;width:.31em;height:.5em;
 }
 /* Zielscreen: Nochmal fahren + Strava-Knopf in einer Reihe, Hinweistext darunter ueber die volle Breite */
 #stv{flex:2 1 0;font-size:17px;padding:11px 14px;line-height:1.15}
-.btns #stv+.help{flex:1 1 100%;margin:0}
 /* Nickname-Eingabe im Startmenue */
 .nm{margin:12px 0 4px}
 .nm label{display:block;font-size:12px;letter-spacing:.4px;opacity:.7;margin-bottom:5px}
@@ -226,10 +205,6 @@ body.ebike #spd::before{content:'';display:inline-block;width:.31em;height:.5em;
 .stats{align-items:center;flex-wrap:wrap;gap:10px 24px}
 .stats .nm{margin:0 0 0 auto;flex:1 1 170px;max-width:280px}
 .stats .nm input{padding:8px 11px;font-size:15px}
-.btns button#go{font-size:20px;padding:8px 20px;flex:0 1 auto;min-width:150px}
-.btns.small{gap:4px 6px;margin-top:-2px}
-.btns.small .bg{margin-top:2px;font-size:10px}
-.btns.small button.sec{font-size:12px;padding:4px 9px;background:transparent;border-color:rgba(255,255,255,.2);opacity:.85}
 .mine{margin:8px 0 6px;padding:10px 12px 6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px}
 .mine .regnav{margin-bottom:8px}
 .mine .regnav .rgn{font-size:20px;font-weight:800;letter-spacing:.1em;color:#fff}
@@ -247,18 +222,6 @@ body.ebike #spd::before{content:'';display:inline-block;width:.31em;height:.5em;
 
 /* Start-Assistent */
 .wz{gap:12px}
-.wz-dots{display:flex;gap:6px;margin-bottom:2px}.wz-dots i{flex:1;max-width:34px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}.wz-dots i.on{background:#8cf33c}.wz-dots i.cur{background:#8cf33c}
-.wz-q{font-size:clamp(28px,3.6vw,46px);font-weight:800;line-height:1.02;text-transform:uppercase;letter-spacing:.02em}
-.wz-s{opacity:.72;font-size:15px;line-height:1.35;max-width:560px}
-.wz-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
-.wz-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 8px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;cursor:pointer;font-family:inherit;text-align:center;min-height:104px}
-.wz-t .wz-i{font-size:34px;line-height:1}.wz-t b{font-size:17px;letter-spacing:.02em}.wz-t small{font-size:12px;opacity:.7;line-height:1.2}
-.wz-t:hover{border-color:rgba(255,255,255,.5)}.wz-t.sel{border-color:#8cf33c;background:rgba(245,165,36,.16)}
-.wz-in{width:100%;box-sizing:border-box;font-size:24px;padding:12px 14px;border-radius:10px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-family:inherit;margin-top:4px}
-.wz-in:focus{outline:none;border-color:#8cf33c}
-.wz-nav{display:flex;gap:8px;margin-top:4px}.wz-nav button{margin:0;padding:12px 18px;font-size:17px}.wz-nav .main{flex:1;font-size:24px}
-.wz-sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
-.wz-sum button{margin:0;text-align:left;padding:7px 10px;font-size:14px;line-height:1.2}.wz-sum small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
 .wz .mine{margin-top:0}
 .mine.rcg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;column-gap:10px}.mine.rcg .mh,.mine.rcg>.mr{grid-column:1/-1}
 .rc{border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);display:flex;flex-direction:column}
@@ -271,15 +234,6 @@ body.ebike #spd::before{content:'';display:inline-block;width:.31em;height:.5em;
 
 /* Menues: groessere Schrift */
 .wz{gap:16px}
-.wz-q{font-size:clamp(34px,4.4vw,58px)}
-.wz-s{font-size:19px;max-width:680px}
-.wz-g{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.wz-t{min-height:128px;padding:16px 10px}
-.wz-t .wz-i{font-size:44px}.wz-t b{font-size:22px}.wz-t small{font-size:15px}
-.wz-in{font-size:30px;padding:14px 16px}
-.wz-nav button{font-size:21px;padding:14px 22px}.wz-nav .main{font-size:30px}
-.wz-sum{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
-.wz-sum button{font-size:19px;padding:10px 14px}.wz-sum small{font-size:13px}
 .wz button,.wz .btn{font-size:19px}
 .mine.rcg{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 .rcb .mn{font-size:20px}.rcb .mn small{font-size:14px}.rcb button,.rcb .act{font-size:16px;padding:8px 10px}.rci .vid{font-size:15px}
@@ -340,8 +294,6 @@ body.night .tw .vcase{filter:brightness(.7)}
 
 /* Tacho rechts */
 .tw .r2{flex:.78}.tw .r3{flex:1.22}.tw .t-kmh{flex:1.7}.tw .t-h{flex:.8}.tw .t-s{flex:.8}
-.tw .t-eb{justify-content:center;color:#3be0c8;background:#12303a;cursor:pointer}.tw .t-eb.on{box-shadow:inset 0 0 0 calc(.5 * var(--u)) rgba(59,224,200,.25)}.tw .t-eb:not(.on){color:#7a8a93;background:#1a2227}
-.tw .t-eb>span{font-size:calc(6.2 * var(--u))}.tw .t-eb>span u{text-decoration:none;margin-left:0}.tw .t-eb>span i{margin-left:0}
 .tw .t-zt{background:#1d2a36}.tw .t-zt>span{color:#aab8c6;font-size:calc(5.4 * var(--u))}.tw .t-zt>b{font-size:calc(9.6 * var(--u));color:#b8c8d8}
 .tw .t-kmh{background:#1b2a1c}.tw .t-kmh>span{color:#9dd07a}
 .tw .t-kmh .vn1 b{font-size:calc(25 * var(--u));color:#a6f04a;line-height:.9}.tw .t-kmh .vn1 i{display:inline-flex;margin-left:auto;align-self:center}.tw .t-kmh .vn1 i svg{width:calc(11 * var(--u));height:calc(11 * var(--u))}.tw .t-kmh .vn1 small{color:#a6f04a;font-size:calc(8.4 * var(--u));font-weight:700;align-self:flex-end;margin-left:calc(-6 * var(--u))}
@@ -354,7 +306,6 @@ body.night .tw .vcase{filter:brightness(.7)}
 .tw .t-s .vbar{background:#20323a}.tw .t-s .vbar u{background:linear-gradient(90deg,#2de0a8,#8ee05a)}
 .tw .vtl>span i svg{width:calc(6.2 * var(--u));height:calc(6.2 * var(--u))}
 #vit2 .vscr:before{transform:scaleX(-1)}
-.tw .t-eb>span{font-size:calc(5.2 * var(--u));white-space:nowrap;gap:calc(1 * var(--u));letter-spacing:.03em}
 .tw .t-zt>b{font-size:calc(8.2 * var(--u))}.tw .t-zt>span{font-size:calc(5 * var(--u))}
 .tw .t-h>span{font-size:calc(5.6 * var(--u));white-space:nowrap}
 .tw .r2 .vtl{padding:calc(2.2 * var(--u)) calc(3.2 * var(--u))}
@@ -365,30 +316,11 @@ body.night .tw .vcase{filter:brightness(.7)}
 .tw .t-s{padding:calc(2.2 * var(--u)) calc(4.6 * var(--u));gap:calc(1.4 * var(--u));justify-content:center}.tw .t-s .vbar{flex:none;height:calc(2.4 * var(--u))}
 /* Tacho rechts: auch Extremwerte (Watt 3-stellig, Hoehe 4-stellig, Zeit, Tempo bis 40+) passen locker; schmale Schrift fuer enge Felder */
 .tw .vscr{font-family:'MiwoFont','Barlow Condensed','Arial Narrow','Roboto Condensed',system-ui,sans-serif}
-.tw .r2{flex:.8}.tw .r2 .t-eb{flex:.82}.tw .r2 .t-zt{flex:1.18}
-.tw .t-eb>span{font-size:calc(4.9 * var(--u));letter-spacing:.01em;gap:calc(.6 * var(--u))}
+.tw .r2{flex:.8}.tw .r2 .t-zt{flex:1.18}
 .tw .t-zt>b{font-size:calc(8.4 * var(--u));letter-spacing:0;white-space:nowrap}
 .tw .vn2 b{font-size:calc(13 * var(--u))}.tw .t-h .vn2 b{font-size:calc(11 * var(--u))}.tw .t-h>span{font-size:calc(5 * var(--u))}
 .tw .t-s em{font-size:calc(5.6 * var(--u))}.tw .t-s .sl span{font-size:calc(4.8 * var(--u))}
-.tw .t-eb>span{font-size:calc(4.5 * var(--u))}.tw .r2 .t-eb{padding:calc(2.2 * var(--u)) calc(2.4 * var(--u))}
 .tw .t-kmh .vn1 small{font-size:calc(7.6 * var(--u));margin-left:calc(-9 * var(--u))}
-
-/* Setup-Kacheln mit Vektor-Iconset: Rahmen und Hintergrund in der Farbe des Icons */
-.wz-t[data-ic]{background:color-mix(in srgb,var(--bg) 90%,transparent);border-color:color-mix(in srgb,var(--ic) 42%,transparent)}
-.wz-t[data-ic]:hover{border-color:color-mix(in srgb,var(--ic) 80%,transparent)}
-.wz-t[data-ic].sel{border-color:var(--ic);background:color-mix(in srgb,var(--bg) 90%,var(--ic) 10%);box-shadow:0 0 0 2px var(--ic) inset}
-.wz-t .wz-i{display:flex;align-items:center;justify-content:center;height:62px;font-size:44px}
-.wz-t .wz-i svg.wzs{width:66px;height:66px;overflow:visible}
-.wz-t .wz-i{height:84px}.wz-t .wz-i svg.wzs{width:92px;height:92px}
-.wz-t b{font-size:clamp(15px,1.5vw,22px);max-width:100%;overflow-wrap:anywhere;text-align:center}
-.wz-t b{font-size:clamp(14px,1.3vw,22px);overflow-wrap:break-word;word-break:normal}
-/* Setup-Kacheln: ein Drittel kleiner */
-.wz-g{grid-template-columns:repeat(auto-fill,minmax(112px,128px));gap:9px;justify-content:start}
-.wz-t{min-height:88px;padding:9px 5px;gap:2px}
-.wz-t .wz-i{height:58px}.wz-t .wz-i svg.wzs{width:62px;height:62px}
-.wz-t b{font-size:clamp(13px,1.05vw,17px)}.wz-t small{font-size:11px}
-.wz-g{grid-template-columns:repeat(auto-fill,minmax(124px,136px))}
-.wz-t b{font-size:clamp(12px,.95vw,16px);letter-spacing:0}
 
 /* ===== Neues Erscheinungsbild: GC Vank, Textnavigation, Fortschritt durch farbige Linien ===== */
 @font-face{font-family:'MiwoFont';src:url('/assets/fonts/miwofont.woff') format('woff');font-weight:400;font-style:normal;font-display:swap}
@@ -409,14 +341,11 @@ html,body,button,input,textarea{font-synthesis:none}
 .nl-a{flex:1 1 auto;min-width:0;font-size:var(--fs);line-height:1}
 .nl-info{flex:0 0 auto;display:flex;align-items:flex-end;gap:2.4vw;font-size:min(2.7vh,1.7vw);line-height:1.1}
 .nl-info>div{display:flex;flex-direction:column;gap:.5vh}
-.nl-play{display:block;width:min(4.6vh,3vw);height:min(3.4vh,2.2vw);background:#fff;position:relative;margin-bottom:2vh!important}
-.nl-play:after{content:"";position:absolute;left:38%;top:20%;border-left:min(1.6vh,1vw) solid #111;border-top:min(.9vh,.6vw) solid transparent;border-bottom:min(.9vh,.6vw) solid transparent}
 .nl-list{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows,4),auto);column-gap:min(5vw,90px);row-gap:.5vh;justify-content:start;align-content:end}
 .nl-o{display:block;color:#fff;line-height:1.02!important}.nl-o b{font-weight:700;white-space:nowrap}
 .nl-o small{display:block;font-size:.55em;opacity:.65;line-height:1.1;margin-top:.15em;text-transform:uppercase}
 .nl-o:hover{color:#d5f5b0}.nl-o.sel{color:var(--g)}
 .nl-o.lock{opacity:.55}
-.nl-big{font-size:min(10vh,6.4vw);line-height:.9}
 .nl .nl-in{font-family:inherit;font-size:min(10vh,6.4vw);line-height:.95;color:#fff;background:transparent;border:0;outline:0;width:100%;padding:0;margin:0;text-transform:uppercase;caret-color:var(--g);border-radius:0}
 .nl .nl-in::placeholder{color:rgba(255,255,255,.28)}
 .nl-a{position:relative}.nl-err{position:absolute;left:0;top:100%;margin-top:.8vh;font-size:min(2.4vh,1.5vw);color:var(--r);white-space:nowrap}
@@ -432,7 +361,6 @@ html,body,button,input,textarea{font-synthesis:none}
 .nl-ex button{opacity:.7}.nl-ex button:hover{opacity:1}
 .nl-copy{position:absolute;left:10vw;right:10vw;bottom:2.4vh;font-size:min(1.7vh,1.1vw);opacity:.45;line-height:1.3;text-transform:none}
 .nl-copy a{color:inherit}
-.nl-dense .nl-o{font-size:.8em}
 .nl-sum{display:grid;grid-template-columns:repeat(3,auto);gap:.7vh 2.4vw;justify-content:start;margin-top:1.4vh}
 .nl-sum button small{display:block;font-size:.55em;opacity:.6}
 @media (max-width:900px){
@@ -445,8 +373,7 @@ html,body,button,input,textarea{font-synthesis:none}
 
 /* ===== Farben, Ladeseite, Einstellungen, HUD ===== */
 :root{--g:#8cf33c;--c:#29d3e6;--r:#ff6f5e}
-.nl .nl-play{background:#fff}
-button,button.main,.btns button.main{color:#0b0d0f}
+button,button.main{color:#0b0d0f}
 button.sec{color:#fff}
 .panel .res{background:var(--g);color:#0b0d0f}
 #boot{background:#0b0d0f;gap:3.2vh;letter-spacing:0;font-weight:700}
@@ -489,15 +416,6 @@ body:not(.riding) #vit,body:not(.riding) #vit2{display:none!important}
 #bigword{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .5s ease-out}
 #bigword.on{opacity:1;transition:opacity .12s ease-in}
 #bigword span{color:#fff;white-space:nowrap;line-height:1;font-weight:700;text-shadow:0 .02em .3em rgba(0,0,0,.35)}
-
-/* Play-Knopf: Kreis mit Dreieck + Beschriftung */
-.nl .nl-play{display:flex!important;align-items:center;gap:.9vw;width:auto;height:auto;background:none!important;padding:0;margin-bottom:2vh!important;cursor:pointer;color:#fff}
-.nl-play:after{display:none}
-.nl-play i{position:relative;flex:none;width:min(7.4vh,4.6vw);height:min(7.4vh,4.6vw);border-radius:50%;border:.28em solid #8cf33c;box-sizing:border-box;font-size:min(1.1vh,.7vw);transition:background .15s,transform .15s}
-.nl-play i:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-36%,-50%);border-left:min(2.5vh,1.6vw) solid #8cf33c;border-top:min(1.5vh,1vw) solid transparent;border-bottom:min(1.5vh,1vw) solid transparent;transition:border-color .15s}
-.nl-play em{font-style:normal;font-size:min(2.7vh,1.7vw);letter-spacing:.06em;text-transform:uppercase}
-.nl-play:hover i,.nl-play:focus-visible i{background:#8cf33c;transform:scale(1.08)}
-.nl-play:hover i:after,.nl-play:focus-visible i:after{border-left-color:#0b0d0f}
 
 /* Tacho km/h: Symbol und Einheit ueberlappen nicht mehr (MiwoFont ist breiter als die alte Schrift) */
 .tw .t-kmh .vn1{flex-wrap:nowrap;gap:calc(1.5 * var(--u))}
