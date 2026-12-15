@@ -64,10 +64,13 @@ export class Trainer {
   }
   async connect(devArg) {
     if (!BLE_OK) throw new Error('Dieser Browser unterstützt kein Web Bluetooth. Bitte Chrome oder Edge am Mac/PC benutzen (nicht Safari).');
-    const dev = devArg || await navigator.bluetooth.requestDevice({
-      filters: [{ services: [U16(0x1826)] }, { services: [U16(0x1818)] }],
-      optionalServices: [U16(0x1826), U16(0x1818)]
-    });
+    const all = !!this.all; this.all = false;   // Ausweich-Suche: alle Bluetooth-Geraete zeigen (manche Trainer melden ihre Dienste nicht im Suchsignal, z.B. aeltere KICKR)
+    const dev = devArg || await navigator.bluetooth.requestDevice(all
+      ? { acceptAllDevices: true, optionalServices: [U16(0x1826), U16(0x1818)] }
+      : {
+        filters: [{ services: [U16(0x1826)] }, { services: [U16(0x1818)] }, { namePrefix: 'KICKR' }, { namePrefix: 'Wahoo' }, { namePrefix: 'Tacx' }, { namePrefix: 'Zwift' }, { namePrefix: 'Elite' }, { namePrefix: 'Saris' }, { namePrefix: 'VANRYSEL' }, { namePrefix: 'Wattbike' }, { namePrefix: 'JetBlack' }],
+        optionalServices: [U16(0x1826), U16(0x1818)]
+      });
     try { localStorage.setItem('miworu_trn_id', dev.id); } catch (_) {}
     this.name = dev.name || 'Trainer';
     DIAG.add('TRAINER verbinden: ' + this.name + (devArg ? ' (automatisch, gemerktes Geraet)' : ' (Auswahlfenster)'));

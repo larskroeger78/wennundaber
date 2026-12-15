@@ -2988,14 +2988,14 @@ function menu(title,sub){
     const steps=['name','route','amb','hub','ebike'].concat(BK?['tod']:[],['diff','dev','mode','go']),L=steps.length-1;
     const connHtml=()=>{const nC=click.devs.filter(x=>!x.lost).length;   // Kopplungsstatus aller Geraete gesammelt (Schritt "Geraete" und Abschluss)
       const it=(id,on,a,b)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"><b>'+a+'</b>'+(b?'<small>'+b+'</small>':'')+'</button>';
-      const tr=trainer.connected?it('trn2',1,'Trainer verbunden',trainer.name):it('trn2',0,'Trainer koppeln','');
+      const tr=trainer.connected?it('trn2',1,'Trainer verbunden',trainer.name):it('trn2',0,'Trainer koppeln','')+it('trn3',0,'Trainer nicht in der Liste','alle Bluetooth-Geräte anzeigen');
       const ck=nC>=2?it('clk2',1,'Zwift Click verbunden','beide Hälften'):(nC===1&&click.connected?it('clk2',1,'Zwift Click verbunden','zweite Hälfte koppeln, das ist stabiler'):(click.devs.length?it('clk2',0,'Zwift Click getrennt','neu koppeln'):it('clk2',0,'Zwift Click koppeln','')));
       const hr=hrm.connected?it('hrb2',1,'Brustgurt verbunden',hrm.name+(hrm.live?' · '+hrm.bpm+' bpm':'')):it('hrb2',0,'Brustgurt koppeln','');
       const msg=trainer.connected?trainer.name+' · '+trainer.status+' · '+Math.round(trainer.power)+' W':!BLE_OK?(IOS?'Auf dem iPad die Seite in der App Bluefy öffnen, Safari kann kein Bluetooth.':'Bluetooth geht nur in Chrome oder Edge.'):'D100 oder KICKR einschalten, dann koppeln. Alle Geräte sind optional, ohne Trainer fährst du mit der Tastatur.';
       const note=msg+(bleMsg?'<br>'+bleMsg:'')+(click.connected?'<br>Click: kurz drücken = schwerer, gedrückt halten = leichter':'');
-      return {list:'<div class="nl-list" style="--rows:3">'+tr+ck+hr+'</div>',note};};
+      return {list:'<div class="nl-list" style="--rows:'+(trainer.connected?3:4)+'">'+tr+ck+hr+'</div>',note};};
     const connBind=()=>{const ble=(btn,dev,nm)=>{if(!btn)return;btn.onclick=async()=>{bleMsg='';if(bleGuard())return;try{await dev.connect();}catch(e){if(dev===click)click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät ausgewählt.':nm+': '+(e&&e.message||e);}R();};};
-      ble(document.getElementById('trn2'),trainer,'Trainer');ble(document.getElementById('clk2'),click,'Click');ble(document.getElementById('hrb2'),hrm,'Heart rate strap');};
+      ble(document.getElementById('trn2'),trainer,'Trainer');{const t3=document.getElementById('trn3');if(t3){const t2=document.getElementById('trn2');t3.onclick=()=>{trainer.all=true;t2.click();};}}ble(document.getElementById('clk2'),click,'Click');ble(document.getElementById('hrb2'),hrm,'Heart rate strap');};
     if(!WIZ.init){WIZ.init=true;if(WIZ.done){WIZ.step=1;WIZ.ret=true;}else{WIZ.step=0;WIZ.ret=false;}}
     if(WIZ.step<0||WIZ.step>L)WIZ.step=L;
     const id=steps[WIZ.step],R=()=>wizard();
