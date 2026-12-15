@@ -1917,7 +1917,8 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
         const o=(rnd()*2-1)*hw*0.55,x=PX[i]+rx*o,z=PZ[i]+rz*o,a=0.9+rnd()*1.6;
         pud.push({x:x,y:pgH(x,z),z:z,a:a,b:a*(0.35+rnd()*0.4),r:-h+(rnd()-0.5)*0.5});
       }
-      if(rnd()<(dirt?0.24:0.025)){   // Regenpfuetzen: nur bei Regen sichtbar, auf Trails auch bergab und als Matschlachen
+      const gaP=Math.abs(GR[i]),stF=gaP<3?1:(gaP<8?(8-gaP)/5*0.5:0);   // je steiler, desto weniger Pfuetzen (am Hang bleibt kein Wasser stehen); steile Abfahrten ganz ohne
+      if(rnd()<(dirt?0.24:0.025)*stF){   // Regenpfuetzen: nur bei Regen sichtbar, auf flachen und leicht geneigten Stuecken
         const o=(rnd()*2-1)*hw*0.6,x=PX[i]+rx*o,z=PZ[i]+rz*o,a=(0.8+rnd()*1.8)*(Math.abs(GR[i])>=3?0.75:1);
         pudW.push({x:x,y:pgH(x,z),z:z,a:a,b:a*(0.4+rnd()*0.4),r:-h+(rnd()-0.5)*0.5,m:dirt&&rnd()<0.7?1:0,w:1});
       }
