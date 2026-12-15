@@ -350,7 +350,7 @@ function ground(m,x,z){
       if(nD<14){let t=sstep(RW[nI]+0.3,RW[nI]+5.5,nD);t=t*t*(3-2*t);t=t*t*(3-2*t)*0.35+t*0.65;h=lerp(PY[nI]-0.14,h+OFF[nI]*(1-sstep(RW[nI],RW[nI]+7,nD))+(fbm(x/2.6+3,z/2.6)-0.5)*0.34*sstep(RW[nI]+1.2,RW[nI]+5,nD)+(fbm(x/9,z/9+5)-0.5)*0.5*sstep(RW[nI]+2,RW[nI]+9,nD),t);}
     }else if(nD<OUTR[nI]){const w=1-sstep(FLAT[nI],OUTR[nI],nD);h=lerp(h,PY[nI]-0.14,w);}
     if(ANL&&nD<10&&ANL[nI]>0.02){const i=nI,hh=HS[i],u=((x-PX[i])*(-Math.cos(hh))+(z-PZ[i])*Math.sin(hh))*ANLS[i];   // Anlieger: Aussenseite der Kurve leicht aufgeworfen
-      if(u>0){const a0=HW[i]*0.9+0.2;h+=0.4*ANL[i]*sstep(a0,a0+1.8,u)*(1-sstep(a0+3.2,a0+6.4,u));}}
+      if(u>0){const a0=HW[i]*0.9+0.2;h+=0.8*ANL[i]*sstep(a0,a0+2.4,u)*(1-sstep(a0+4.2,a0+8.4,u));}}
   }
   return h;
 }
@@ -367,10 +367,10 @@ for(let i=0;i<=N;i++)if(SURF[i]===2)HW[i]=Math.max(0.58,HW[i]*(1-0.14*STEEP[i]))
 HS[N]=HS[N-1];GR[N]=GR[N-1];
 for(let i=0;i<N;i++)KV[i]=wrapA(HS[i+1]-HS[i])/SEG;
 smoothArr(KV,4);smoothArr(GR,3);
-{const bk=new Float32Array(N+2),bs=new Float32Array(N+2);   // Anlieger in engen Kurven (Radius unter ca. 30 m), nicht auf Asphalt
+{const bk=new Float32Array(N+2),bs=new Float32Array(N+2);   // Anlieger in Kurven, nicht auf Asphalt
   for(let i=1;i<N-1;i++){if(SURF[i]===0)continue;const k=Math.abs(KV[i]),h=HS[i],c=(-Math.cos(h))*(Math.sin(HS[i+1])-Math.sin(HS[i-1]))+Math.sin(h)*(Math.cos(HS[i+1])-Math.cos(HS[i-1]));
-    bk[i]=sstep(0.03,0.09,k);bs[i]=c>0?-1:1;}
-  smoothArr(bk,5);ANL=bk;ANLS=bs;}
+    bk[i]=sstep(0.014,0.06,k)*clamp((-GR[i]-2.5)/4,0,1);bs[i]=c>0?-1:1;}   // auch weite Kurven (Radius bis ca. 70 m), nur bergab
+  smoothArr(bk,8);ANL=bk;ANLS=bs;}
 
 // ================= Renderer & Licht =================
 const canvas=document.getElementById('c');
@@ -1348,6 +1348,9 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       const o=(HW[i]+0.2+rnd()*(1.2+fd*3.2))*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5),z=PZ[i]+rz*o+(rnd()-0.5);
       if(clearOf(x,z,0.1))tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.45+rnd()*0.55,h:0.25+rnd()*0.5+fd*0.25,dry:0.15+rnd()*0.55});   // Farn/Gras, im Herbst teils verbraunt
     }
+    if(fd>0.35&&i%2===0){const nf=Math.round(fd*2.4*(0.5+rnd()));for(let k=0;k<nf;k++){   // Waldboden unruhiger: Farn- und Grasbueschel auch tiefer im Bestand, ungleich verteilt
+      const o=(HW[i]+3+Math.pow(rnd(),1.6)*22)*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5)*3,z=PZ[i]+rz*o+(rnd()-0.5)*3;
+      if(clearOf(x,z,0.1)&&fbm(x/6+3,z/6+8)>0.42)tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.5+rnd()*0.7,h:0.3+rnd()*0.55,dry:0.2+rnd()*0.6});}}
     if(SURF[i]===0&&i%11===0&&[-9,9,-16,16].some(q=>inBuilding(PX[i]+rx*q,PZ[i]+rz*q))){const o=(HW[i]+2.7)*((i/11|0)%2?1:-1),x=PX[i]+rx*o,z=PZ[i]+rz*o;if(clearOf(x,z,0.6))addTree(x,z,0.8);}   // Strassenbaeume in bebauten Abschnitten
     if(fd>0.3&&rnd()<0.1*open){const o=(HW[i]+1.4+rnd()*4.5)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;if(clearOf(x,z,0.4))bushes.push({x:x,y:gnd(x,z)-0.1,z:z,w:0.9+rnd()*1.4,h:0.6+rnd()*1.0});}   // Brombeere/Hasel
   }}
@@ -1788,12 +1791,17 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
 // ================= Bergkamen: Waldausstattung (Totholz, Baumstuempfe, Holzstapel, Hochsitze) und Spurrillen =================
 if(MW){
   const clearOf=(x,z,extra)=>{if(inBuilding(x,z))return false;if(!nearest(allHash,x,z))return true;return nD>HW[nI]+0.9+extra;};
-  const LG=[],ST=[],lc=new THREE.Color(),DM=new THREE.Object3D();
+  const LG=[],ST=[],BRN=[],lc=new THREE.Color(),DM=new THREE.Object3D();
   let lastPile=-1e9,lastHs=-1e9;const piles=[],hochs=[];
   for(let i=6;i<N-6;i+=1){
     const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),fd=forestD(PX[i],PZ[i]);
     if(fd>0.35&&rnd()<0.018*fd){const o=(HW[i]+1.2+rnd()*6)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;if(clearOf(x,z,0.3))LG.push({x:x,z:z,L:1.8+rnd()*3.2,r:0.07+rnd()*0.13,a:rnd()*6.283,t:rnd()});}   // liegender Stamm
     if(fd>0.4&&rnd()<0.012*fd){const o=(HW[i]+1+rnd()*5)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;if(clearOf(x,z,0.3))ST.push({x:x,z:z,H:0.25+rnd()*0.6,r:0.12+rnd()*0.18,t:rnd()});}   // Baumstumpf
+    if(fd>0.3&&rnd()<0.07*fd){const o=(HW[i]+2+rnd()*20)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;   // umgestuerzter Stamm, oft quer zum Hang, mit abgebrochenen Aesten daneben
+      if(clearOf(x,z,0.4)){const a=rnd()*6.283,L=2.5+rnd()*5;LG.push({x:x,z:z,L:L,r:0.1+rnd()*0.17,a:a,t:rnd(),tilt:(rnd()-0.5)*0.3});
+        for(let k=0,nb=3+Math.floor(rnd()*5);k<nb;k++){const u=(rnd()-0.5)*L*0.9,w=(rnd()-0.5)*1.6;BRN.push({x:x+Math.cos(a)*u-Math.sin(a)*w,z:z-Math.sin(a)*u-Math.cos(a)*w,L:0.6+rnd()*1.6,r:0.016+rnd()*0.04,a:rnd()*6.283,t:rnd(),tilt:(rnd()-0.5)*0.5});}}}
+    if(fd>0.3&&i%2===0){const nb=Math.round(fd*5*rnd()*2);for(let k=0;k<nb;k++){const o=(HW[i]+0.7+Math.pow(rnd(),1.4)*28)*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5)*2,z=PZ[i]+rz*o+(rnd()-0.5)*2;   // lose Aeste und Zweige auf dem Waldboden
+      if(clearOf(x,z,0.2))BRN.push({x:x,z:z,L:0.5+rnd()*2.2,r:0.014+rnd()*0.034,a:rnd()*6.283,t:rnd(),tilt:(rnd()-0.5)*0.5});}}
     const sa=i*SEG;
     if(SURF[i]>=1&&fd>0.3&&sa-lastPile>650&&rnd()<0.02){const o=(HW[i]+1.6)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;if(clearOf(x,z,0.8)){piles.push({x:x,z:z,a:h});lastPile=sa;}}   // Holzpolter am Wegrand
     if(fd>0.28&&fd<0.7&&sa-lastHs>900&&rnd()<0.01&&sa>300){const o=(HW[i]+5+rnd()*3)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;if(clearOf(x,z,1.5)){hochs.push({x:x,z:z,a:h+(o>0?Math.PI/2:-Math.PI/2)});lastHs=sa;}}   // Hochsitz am Waldrand
@@ -1801,7 +1809,10 @@ if(MW){
   const mkI=(geo,arr,mat,fn)=>{if(!arr.length)return;const im=new THREE.InstancedMesh(geo,mat,arr.length);arr.forEach((a,k)=>{fn(a);DM.updateMatrix();im.setMatrixAt(k,DM.matrix);lc.setHex(0x6a5237).offsetHSL(0,0,(a.t||0)*0.12-0.06);im.setColorAt(k,lc);});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;scene.add(im);};
   const woodM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,map:texGround});
   const lgG=new THREE.CylinderGeometry(1,1,1,8);lgG.rotateZ(Math.PI/2);
-  mkI(lgG,LG,woodM,a=>{DM.position.set(a.x,gnd(a.x,a.z)+a.r*0.8,a.z);DM.rotation.set(0,a.a,(a.t-0.5)*0.12);DM.scale.set(a.L,a.r,a.r);});
+  mkI(lgG,LG,woodM,a=>{DM.position.set(a.x,gnd(a.x,a.z)+a.r*0.8,a.z);DM.rotation.set(0,a.a,a.tilt!==undefined?a.tilt:(a.t-0.5)*0.12);DM.scale.set(a.L,a.r,a.r);});
+  const brG=new THREE.CylinderGeometry(1,0.6,1,5);brG.rotateZ(Math.PI/2);
+  const brM=new THREE.MeshStandardMaterial({color:0x5a4a38,roughness:1});
+  mkI(brG,BRN,brM,a=>{DM.position.set(a.x,gnd(a.x,a.z)+a.r*0.7+0.01,a.z);DM.rotation.set(0,a.a,a.tilt);DM.scale.set(a.L,a.r,a.r);});
   mkI(new THREE.CylinderGeometry(1,1.18,1,9),ST,woodM,a=>{DM.position.set(a.x,gnd(a.x,a.z)+a.H/2-0.03,a.z);DM.rotation.set(0,a.t*6,0);DM.scale.set(a.r,a.H,a.r);});
   const mTop=new THREE.MeshStandardMaterial({color:0xc9a26a,roughness:1}),mBar=new THREE.MeshStandardMaterial({color:0x5b4630,roughness:1}),mGr=new THREE.MeshStandardMaterial({color:0x6b5a40,roughness:1}),mRf=new THREE.MeshStandardMaterial({color:0x3f4a3a,roughness:1});
   piles.forEach(p=>{const g=new THREE.Group(),y=gnd(p.x,p.z);   // Holzpolter: Stapel aus Stammenden (hell) mit Stuetzpfosten
