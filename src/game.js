@@ -1261,9 +1261,9 @@ const firGeo=(function(){   // dichte Tanne: 8 ueberlappende, unten ausgefranste
   return g;
 })();
 const texFir=canvasTex(128,128,(g,w,h)=>{
-  g.fillStyle='#3c6530';g.fillRect(0,0,w,h);
+  g.fillStyle='#2b3b25';g.fillRect(0,0,w,h);
   for(let i=0;i<520;i++){const x=rnd()*w,y=rnd()*h,l=6+rnd()*14,an=Math.PI/2+(rnd()-0.5)*1.6;
-    g.strokeStyle='hsl('+(100+rnd()*28)+','+(28+rnd()*22)+'%,'+(14+rnd()*22)+'%)';g.lineWidth=1+rnd()*1.5;
+    g.strokeStyle='hsl('+(78+rnd()*34)+','+(14+rnd()*14)+'%,'+(9+rnd()*16)+'%)';g.lineWidth=1+rnd()*1.5;
     g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(an)*l,y+Math.sin(an)*l);g.stroke();}
 },true);
 const texBirch=canvasTex(64,128,(g,w,h)=>{
