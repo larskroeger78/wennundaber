@@ -481,7 +481,7 @@ button.sec{color:#fff}
 
 body:not(.riding) #vit,body:not(.riding) #vit2{display:none!important}
 
-#bootmsg{display:none}   /* nur der Ladebalken; bei Ladefehlern blendet index.html den Text ein */
+#bootmsg{display:block;font-size:min(1.9vh,2.8vw);opacity:.6;margin-top:-1.4vh;min-height:1.2em;text-align:center;font-weight:600}   /* kleine Zeile unter dem Ladebalken: was gerade geladen wird */
 
 .nl-sec.tr{grid-column:span 2}.nl-two{columns:2;column-gap:2.6vw}.nl-two .nl-o{break-inside:avoid}
 .nl-smf{position:sticky;bottom:0;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.7) 28%);padding-bottom:1vh}

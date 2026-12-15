@@ -1332,6 +1332,7 @@ const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlo
 const FGL=await (async()=>{
   if(SPEC!=='fir')return null;
   try{
+    await BOOT('Tannen werden geladen');
     const gl=await new GLTFLoader().loadAsync(ASSETS+'models/tannen.glb');
     gl.scene.updateMatrixWorld(true);
     const M={};
@@ -1353,6 +1354,7 @@ const FGL=await (async()=>{
 const UGL=await (async()=>{
   if(!ROUTE)return null;
   try{
+    await BOOT('Untergrund wird geladen');
     const gl=await new GLTFLoader().loadAsync(ASSETS+'models/untergrund.glb');
     const R={root:[],gp:[],gs:[]},MS={};
     gl.scene.children.forEach(n=>{
