@@ -350,6 +350,7 @@ function ground(m,x,z){
       // Wegbett eben, dann sanft ins echte Gelände; die Höhenabweichung klingt über 28 m ab (keine Wände, keine Brücken)
       if(nD<14){let t=sstep(RW[nI]+0.3,RW[nI]+5.5,nD);t=t*t*(3-2*t);t=t*t*(3-2*t)*0.35+t*0.65;h=lerp(PY[nI]-0.14,h+OFF[nI]*(1-sstep(RW[nI],RW[nI]+7,nD))+(fbm(x/2.6+3,z/2.6)-0.5)*0.34*sstep(RW[nI]+1.2,RW[nI]+5,nD)+(fbm(x/9,z/9+5)-0.5)*0.5*sstep(RW[nI]+2,RW[nI]+9,nD),t);}
     }else if(nD<OUTR[nI]){const w=1-sstep(FLAT[nI],OUTR[nI],nD);h=lerp(h,PY[nI]-0.14,w);}
+    if(!(RT&&RT.isl)){const w=sstep(RW[nI]+1.5,RW[nI]+8,nD)*(1-sstep(30,70,nD));if(w>0)h+=w*((fbm(x/7+11,z/7+3)-0.5)*1.0+(fbm(x/16+3,z/16+8)-0.5)*1.6);}   // Mulden und Buckel neben dem Weg: Gelaende nicht wie geschoren
     if(ANL&&nD<10&&ANL[nI]>0.02){const i=nI,hh=HS[i],u=((x-PX[i])*(-Math.cos(hh))+(z-PZ[i])*Math.sin(hh))*ANLS[i];   // Anlieger: Aussenseite der Kurve leicht aufgeworfen
       if(u>0){const a0=HW[i]*0.9+0.2;h+=0.8*ANL[i]*sstep(a0,a0+2.4,u)*(1-sstep(a0+4.2,a0+8.4,u));}}
   }
@@ -896,8 +897,9 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
       let c=mix3(cGrassA,cGrassB,fbm(x/22+1,z/22+4));
       {
         c=mix3(c,cDry,0.3*fbm(x/40+8,z/40)+0.35*sstep(38,64,h));
-        c=mix3(c,cSoil,sstep(0.6,0.78,fbm(x/6+31,z/6+17))*0.5);c=mix3(c,cLeaf,sstep(0.58,0.75,fbm(x/2.4+5,z/2.4+9))*0.4);   // Boden neben dem Weg: Flecken aus Erde, Laub, trockenem Gras und Moos statt einheitlichem Gruen
-        c=mix3(c,cDry,sstep(0.55,0.72,fbm(x/17+2,z/17+40))*0.5);c=mix3(c,cMoss,sstep(0.62,0.8,fbm(x/4+50,z/4+3))*0.35);
+        {const q1=fbm(x/9+31,z/9+17),q2=fbm(x/13+5,z/13+9),q3=fbm(x/21+2,z/21+40),q4=fbm(x/8+50,z/8+3);   // Boden neben dem Weg: grosse Flecken aus Erde, Laub, trockenem Gras und Moos statt einheitlichem Gruen
+          c=mix3(c,cSoil,sstep(0.5,0.68,q1)*0.85);c=mix3(c,cLeaf,sstep(0.5,0.66,q2)*0.7);c=mix3(c,cDry,sstep(0.48,0.64,q3)*0.8);c=mix3(c,cMoss,sstep(0.52,0.7,q4)*0.6);
+          const br=0.74+0.5*fbm(x/7+70,z/7+11);c=[c[0]*br,c[1]*br,c[2]*br];if(M[vi]>0.5)M[vi]*=0.6;}
         {const fd=forestD(x,z);   // Waldboden: Laub bzw. Nadelstreu, dazwischen etwas Moos, nur selten Gras
           const n1=fbm(x/3.2+4,z/3.2),n2=fbm(x/11+9,z/11+2),conif=(RT&&['wuppertal','hagen','iserlohn','hemer','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?0.85:0.35;
           let lit=mix3(cLeaf,cNeedle,clamp(conif+(n2-0.5)*0.8,0,1));lit=mix3(lit,cMoss,sstep(0.6,0.75,n1)*0.55);const kk=0.8+0.4*fbm(x/0.9,z/0.9);lit=[lit[0]*kk,lit[1]*kk,lit[2]*kk];
