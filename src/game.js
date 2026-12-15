@@ -128,6 +128,17 @@ function buildRouteRaw(){
     for(let i=1;i<n-1;i++){nx[i]=(raw[i-1].x+2*raw[i].x+raw[i+1].x)/4;nz[i]=(raw[i-1].z+2*raw[i].z+raw[i+1].z)/4;}
     for(let i=0;i<n;i++){raw[i].x=nx[i];raw[i].z=nz[i];}
   }
+  if(RT&&RT.alp){   // Strecken werden mehrfach gefahren: Wiederholungen liegen wegen GPS-Versatz oft 1-8 m neben der ersten Fahrt und ergaeben parallele Linien. Spaetere Punkte werden auf die fruehere Linie gezogen.
+    const cum=[0];for(let i=1;i<n;i++)cum.push(cum[i-1]+Math.hypot(raw[i].x-raw[i-1].x,raw[i].z-raw[i-1].z));
+    const G=new Map(),key=(x,z)=>Math.floor(x/10)*100003+Math.floor(z/10);
+    for(let i=0;i<n;i++){
+      const r=raw[i];let bj=-1,bd=1e9;const cx=Math.floor(r.x/10),cz=Math.floor(r.z/10);
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=G.get((cx+a)*100003+cz+b);if(L)for(let q=0;q<L.length;q++){const j=L[q];if(cum[i]-cum[j]>150){const d=Math.hypot(r.x-raw[j].x,r.z-raw[j].z);if(d<bd){bd=d;bj=j;}}}}
+      if(bj>=0&&bd<12){const w=1-sstep(4,12,bd);r.x+=(raw[bj].x-r.x)*w;r.z+=(raw[bj].z-r.z)*w;r.y+=(raw[bj].y-r.y)*w;}
+      const k=key(r.x,r.z);let L=G.get(k);if(!L)G.set(k,L=[]);L.push(i);
+    }
+    for(let pass=0;pass<6;pass++){const nx=raw.map(r=>r.x),nz=raw.map(r=>r.z),ny=raw.map(r=>r.y);for(let i=1;i<n-1;i++){nx[i]=(raw[i-1].x+2*raw[i].x+raw[i+1].x)/4;nz[i]=(raw[i-1].z+2*raw[i].z+raw[i+1].z)/4;ny[i]=(raw[i-1].y+2*raw[i].y+raw[i+1].y)/4;}for(let i=0;i<n;i++){raw[i].x=nx[i];raw[i].z=nz[i];raw[i].y=ny[i];}}
+  }
   // Untergrund: 0 Asphalt, 1 Schotter, 2 Trail. Mit OSM-Datei (npm run surfaces) sonst frei aus der Steigung geschätzt.
   if(SURF_RAW){const a=SURF_RAW;for(let i=0;i<n;i++)raw[i].sec=a[Math.min(a.length-1,i)];return;}
   let cls=raw.map((r,i)=>{
@@ -1039,6 +1050,11 @@ function forestD(x,z){
   f*=sstep(0.34,0.5,fbm(x/90+3,z/90+9))*0.85+0.15;
   return f;
 }
+function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Waldweg), mit der Hoehe immer weniger und oberhalb der Baumgrenze gar nicht
+  let f=0.08+0.92*sstep(0.2,0.55,forestD(PX[i],PZ[i]));
+  if(RT&&RT.alp)f*=1-sstep(1450,1950,NHN0+PY[i]);
+  return f;
+}
 (function buildTerrain(){
   const G=4,X0=ROUTE?FG.ox:-660,Z0=ROUTE?FG.oz:-660;
   const nx=ROUTE?Math.floor((FG.nx-1)*FG.G/G):330,nz=ROUTE?Math.floor((FG.nz-1)*FG.G/G):330,VX=nx+1,VZ=nz+1;
@@ -1241,7 +1257,7 @@ function ribbon(i0,i1,wScale,mat,vLen,lift){
       if(useDem){const gg=gnd(x,z)+lift+0.08;pos[o*3+1]=Math.min(PY[i]+lift+0.6,Math.max(PY[i]+lift-0.6,gg));}
       uv[o*2]=(t+1)/2;uv[o*2+1]=i*SEG/vLen;
       cl[o*3]=sh;cl[o*3+1]=sh*0.93;cl[o*3+2]=sh*0.86;
-      art[o]=(mat===trailMat&&ROUTE&&!(RT&&RT.isl))?Math.max(0,Math.min(1,0.3+0.9*STEEP[i]+0.45*Math.sin(sd*0.043+1.3)*Math.sin(sd*0.0171+0.4)))*Math.min(1,Math.min(c,C5-1-c)*0.9+0.15):0;   // Wurzelnetz im Wegbelag: steile Abschnitte dicht, flache lockerer, am Wegrand ausgeblendet
+      art[o]=(mat===trailMat&&ROUTE&&!(RT&&RT.isl))?woodF(i)*Math.max(0,Math.min(1,0.3+0.9*STEEP[i]+0.45*Math.sin(sd*0.043+1.3)*Math.sin(sd*0.0171+0.4)))*Math.min(1,Math.min(c,C5-1-c)*0.9+0.15):0;   // Wurzelnetz im Wegbelag: steile Abschnitte dicht, flache lockerer, am Wegrand ausgeblendet
     }
     if(k<cnt-1)for(let c=0;c<C5-1;c++){const a=k*C5+c,b=a+1,d=a+C5,e=d+1;idx.push(a,b,d,b,e,d);}
   }
@@ -1734,7 +1750,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
     for(let i=(ROUTE?0:iTrail);i<N;i++){curI=i;
       if(ROUTE&&SURF[i]===0)continue;
       const dn=-GR[i];if(dn<2)continue;
-      const stp=STEEP[i],pr=clamp((dn-2)/7,0,1)*(ROUTE&&SURF[i]===1?0.85:1),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
+      const stp=STEEP[i],pr=clamp((dn-2)/7,0,1)*(ROUTE&&SURF[i]===1?0.85:1)*woodF(i),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
       if(WILD==='root'&&rnd()<Math.min(1,pr*(0.35+0.5*stp))){   // Laengswurzel: zieht sich ein paar Meter am/auf dem Weg entlang
         const hw=hw0(i),o=(rnd()*2-1)*hw*0.8,x=PX[i]+rx*o,z=PZ[i]+rz*o,rr=0.035+rnd()*0.05+stp*0.03,L=2+rnd()*3.2;
         BUMPS.push({s:i*SEG,o0:o-0.25,o1:o+0.25,a:0.25+rr*2});roots.push({x:x,y:gndM(x,z)+rr*0.4,z:z,L:L,r:rr,a:Math.atan2(-rz,rx)+Math.PI/2+(rnd()-0.5)*0.35,t:rnd()});
@@ -1870,7 +1886,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
         const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),hw=hw0(i),dn=Math.max(0,-GR[i]),fd=forestD(PX[i],PZ[i]),at=()=>{const o=(rnd()*2-1)*hw*(rnd()<0.75?1.1:1.9),al=(rnd()-0.5)*SEG;return [PX[i]+rx*o+Math.sin(h)*al,PZ[i]+rz*o+Math.cos(h)*al];};
         const np=Math.round((2+dn*0.9)*(0.6+rnd()*0.8)*(SURF[i]>=2?1.3:1)*(0.6+0.4*W_STONE));
         for(let k=0;k<np;k++){const q=at(),w=0.012+Math.pow(rnd(),2)*0.03;pebs.push({x:q[0],y:gndM(q[0],q[1])+w*(-0.2+rnd()*0.3),z:q[1],w:w,t:rnd()});}
-        if(fd>0.25){
+        if(fd>0.25&&woodF(i)>0.3){
           for(let k=0,n=2+(rnd()*3|0);k<n;k++){const q=at();ndl.push({x:q[0],z:q[1],s:0.25+rnd()*0.5,r:rnd()*6.283,t:rnd()});}
           if(rnd()<0.8)for(let k=0,n=1+(rnd()*2|0);k<n;k++){const q=at();twg.push({x:q[0],z:q[1],L:0.15+Math.pow(rnd(),1.5)*0.7,r:0.005+rnd()*0.01,a:rnd()*6.283,t:rnd()});}
           if(rnd()<(conifer?0.35:0.08)){const q=at();cns.push({x:q[0],z:q[1],s:0.035+rnd()*0.03,a:rnd()*6.283});}
