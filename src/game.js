@@ -2752,22 +2752,6 @@ const profY=i=>58-((PY[i]-pMin)/Math.max(20,pMax-pMin))*50;   // Hoehenprofil an
   }
 })();
 // Lupe im Hoehenprofil: kleine runde Linse am Punkt der eigenen Position, vergroessert +-250 m
-const proLp=document.createElement('canvas');proLp.id='proflupe';proLp.className='hud';proLp.width=168;proLp.height=168;document.body.appendChild(proLp);
-const plg=proLp.getContext('2d');
-function drawProfLupe(i){
-  const Z=160,a=st.pos-Z,b=a+2*Z,S=168,R=80;
-  let lo=1e9,hi=-1e9;for(let x=0;x<=S;x+=6){const v=PY[Math.max(0,Math.min(N,Math.round((a+x/S*(b-a))/SEG)))];lo=Math.min(lo,v);hi=Math.max(hi,v);}
-  const y0=PY[Math.max(0,Math.min(N,Math.round(st.pos/SEG)))],yy=m=>{const v=PY[Math.max(0,Math.min(N,Math.round(m/SEG)))];return S/2-(v-y0)/Math.max(10,hi-lo)*(S*0.5);};   // Punkt immer in der Mitte der Linse
-  plg.clearRect(0,0,S,S);plg.save();plg.beginPath();plg.arc(S/2,S/2,R,0,7);plg.clip();
-  plg.fillStyle='rgba(11,13,15,.38)';plg.fillRect(0,0,S,S);
-  plg.shadowColor='rgba(0,0,0,.6)';plg.shadowBlur=3;plg.lineWidth=4;plg.lineCap='round';
-  for(let x=0;x<S;x+=3){const m0=a+x/S*(b-a),m1=a+(x+3)/S*(b-a);plg.strokeStyle=segCol(Math.round(m0/SEG));plg.beginPath();plg.moveTo(x,yy(m0));plg.lineTo(x+3,yy(m1));plg.stroke();}
-  plg.restore();
-  const mx=(st.pos-a)/(b-a)*S;plg.fillStyle='#29d3e6';plg.strokeStyle='#fff';plg.lineWidth=2.5;plg.beginPath();plg.arc(mx,yy(st.pos),6,0,7);plg.fill();plg.stroke();
-  plg.strokeStyle='rgba(41,211,230,.9)';plg.lineWidth=3;plg.beginPath();plg.arc(S/2,S/2,R,0,7);plg.stroke();
-}
-function placeProfLupe(i){const r=prof.getBoundingClientRect();proLp.style.display=(r.width&&getComputedStyle(prof).display!=='none')?'':'none';if(!r.width)return;const w=Math.min(r.width*0.12,54);proLp.style.width=w+'px';proLp.style.height=w+'px';
-  const cx=r.left+Math.max(0.05,Math.min(0.95,i/N))*r.width,cy=r.top+profY(Math.min(N-1,i))/64*r.height;proLp.style.left=(cx-w/2)+'px';proLp.style.top=(cy-w/2)+'px';}   // Lupe liegt direkt auf dem Profil an der eigenen Position
 const SEGRGB=[[232,245,238],[41,211,230],[140,243,60]];
 function segCol(i){i=Math.max(0,Math.min(N-1,i));let st=0,n=0;for(let k=Math.max(0,i-7);k<Math.min(N,i+8);k++){st+=GR[k];n++;}st=Math.max(0,Math.min(1,(-st/n-6)/6));const c=SEGRGB[SURF[i]||0]||SEGRGB[0];return 'rgb('+Math.round(c[0]+(255-c[0])*st)+','+Math.round(c[1]+(77-c[1])*st)+','+Math.round(c[2]+(58-c[2])*st)+')';}
 let lastSec=-1;
@@ -2807,7 +2791,7 @@ function drawHud(){
   GRP.live().forEach(r=>{const j=Math.min(N-1,Math.max(0,Math.floor(r.d/SEG)));pg.fillStyle=GROUP_COLORS[r.k%8];pg.strokeStyle='#111';pg.lineWidth=1.2;pg.beginPath();pg.arc(j/N*420,profY(j),4,0,7);pg.fill();pg.stroke();});
   const gn=GRP.live().length;grpEl.textContent=GRP_CODE?'Crew '+GRP_CODE+' · '+(GRP.peer?(gn?gn+' Mitfahrer'+(GRP.live().some(r=>r.n)?' · '+GRP.live().map(r=>r.n).filter(Boolean).join(', '):''):'wartet auf Mitfahrer'):GRP.status):'';
   pg.fillStyle='rgba(255,255,255,.55)';pg.fillRect(i/N*420-.75,2,1.5,60);pg.fillStyle='#29d3e6';pg.strokeStyle='#fff';pg.lineWidth=1.8;pg.beginPath();pg.arc(i/N*420,profY(i),4.6,0,7);pg.fill();pg.stroke();
-  placeProfLupe(i);drawProfLupe(i);
+  
 }
 let HM=90;
 {HM=0;for(let i=0;i<N;i++)HM+=Math.max(0,PY[i+1]-PY[i]);HM=Math.round(HM/10)*10;}

@@ -482,9 +482,9 @@ body:not(.riding) #vit,body:not(.riding) #vit2{display:none!important}
 .nl-set .nl-sec.tr{grid-column:1/-1}
 .nl-set .nl-two{columns:3;column-gap:3vw}
 @media (max-width:900px){.nl-set .nl-cols{grid-template-columns:1fr}.nl-set .nl-two{columns:1}}
-#proflupe{position:fixed;transform:none;z-index:4}body.phone #proflupe{display:none!important}
+
 /* Menue offen: Tacho, Pulsuhr, Streckenprofil und Lupe ausblenden */
-body:has(#overlay[style*="flex"]) :is(#prof,#proflupe,#mini,.tw,#stats,#hint,#sec,#grp,#off,#toast){visibility:hidden!important}
+body:has(#overlay[style*="flex"]) :is(#prof,#mini,.tw,#stats,#hint,#sec,#grp,#off,#toast){visibility:hidden!important}
 
 /* Escape-Menue: Weiterfahren / Neu starten wie die Kacheln im Setup, ohne schwarze Hinterlegung */
 .nl-set .nl-smf{background:none!important;gap:3vw;align-items:baseline}
