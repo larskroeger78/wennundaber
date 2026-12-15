@@ -2985,7 +2985,7 @@ function menu(title,sub){
     const VIDR={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};
     const RGN={tour2:'Ruhrgebiet',dortmund:'Ruhrgebiet',buellberg:'Ruhrgebiet',wuppertal2:'Bergisches Land',hagen:'Sauerland',hagen2:'Sauerland',iserlohn:'Sauerland',iserlohn2:'Sauerland',hemer:'Sauerland',ibenstein:'Niedersachsen',deikamm:'Niedersachsen',alpen:'Alpen',iceland:'Island'};
     const CHR=k=>['tour2','dortmund','hagen','hagen2'].indexOf(k)>=0?'Wurzeln':k==='hemer'?'Steine':'Gemischt';
-    const steps=['name','route','amb','hub','ebike'].concat(BK?['tod']:[],['diff','dev','rat','mode','go']),L=steps.length-1;
+    const steps=['name','route','amb','hub','ebike'].concat(BK?['tod']:[],['diff','dev','mode','go']),L=steps.length-1;
     const connHtml=()=>{const nC=click.devs.filter(x=>!x.lost).length;   // Kopplungsstatus aller Geraete gesammelt (Schritt "Geraete" und Abschluss)
       const it=(id,on,a,b)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"><b>'+a+'</b>'+(b?'<small>'+b+'</small>':'')+'</button>';
       const tr=trainer.connected?it('trn2',1,'Trainer verbunden',trainer.name):it('trn2',0,'Trainer koppeln','');
@@ -3033,11 +3033,10 @@ function menu(title,sub){
       body=T([[0,'','Ohne Motor'],[1,'','E-Bike']],EBIKE?1:0);bind=()=>tilePick(k=>{if((+k===1)!==EBIKE)toggleEbike();});}
     else if(id==='tod'){q='Tageszeit';
       body=T(TODN.map((n,i)=>[i,'',n,'']),TODM,3);bind=()=>tilePick(k=>todSet(+k));}
-    else if(id==='diff'){q='Wähle deine Stufe';s='Das Tempo hängt nur von deinen Watt ab. Die Stufe ändert den Widerstand am Trainer.';
-      body=T([[1,'','Leicht','Steigungen zu 40 Prozent'],[2,'','Normal','realistisch'],[3,'','Hardcore','Steigungen zu 120 Prozent'],[4,'','Eskalation','Steigungen zu 135 Prozent']],diff);bind=()=>tilePick(k=>setDiff(+k));}
+    else if(id==='diff'){q='Leistung';s='Die Stufe ändert den Widerstand am Trainer, das Tempo hängt nur von deinen Watt ab. Rennrad auf dem Trainer? Dann wähle deine Übersetzung, wir rechnen sie auf eine MTB-Übersetzung (10–51) um.';
+      body='<div class="nl-two2"><div id="dfl">'+T([[1,'','Leicht','Steigungen zu 40 Prozent'],[2,'','Normal','realistisch'],[3,'','Hardcore','Steigungen zu 120 Prozent'],[4,'','Eskalation','Steigungen zu 135 Prozent']],diff)+'</div><div id="dfr">'+T([[0,'','Mountainbike','MTB-Übersetzung, voller Widerstand'],[1,'','Rennrad kompakt','50 34 mit 11 28, wie MTB 10 51, 52 Prozent Widerstand'],[2,'','Rennrad Berg','53 39 mit 11 25, wie MTB 10 51, 40 Prozent Widerstand']],RAT)+'</div></div>';
+      bind=()=>{const grp=(id,fn)=>document.querySelectorAll('#'+id+' .nl-o').forEach(b=>b.onclick=()=>{fn(+b.getAttribute('data-k'));document.querySelectorAll('#'+id+' .nl-o').forEach(x=>x.classList.toggle('sel',x===b));});grp('dfl',setDiff);grp('dfr',setRat);};}
     else if(id==='dev'){q='Verbinde deine Geräte';const cx=connHtml();body=cx.list;s=cx.note;bind=connBind;}
-    else if(id==='rat'){q='Deine Übersetzung';s='Du hast ein Rennrad auf den Trainer geschnallt? Dann wird es an den Bergen schwer – aber keine Panik: Wähle deine Übersetzung aus, und wir pushen dich auf eine Mountainbike-Übersetzung (10–51), damit du die Anstiege schaffst und mitfahren kannst.';
-      body=T([[0,'','Mountainbike','MTB-Übersetzung, voller Widerstand'],[1,'','Rennrad kompakt','50 34 mit 11 28, fühlt sich an wie MTB 10 51, 52 Prozent Widerstand'],[2,'','Rennrad Berg','53 39 mit 11 25, fühlt sich an wie MTB 10 51, 40 Prozent Widerstand']],RAT);bind=()=>tilePick(k=>setRat(+k));}
     else if(id==='mode'){q='Allein oder mit Crew';const grp=WIZ.grp||!!GRP_CODE;
       s=grp?'Alle aus deiner Crew geben denselben Crewnamen ein und wählen dieselbe Strecke.':'';
       body=T([['solo','','Allein'],['grp','','Crew']],grp?'grp':'solo')+(grp?'<input id="wzg" class="nl-in" style="font-size:min(5vh,3.2vw);margin-top:1.6vh" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Crewname" aria-label="Crewname" value="'+GRP_CODE+'"><div class="nl-err" id="wzm"></div>':'');

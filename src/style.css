@@ -346,6 +346,7 @@ html,body,button,input,textarea{font-synthesis:none}
 .nl-o small{display:block;font-size:.55em;opacity:.65;line-height:1.1;margin-top:.15em;text-transform:uppercase}
 .nl-o:hover{color:#d5f5b0}.nl-o.sel{color:var(--g)}
 .nl-o.lock{opacity:.55}
+ .nl-two2{display:flex;align-items:flex-end;gap:min(5vw,90px)}
 .nl .nl-in{font-family:inherit;font-size:min(10vh,6.4vw);line-height:.95;color:#fff;background:transparent;border:0;outline:0;width:100%;padding:0;margin:0;text-transform:uppercase;caret-color:var(--g);border-radius:0}
 .nl .nl-in::placeholder{color:rgba(255,255,255,.28)}
 .nl-a{position:relative}.nl-err{position:absolute;left:0;top:100%;margin-top:.8vh;font-size:min(2.4vh,1.5vw);color:var(--r);white-space:nowrap}
