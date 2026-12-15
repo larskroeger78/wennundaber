@@ -39,7 +39,7 @@ nach. Fehlen die Dateien, läuft das Spiel mit den im Code erzeugten Ersatztextu
 Alle Texturen, Bäume und Figuren werden derzeit im Code erzeugt.
 
 1. Fototexturen, Himmelspanorama als Lichtquelle, Nachbearbeitung
-2. 3D-Modelle für Vegetation, Bike, Fahrer und Joggerinnen mit Laufanimation
+2. 3D-Modelle für Vegetation, Bike und Fahrer
 3. Echtes Gelände der Halde aus Höhendaten, Wegeverlauf aus GPX
 4. Trailabschnitte aus GoPro-Aufnahmen
 5. Trainer-Anbindung über Web Bluetooth (nur Chrome/Edge)

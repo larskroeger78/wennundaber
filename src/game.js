@@ -2044,108 +2044,6 @@ function poseLegs(crank){
 poseLegs(0.6);
 bike.traverse(o=>{if(o.isMesh)o.castShadow=true;});
 
-// ================= Joggerinnen (Gegenverkehr auf dem Asphalt) =================
-const JOG_LOOKS=[
-  {top:0x8a8f96,leg:0x7d8289,hair:0xd9b86a,skin:0xd9a47c,shoe:0x9a9ea4},
-  {top:0xd9468a,leg:0x1c1d22,hair:0x5a3a22,skin:0xc98f68,shoe:0xf0f0f0},
-  {top:0x2aa39a,leg:0x23304a,hair:0x2a1c14,skin:0xa8714c,shoe:0xe85a2a}
-];
-const joggers=JOG_LOOKS.map((lk,n)=>{
-  const g=new THREE.Group();g.visible=false;scene.add(g);
-  const body=new THREE.Group();g.add(body);
-  const mTop=stdM(lk.top),mLeg=stdM(lk.leg,0.6),mHair=stdM(lk.hair,0.6),mSk=stdM(lk.skin,0.65),mShoe=stdM(lk.shoe),mLip=stdM(0xa8504a,0.6);
-  // Rumpf: Tanktop mit Taille, Leggings mit Bund
-  const lo=limb(mTop,0.118,0.125,body);setTube(lo,V3(0,0.99,0),V3(0,1.13,0.005));lo.scale.z=0.8;
-  const up=limb(mTop,0.125,0.16,body);setTube(up,V3(0,1.13,0.005),V3(0,1.36,0.015));up.scale.z=0.72;
-  ball(mLeg,body,0,0.94,0,0.168,0.125,0.13);
-  const wb=limb(mLeg,0.14,0.122,body);setTube(wb,V3(0,0.95,0),V3(0,1.02,0));wb.scale.z=0.82;
-  ball(mTop,body,-0.075,1.285,0.095,0.085,0.082,0.078);ball(mTop,body,0.075,1.285,0.095,0.085,0.082,0.078);
-  ball(mSk,body,0,1.385,0.005,0.195,0.055,0.095);ball(mSk,body,0,1.36,0.055,0.1,0.05,0.05);
-  [-1,1].forEach(sd=>{setTube(tube(mTop,0.014,body),V3(sd*0.085,1.34,0.085),V3(sd*0.075,1.435,0.0));setTube(tube(mTop,0.014,body),V3(sd*0.075,1.435,0.0),V3(sd*0.03,1.33,-0.085));});
-  setTube(limb(mSk,0.045,0.04,body),V3(0,1.41,0),V3(0,1.52,0.005));
-  // Kopf mit Gesicht und Pferdeschwanz
-  ball(mSk,body,0,1.6,0.01,0.09,0.11,0.098);
-  [-1,1].forEach(sd=>{ball(mDark,body,sd*0.034,1.615,0.094,0.011,0.009,0.008);box(mHair,body,sd*0.034,1.638,0.097,0.03,0.005,0.006);ball(mSk,body,sd*0.09,1.6,0.0,0.012,0.022,0.014);});
-  ball(mSk,body,0,1.59,0.106,0.011,0.014,0.012);box(mLip,body,0,1.562,0.098,0.034,0.008,0.008);
-  const hr=new THREE.Mesh(new THREE.SphereGeometry(1,16,12,0,6.283,0,1.85),mHair);hr.scale.set(0.097,0.112,0.108);hr.position.set(0,1.615,-0.012);hr.rotation.x=-0.28;hr.castShadow=true;body.add(hr);
-  ball(mHair,body,0,1.68,-0.085,0.04,0.035,0.04);
-  const tail=limb(mHair,0.032,0.012,body);
-  const L=[-1,1].map(sd=>{
-    const sh=new THREE.Group();body.add(sh);
-    ball(mShoe,sh,0,0.03,0.035,0.046,0.042,0.12);box(mSole,sh,0,-0.012,0.035,0.086,0.024,0.25);
-    return {sd:sd,thigh:limb(mLeg,0.078,0.056,body),kn:ball(mLeg,body,0,0,0,0.056,0.056,0.056),shin:limb(mLeg,0.054,0.035,body),shoe:sh,
-      upper:limb(mSk,0.042,0.034,body),el:ball(mSk,body,0,0,0,0.034,0.034,0.034),fore:limb(mSk,0.033,0.025,body),hand:ball(mSk,body,0,0,0,0.028,0.04,0.03),
-      watch:sd<0?ball(mSole,body,0,0,0,0.032,0.014,0.032):null};
-  });
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-  return {g:g,body:body,L:L,tail:tail,s:0,x:-1.2,speed:2.8+n*0.25,phase:n*2,wait:n===0?0:6+n*11,active:false};
-});
-const jA=V3(0,0,0),jB=V3(0,0,0),jC=V3(0,0,0),jS={x:0,y:0,z:0,h:0};
-function poseJogger(j){
-  const ph=j.phase;
-  j.body.position.y=Math.abs(Math.sin(ph))*0.05;
-  j.body.rotation.x=0.07;
-  j.L.forEach(l=>{
-    const q=ph+(l.sd>0?0:Math.PI),a=Math.sin(q),th=a*0.7,be=0.3+Math.max(0,-a)*1.25+Math.max(0,Math.cos(q))*0.5;
-    jA.set(l.sd*0.085,0.92,0);jB.set(l.sd*0.085,0.92-Math.cos(th)*0.43,Math.sin(th)*0.43);
-    jC.set(l.sd*0.085,jB.y-Math.cos(th-be)*0.43,jB.z+Math.sin(th-be)*0.43);
-    setTube(l.thigh,jA,jB);setTube(l.shin,jB,jC);l.kn.position.copy(jB);
-    l.shoe.position.set(jC.x,jC.y-0.03,jC.z);l.shoe.rotation.x=-(th-be)*0.7;
-    const al=-a*0.65;
-    jA.set(l.sd*0.2,1.385,0);jB.set(l.sd*0.215,1.385-Math.cos(al)*0.27,Math.sin(al)*0.27);
-    jC.set(l.sd*0.185,jB.y-Math.cos(al+1.45)*0.24,jB.z+Math.sin(al+1.45)*0.24);
-    setTube(l.upper,jA,jB);setTube(l.fore,jB,jC);l.el.position.copy(jB);
-    l.hand.position.copy(jC).addScaledVector(jC.clone().sub(jB).normalize(),0.03);
-    if(l.watch)l.watch.position.copy(jB).lerp(jC,0.82);
-  });
-  jA.set(0,1.69,-0.1);jB.set(Math.sin(ph)*0.08,1.43+Math.abs(Math.cos(ph))*0.05,-0.21);setTube(j.tail,jA,jB);
-}
-// Mixamo-Joggerin: ersetzt die Platzhalter-Figuren, sobald das Modell geladen ist
-[['joggerin.glb',n=>n%2===0,1.68],['jogger.glb',n=>n%2===1,1.82]].forEach(([file,pick,hM])=>new GLTFLoader().load(ASSETS+'models/'+file,gltf=>{   // Mixamo-Figuren (Joggerin/Jogger im Wechsel): ersetzen die Platzhalter, sobald geladen
-  const fbx=gltf.scene,box=bbLegacy(fbx),h=box.max.y-box.min.y||170,k=hM/h;
-  const clip=gltf.animations[0];
-  console.log(file+' geladen: Hoehe',h.toFixed(1),'Clips',gltf.animations.length,clip?clip.name+' '+clip.duration.toFixed(2)+'s':'-');
-  joggers.forEach((j,n)=>{
-    if(!pick(n))return;
-    const m=SkeletonUtils.clone(fbx);
-    m.scale.setScalar(k*(0.97+n*0.03));
-    m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
-    j.body.visible=false;j.g.add(m);
-    j.mixer=new THREE.AnimationMixer(m);
-    if(clip){const a=j.mixer.clipAction(clip);a.play();a.time=n*0.37;}
-  });
-},undefined,e=>console.warn(file+' nicht geladen, Platzhalter bleiben',e&&e.message)));
-function resetJoggers(){joggers.forEach((j,n)=>{j.active=false;j.g.visible=false;j.wait=n===0?0.5:6+n*11;});}
-function downAt(sPos){   // Abfahrtsstueck? mittleres Gefaelle +-30 m unter -4 %
-  const i0=Math.floor(sPos/SEG);let a=0,n=0;for(let i=Math.max(0,i0-15);i<=Math.min(N-1,i0+15);i+=3){a+=GR[i];n++;}return n>0&&a/n<-4;
-}
-function updateJoggers(dt){
-  {joggers.forEach(j=>{if(j.active||j.g.visible){j.active=false;j.g.visible=false;}j.wait=1e9;});return;}   // Jogger/Joggerin sind abgeschaltet: tauchen auf keiner Strecke und in keinem Ambiente mehr auf
-  if(WX===2||NIGHT){joggers.forEach(j=>{if(j.active||j.g.visible){j.active=false;j.g.visible=false;}j.wait=Math.max(j.wait,8);});return;}   // bei Regen und in der Dunkelheit ist niemand joggen
-  const sMax=TOTAL-40;
-  joggers.forEach(j=>{
-    if(!j.active){
-      j.wait-=dt;
-      if(j.wait<=0){
-        const s=st.pos+170+Math.random()*230;
-        if(s<sMax&&SURF[Math.floor(s/SEG)]<2&&!downAt(s)){j.s=s;j.x=-(0.85+Math.random()*0.6);j.active=true;j.g.visible=true;}
-        else j.wait=4;
-      }
-      return;
-    }
-    j.s-=j.speed*dt;j.phase+=dt*9.5;
-    if(j.s<st.pos-30||j.s<4||SURF[Math.floor(j.s/SEG)]===2||downAt(j.s)){j.active=false;j.g.visible=false;j.wait=7+Math.random()*16;return;}
-    if(window.__vans&&window.__vans.some(c=>!c.parked&&c.active&&Math.abs(c.s-j.s)<10)){j.active=false;j.g.visible=false;j.wait=6+Math.random()*10;return;}   // nie durch ein Auto laufen
-    if(Math.abs(j.s-st.pos)<1.1&&Math.abs(j.x-st.x)<0.55)st.v*=0.4;   // Rempler bremst
-    sample(j.s,jS);
-    j.g.position.set(jS.x-Math.cos(jS.h)*j.x,jS.y+0.05,jS.z+Math.sin(jS.h)*j.x);
-    j.g.rotation.y=jS.h+Math.PI;
-    if(j.mixer)j.mixer.update(dt*j.speed/3.0);else poseJogger(j);
-  });
-}
-
-
-
 // ================= Bildschirm dauerhaft an (iPad: kein Ruhezustand während der Fahrt) =================
 const WAKE={lock:null,vid:null};
 async function wakeOn(){
@@ -2671,7 +2569,7 @@ function updateCockFx(now,deg){
 function applyCockpit(){const el=document.getElementById('cockpit');el.src='/assets/ui/cockpit2.png';el.classList.add('c2');}
 applyCockpit();
 const cockpitEl=document.getElementById('cockpit'),glowEl=document.getElementById('glow'),_cd=new THREE.Vector3(),_sv=new THREE.Vector3();
-function reset(){VIT.hr=0;VIT.kcal=0;SHK.y=SHK.vy=SHK.r=SHK.vr=0;SHK.i=0;SHK.fi=0;SHK.w=SHK.wv=0;SHK.air=null;st={pos:0,v:0,x:0.4,power:0,t:0,crank:0.6,wheel:0,lean:0,bar:0,pitch:0,done:false};REC.reset();resetJoggers();vanWait=12;VANS&&VANS.forEach(v=>{if(!v.parked){v.active=false;v.g.visible=false;}});}
+function reset(){VIT.hr=0;VIT.kcal=0;SHK.y=SHK.vy=SHK.r=SHK.vr=0;SHK.i=0;SHK.fi=0;SHK.w=SHK.wv=0;SHK.air=null;st={pos:0,v:0,x:0.4,power:0,t:0,crank:0.6,wheel:0,lean:0,bar:0,pitch:0,done:false};REC.reset();vanWait=12;VANS&&VANS.forEach(v=>{if(!v.parked){v.active=false;v.g.visible=false;}});}
 reset();
 // Vollbild: Esc beendet es (Browser), auf dem Tablet gibt es dafuer das X oben links
 const isFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
@@ -2726,7 +2624,7 @@ function startLift(lf){
 function updateLift(dt){
   const L=st.lift;L.t+=dt;
   if(inputMode==='trainer'&&trainer.connected)trainer.setGrade(0,0.005,true);   // Rolle entlasten
-  if(!L.jumped&&L.t>=1.6){L.jumped=true;st.pos=L.lf.b*SEG;st.x=Math.max(-1,Math.min(1,st.x));st.v=0;resetJoggers();lastSec=-1;}
+  if(!L.jumped&&L.t>=1.6){L.jumped=true;st.pos=L.lf.b*SEG;st.x=Math.max(-1,Math.min(1,st.x));st.v=0;lastSec=-1;}
   if(L.t>=3.4)liftEl.className='out';
   if(L.t>=4.6){liftEl.className='';st.lift=null;st.v=1.5;}
 }
@@ -2834,18 +2732,12 @@ function update(dt){
   }
   if(AUDIO.on&&AUDIO.suspended&&st.t>3&&!update.sndT){update.sndT=1;toastEl.textContent='Sound aktivieren: einmal klicken oder eine Taste drücken';toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),4000);}
   {const fd=forestD(PX[i],PZ[i]);CKENV.fd=fd;CKENV.gr=GR[i];CKENV.surf=SURF[i];CKENV.pud=!!update.inPud;CKENV.mud=!!(update.inPud&&update.muddy);AUDIO.update(dt,{running:true,v:st.v,surf:SHK.air?-1:SURF[i],pedal:st.power>20?1:0,brake:!!down,forest:fd,rain:WXS.rain,day:WXS.day,night:NIGHT,pud:!!update.inPud,lat:update.lat||0});}
-  updateJoggers(dt);updateWildlife(dt);updateVans(dt);updateGroup(dt);
+  updateWildlife(dt);updateVans(dt);updateGroup(dt);
   // Automatische Lenkung (Rollentrainer wie D100 oder KICKR können nicht lenken): Lenker und Neigung folgen dem
   // Streckenverlauf, Ausweichen übernimmt das Spiel. Auf Asphalt/Schotter fährt das Rad rechts (Gegenverkehr links),
-  // auf dem Trail mittig; vor Hindernissen (Joggerinnen) weicht es rechtzeitig aus.
+  // auf dem Trail mittig.
   const lim=HW[i]-0.35;
   let tx=clamp(SURF[i]===2?0:Math.min(0.5,HW[i]-1.2),-lim,lim);
-  joggers.forEach(j=>{
-    const ahead=j.s-st.pos;
-    if(!j.active||ahead<-1||ahead>32)return;
-    const jx=j.x;                                   // gleiche Seitenrichtung wie st.x (negativ = links)
-    if(Math.abs(tx-jx)<1.0){const r=jx+1.0,l=jx-1.0;tx=clamp(r<=lim?r:l,-lim,lim);}
-  });
   st.x+=(tx-st.x)*Math.min(1,dt*2.2);
   const kA=KV[Math.min(N-1,i+Math.ceil(st.v*0.5/SEG))],kk=KV[i]*0.6+kA*0.4;   // vorausschauend: Lenker und Neigung setzen schon kurz vor der Kurve an
   st.lean+=((clamp((tx-st.x)*0.12,-0.1,0.1)-clamp(kk*st.v*st.v*0.08,-0.35,0.35))-st.lean)*Math.min(1,dt*3.6);
@@ -2881,7 +2773,7 @@ const miniBase=document.createElement('canvas');miniBase.width=miniBase.height=1
   });
 })();
 // Klick/Ziehen im Hoehenprofil: an diese Stelle der Strecke springen
-{const jump=e=>{if(!running)return;const r=prof.getBoundingClientRect();const f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));st.pos=Math.min(TOTAL-10,f*N*SEG);st.x=Math.max(-1,Math.min(1,st.x));resetJoggers();lastSec=-1;};
+{const jump=e=>{if(!running)return;const r=prof.getBoundingClientRect();const f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));st.pos=Math.min(TOTAL-10,f*N*SEG);st.x=Math.max(-1,Math.min(1,st.x));lastSec=-1;};
 let dr=false;prof.addEventListener('pointerdown',e=>{dr=true;try{prof.setPointerCapture(e.pointerId);}catch(_){}jump(e);e.preventDefault();});
 prof.addEventListener('pointermove',e=>{if(dr)jump(e);});prof.addEventListener('pointerup',()=>{dr=false;});prof.addEventListener('pointercancel',()=>{dr=false;});}
 const profBase=document.createElement('canvas');profBase.width=420;profBase.height=64;
@@ -4311,7 +4203,7 @@ function updateVans(dt){   // fahrende Autos: kommen entgegen, bremsen rechtzeit
     const s=st.pos+50+Math.random()*50;   // nur dort starten, wo die Strasse auf den naechsten 50 m durchgehend befahrbar ist
     if(s<8||s>TOTAL-30)return;
     for(let d=0;d<=40;d+=10){const q=s-d,qi=Math.floor(q/SEG);if(q<st.pos+8)break;if(qi<0||SURF[qi]!==0){return;}sample(q,vo);if(!carRoad(vo.x,vo.z)||carInHouse(vo.x,vo.z,3.5))return;}
-    if(VANS.some(q=>q.parked&&Math.abs(q.s-s)<8)||joggers.some(j=>j.active&&Math.abs(j.s-s)<45))return;
+    if(VANS.some(q=>q.parked&&Math.abs(q.s-s)<8))return;
     v.s=s;v.dir=-1;v.cruise=6+Math.random()*2.5;v.v=v.cruise;v.off=undefined;v.active=true;v.g.visible=true;vanWait=8+Math.random()*16;
   }
 }
@@ -4455,7 +4347,7 @@ function loop(now){
   TW2={kmh:q2('.t-kmh b'),w:q2('.t-w b'),gr:q2('.t-st b'),alt:q2('.t-h b'),t:q2('.t-zt b'),d:q2('.t-s em'),bar:q2('.t-s .vbar u'),eb:q2('.ic-eb'),tr:q2('.ic-tr'),ck:q2('.ic-ck'),gg:q2('.t-g b'),dm:q2('.vm'),dm2:q2('.vm2'),dw:q2('.vwd')};
   setInterval(()=>{TW2.dm.style.opacity=Math.min(0.5,CKBD*0.6).toFixed(2);TW2.dm2.style.opacity=Math.min(0.4,Math.max(0,(CKBD-0.55)*1.5)).toFixed(2);TW2.dw.style.opacity=Math.min(0.55,CKWET*0.6).toFixed(2);},500);
 }
-window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:true,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
+window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:true,SURF:SURF,cam:camera,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
 if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km','');else menu('Start');
 if(location.hash==='#go'&&!PAYWALL)start();
 if(PAYWALL)showUnlock(PAYWALL);
