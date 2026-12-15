@@ -387,6 +387,7 @@ function baseH(x,z){
   h+=(fbm(x/160,z/160)-0.5)*2.5*sstep(RBASE,RBASE+150,r)*(1-sstep(520,640,e));
   return h-1.7*sstep(600,660,e);
 }
+let ANL=null,ANLS=null;   // Anlieger: Staerke (0..1) und Seite (+1/-1 = Aussenseite der Kurve in Querrichtung) je Wegpunkt, wird nach dem Wegverlauf gefuellt
 function ground(m,x,z){
   let h=baseH(x,z);
   if(nearest(m,x,z)){
@@ -394,6 +395,8 @@ function ground(m,x,z){
       // Wegbett eben, dann sanft ins echte Gelände; die Höhenabweichung klingt über 28 m ab (keine Wände, keine Brücken)
       if(nD<14){let t=sstep(RW[nI]+0.3,RW[nI]+5.5,nD);t=t*t*(3-2*t);t=t*t*(3-2*t)*0.35+t*0.65;h=lerp(PY[nI]-0.14,h+OFF[nI]*(1-sstep(RW[nI],RW[nI]+7,nD))+(fbm(x/2.6+3,z/2.6)-0.5)*0.34*sstep(RW[nI]+1.2,RW[nI]+5,nD)+(fbm(x/9,z/9+5)-0.5)*0.5*sstep(RW[nI]+2,RW[nI]+9,nD),t);}
     }else if(nD<OUTR[nI]){const w=1-sstep(FLAT[nI],OUTR[nI],nD);h=lerp(h,PY[nI]-0.14,w);}
+    if(ANL&&nD<10&&ANL[nI]>0.02){const i=nI,hh=HS[i],u=((x-PX[i])*(-Math.cos(hh))+(z-PZ[i])*Math.sin(hh))*ANLS[i];   // Anlieger: Aussenseite der Kurve leicht aufgeworfen
+      if(u>0){const a0=HW[i]*0.9+0.2;h+=0.4*ANL[i]*sstep(a0,a0+1.8,u)*(1-sstep(a0+3.2,a0+6.4,u));}}
   }
   return h;
 }
@@ -418,6 +421,10 @@ if(ROUTE)for(let i=0;i<=N;i++)if(SURF[i]===2)HW[i]*=1-0.28*STEEP[i];   // Downhi
 HS[N]=HS[N-1];GR[N]=GR[N-1];
 for(let i=0;i<N;i++)KV[i]=wrapA(HS[i+1]-HS[i])/SEG;
 smoothArr(KV,4);smoothArr(GR,3);
+if(ROUTE){const bk=new Float32Array(N+2),bs=new Float32Array(N+2);   // Anlieger in engen Kurven (Radius unter ca. 30 m), nicht auf Asphalt
+  for(let i=1;i<N-1;i++){if(SURF[i]===0)continue;const k=Math.abs(KV[i]),h=HS[i],c=(-Math.cos(h))*(Math.sin(HS[i+1])-Math.sin(HS[i-1]))+Math.sin(h)*(Math.cos(HS[i+1])-Math.cos(HS[i-1]));
+    bk[i]=sstep(0.03,0.09,k);bs[i]=c>0?-1:1;}
+  smoothArr(bk,5);ANL=bk;ANLS=bs;}
 
 // ================= Renderer & Licht =================
 const canvas=document.getElementById('c');
