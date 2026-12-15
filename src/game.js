@@ -1752,11 +1752,11 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
     }
     roots.forEach(r=>{if(r.r<0.05||r.i===undefined)return;   // dicke Wurzeln poltern verlaesslich: Stoss an der Stelle der Wurzel, quer zur Fahrtrichtung gemessen
       const i=r.i,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),o=(r.x-PX[i])*rx+(r.z-PZ[i])*rz,dl=Math.cos(r.a)*rx-Math.sin(r.a)*rz,ex=Math.abs(r.L*0.5*dl)+r.r*1.5+0.1;
-      BUMPS.push({s:i*SEG+(Math.random()-0.5)*0.4,o0:o-ex,o1:o+ex,a:Math.min(0.6,0.2+r.r*2.4),q:1});});
+      BUMPS.push({s:i*SEG+(Math.random()-0.5)*0.4,o0:o-ex,o1:o+ex,a:Math.min(0.3,0.1+r.r*1.2)});});
     if(RT&&RT.isl)roots.length=0;   // Island: keine Baumwurzeln, nur Steine
     const rm=new THREE.InstancedMesh(rootG,farGrow(new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,bumpMap:barkTex,bumpScale:2.5,side:THREE.DoubleSide}),false),Math.max(1,roots.length));rm.count=roots.length;
-    roots.forEach((r,i)=>{const dxr=Math.cos(r.a)*r.L*0.5,dzr=-Math.sin(r.a)*r.L*0.5,y0=gndM(r.x-dxr,r.z-dzr),y1=gndM(r.x+dxr,r.z+dzr),th=Math.min(r.r,0.075)*0.95;   // Wurzel folgt dem Hang (kein Speer mehr), duenner, etwas tiefer im Boden
-      DUM.rotation.order='YZX';DUM.rotation.set(0,r.a,Math.atan2(y1-y0,Math.max(0.5,r.L))*0.95);DUM.position.set(r.x,(y0+y1)/2+th*0.05,r.z);DUM.scale.set(r.L,th,th);DUM.updateMatrix();DUM.rotation.order='XYZ';rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.2+r.t*0.2,0.17+r.t*0.17,0.13+r.t*0.12));});   // weniger Rotstich: graubraune Rinde
+    roots.forEach((r,i)=>{const dxr=Math.cos(r.a)*r.L*0.5,dzr=-Math.sin(r.a)*r.L*0.5,y0=gndM(r.x-dxr,r.z-dzr),y1=gndM(r.x+dxr,r.z+dzr),th=Math.min(r.r,0.095);   // Wurzel folgt dem Hang (kein Speer mehr), duenner, etwas tiefer im Boden
+      DUM.rotation.order='YZX';DUM.rotation.set(0,r.a,Math.atan2(y1-y0,Math.max(0.5,r.L))*0.95);DUM.position.set(r.x,(y0+y1)/2+th*0.05,r.z);DUM.scale.set(r.L,th,th);DUM.updateMatrix();DUM.rotation.order='XYZ';rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.3+r.t*0.22,0.25+r.t*0.18,0.19+r.t*0.14));});   // weniger Rotstich: graubraune Rinde
     rm.castShadow=false;rm.receiveShadow=true;rm.frustumCulled=false;scene.add(rm);
     if(RT&&RT.isl){for(let i=stones.length-1;i>=0;i--){if(i%3)stones.splice(i,1);else{const r=stones[i];r.w*=0.5;r.hh*=0.5;}}}   // Island: wenige, kleine Steine (keine dicken Waldfindlinge)
     const sm=new THREE.InstancedMesh(stoneG,rockMat(),Math.max(1,stones.length));sm.count=stones.length;
@@ -1777,10 +1777,10 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
         const Z0=new THREE.Matrix4().makeScale(0,0,0);
         stones.forEach((r,q)=>{if(r.k||r.w<0.09)return;sm.setMatrixAt(q,Z0);
           const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),b=0.72+rnd()*0.2;
-          const e=put(V,r.x,r.z,r.y-gndM(r.x,r.z)-0.01,rnd()*6.283,Math.min(1.0,r.w*2*0.95)/dim,UC.setRGB(b*0.62,b*0.55,b*0.47));e.s=-1;e.x=r.x;e.z=r.z;});
+          const e=put(V,r.x,r.z,r.y-gndM(r.x,r.z)-0.01,rnd()*6.283,Math.min(1.5,r.w*2*0.95)/dim,UC.setRGB(b*0.82,b*0.75,b*0.67));e.s=-1;e.x=r.x;e.z=r.z;});
         sm.instanceMatrix.needsUpdate=true;
       }
-      let nR=0,nG=0,nS=0,nE=0;
+      let nR=0,nG=0,nS=0,nE=0,nT=60+rnd()*60;
       for(let i=0;i<N;i++){
         if(SURF[i]===0)continue;
         const s=i*SEG,dn=Math.max(0,-GR[i]),stp=STEEP[i],h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
@@ -1798,7 +1798,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
           for(let q=0,n=1+(rnd()<0.45?1:0);q<n;q++){
             const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=0.28+Math.pow(rnd(),1.6)*0.5,sc=tw/dim;
             const o=(rnd()*2-1)*HW[i]*0.9,x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG,b=0.74+rnd()*0.2;
-            const e=put(V,x,z,-0.2*tw,rnd()*6.283,sc,UC.setRGB(b*0.62,b*0.55,b*0.47));e.s=s;
+            const e=put(V,x,z,-0.2*tw,rnd()*6.283,sc,UC.setRGB(b*0.82,b*0.75,b*0.67));e.s=s;
             if(tw>0.34)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:0.05+tw*0.25});
           }
           nE=s+(7+rnd()*9)*(PRET[i]?0.9:1);
@@ -1808,10 +1808,20 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
           for(let q=0;q<n;q++){
             const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=(0.32+rnd()*0.5)*(1+0.5*stp),sc=tw/dim;
             const o=(rnd()<0.5?-1:1)*HW[i]*(0.45+rnd()*0.9),x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG,b=0.75+rnd()*0.2;
-            const e=put(V,x,z,-0.03*sc/0.5,rnd()*6.283,sc,UC.setRGB(b*0.62,b*0.55,b*0.47));e.s=s;
+            const e=put(V,x,z,-0.03*sc/0.5,rnd()*6.283,sc,UC.setRGB(b*0.82,b*0.75,b*0.67));e.s=s;
             if(tw>0.5)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:0.12+tw*0.6});
           }
           nS=s+(5+rnd()*7)/Math.min(1.6,W_STONE+0.5);
+        }
+        if(VS.length&&SURF[i]>=1&&stp>=0.55&&dn>=8&&s>=nT){   // Felsstufe: Reihe aus grossen Scan-Felsen quer ueber dem Weg, dazwischen Luecken (Fahrer sucht die Linie)
+          const w=HW[i]*(SURF[i]===2?1.9:1.5)+0.6,n=4+((rnd()*3)|0),gap=(rnd()*n)|0;
+          for(let q=0;q<n;q++){if(q===gap)continue;
+            const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=0.55+rnd()*0.4,sc=tw/dim;
+            const o=-w/2+(q+0.5)*w/n+(rnd()-0.5)*0.2,x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*0.7,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*0.7,b=0.8+rnd()*0.2;
+            const e=put(V,x,z,-0.3*tw,rnd()*6.283,sc,UC.setRGB(b*0.68,b*0.62,b*0.55));e.s=s;
+            BUMPS.push({s:s,o0:o-tw*0.5-0.15,o1:o+tw*0.5+0.15,a:0.3+tw*0.3});
+          }
+          nT=s+110+rnd()*180;
         }
       }
       const IM=vars.map(v=>{const im=new THREE.InstancedMesh(v.g,v.m,Math.max(1,Math.min(v.pl.length,IOSX?16:48)));im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;im.setColorAt(0,UC.setRGB(1,1,1));scene.add(im);return im;});
@@ -1823,22 +1833,6 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
           im.count=c;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;});
       };
       upd();setInterval(upd,350);
-    }
-    if(ROUTE&&!(RT&&RT.isl)){   // Absaetze: ca. 50 cm hohe Stufen quer ueber steile Trail-Abfahrten (rot), Stein-/Erdkante, hinter der es runtergeht
-      const stp2=[],sg=new THREE.BoxGeometry(1,1,1);let nx=60+rnd()*40;
-      for(let i=2;i<N-4;i++){
-        const s=i*SEG;if(s<nx||SURF[i]===0||STEEP[i]<0.55)continue;
-        if(FEAT.length&&Math.abs(FEAT[FEAT.length-1].s-s)<25)continue;
-        const h=HS[i],fx=Math.sin(h),fz=Math.cos(h),gd=-GR[i]/100;if(gd<0.22)continue;
-        const L=Math.min(2.4,0.5/gd),H0=0.42+rnd()*0.16,w=HW[i]*(SURF[i]===2?2:1.6)+0.9;
-        const gD=gndM(PX[i]+fx*L/2,PZ[i]+fz*L/2);
-        stp2.push({s:s,x:PX[i],z:PZ[i],y:gD+H0-0.5,h:h,w:w,L:L,b:0.8+rnd()*0.3});
-        BUMPS.push({s:s+L/2,o0:-w/2,o1:w/2,a:0.85,q:1});FEAT.push({s:s+L/2,k:'e',a:2.0+rnd()*0.4});
-        nx=s+90+rnd()*150;
-      }
-      if(stp2.length)tiled(stp2,sg,new THREE.MeshStandardMaterial({roughness:1,color:0x57493d}),(t,i,m,cx,cz)=>{
-        DUM.rotation.set(0,t.h,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(t.w,1,t.L);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
-        m.setColorAt(i,TC.setRGB(t.b,t.b*0.95,t.b*0.88));},false,null);
     }
     {   // Feingut auf und neben dem Weg: kleine Steine, Tannennadeln, Zweige, Zapfen (ueberall, wo der Untergrund Erde/Waldweg ist)
       const pebs=[],ndl=[],twg=[],cns=[],conifer=(SPEC==='fir'||CAN);
@@ -2959,7 +2953,7 @@ function update(dt){
     const b=BUMPS[SHK.i++];
     if(b.s>=p0-0.01&&st.x>b.o0&&st.x<b.o1&&st.v>0.8&&Math.random()<(b.q?0.92:b.a>0.6?0.7:0.45)){const f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=b.a*f*0.75*(rnd()<0.5?1:0.7);if(b.a>0.04)AUDIO.bump(b.a*f,SURF[i]);SHK.vr+=(rnd()-0.5)*b.a*f*4;}   // nur etwa jeder zweite Stein/jede zweite Wurzel gibt einen spuerbaren Stoss, das Fahrwerk schluckt den Rest
   }
-  if(ROUTE&&SURF[i]===1&&st.v>2&&Math.random()<dt*st.v*(PRET[i]?0.25:0.2)){const a=(0.05+Math.pow(Math.random(),2)*0.12)*(PRET[i]?1.15:1),f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=a*f*0.75;SHK.vr+=(Math.random()-0.5)*a*f*3;}   // Schotter: kleine Steinstoesse auch auf Flachstuecken und bergauf (Steine/Wurzeln gibt es sonst nur bergab)
+  if(ROUTE&&SURF[i]===1&&st.v>2&&Math.random()<dt*st.v*0.18){const a=(0.05+Math.pow(Math.random(),2)*0.11),f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=a*f*0.75;SHK.vr+=(Math.random()-0.5)*a*f*3;}   // Schotter: kleine Steinstoesse auch auf Flachstuecken und bergauf (Steine/Wurzeln gibt es sonst nur bergab)
   while(SHK.fi<FEAT.length&&FEAT[SHK.fi].s<st.pos){   // Kanten, Drops und Sprung
     const f=FEAT[SHK.fi++];if(!(f.s>=p0-0.01&&st.v>1.8))continue;
     if(f.k==='e'){const a=f.a*(0.55+0.45*Math.min(1,st.v/9));AUDIO.edge(a);SHK.vy+=a;SHK.vr+=(rnd()-0.5)*a*9;SHK.wv+=(rnd()<0.5?-1:1)*a*110;}
@@ -2969,7 +2963,7 @@ function update(dt){
   SHK.wv+=(-900*SHK.w-9*SHK.wv)*dt;SHK.w+=SHK.wv*dt;   // Lenker flattert nach Stoessen
   SHK.w=clamp(SHK.w,-8,8);SHK.wv=clamp(SHK.wv,-140,140);SHK.r=clamp(SHK.r,-0.3,0.3);SHK.vr=clamp(SHK.vr,-5,5);   // Grenzen: der Lenker dreht nie durch
   SHK.vy+=(-420*SHK.y-17*SHK.vy)*dt;SHK.y+=SHK.vy*dt;SHK.vr+=(-380*SHK.r-16*SHK.vr)*dt;SHK.r+=SHK.vr*dt;
-  const rough=(ROUTE?[0,0.65,1][SURF[i]]*(PRET[i]?1.1:1):(i>=iTrail?1:0.2))*(1+Math.max(0,-GR[i])*0.08)*Math.min(1,st.v/6);
+  const rough=(ROUTE?[0,0.65,1][SURF[i]]:(i>=iTrail?1:0.2))*(1+Math.max(0,-GR[i])*0.08)*Math.min(1,st.v/6);
   SHK.buzz=rough*(Math.sin(st.pos*9.3)+Math.sin(st.pos*17.9+1.3)*0.7+Math.sin(st.pos*31.7)*0.4);
   if(typeof sun!=='undefined'&&sun){   // Bei Regen scheint keine Sonne: direktes Licht und Schatten werden stark gedaempft
     if(WX!==2)window.__sunRef=sun.intensity;
