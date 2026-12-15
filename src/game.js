@@ -1599,7 +1599,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   }
   if(RT&&RT.isl){bushes.length=0;const keep=[];for(let i=0;i<tufts.length;i+=5)keep.push(tufts[i]);tufts.length=0;for(let i=0;i<keep.length;i++)tufts.push(keep[i]);}   // Island: keine Struepper, nur wenige Grasbuescheln
   trees.forEach(t=>{t.ch=Math.max(1,Math.min(t.ch,t.H-3));});   // Kronen beginnen ueberall mindestens 3 m ueber dem Boden
-const FQ=(typeof quality!=='undefined'?quality:3),FR1=IOSX?0:(FQ>=3?16:(FQ===2?10:0)),FR2=IOSX?Math.min(32,FQ>=3?32:(FQ===2?26:20)):(FQ>=3?52:(FQ===2?40:26)),FMAX=IOSX?60:170;   // iPad/iPhone: nur LOD2, kuerzere Reichweite, hoechstens FMAX Foto-Tannen   // Reichweiten der Foto-Tannen (LOD1 / LOD2) je Grafikstufe
+const FQ=(typeof quality!=='undefined'?quality:3),FR1=IOSX?0:(FQ>=3?16:(FQ===2?10:0)),FR2=IOSX?Math.min(32,FQ>=3?32:(FQ===2?26:20)):(FQ>=3?95:(FQ===2?70:40)),FMAX=IOSX?60:(FQ>=3?520:FQ===2?340:170);   // iPad/iPhone: nur LOD2, kuerzere Reichweite, hoechstens FMAX Foto-Tannen   // Reichweiten der Foto-Tannen (LOD1 / LOD2) je Grafikstufe
 if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD:1e9;t.nr=!!(hit&&nD<(FGL?FR2:36)&&(t.sp==='f'||!(CAN&&SPEC==='fir')));if(FGL&&t.nr)t.fg=t.nd<FR1?1:2;});
 if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(let i=FMAX;i<nl.length;i++)nl[i].nr=false;}   // nur die naechsten Baeume als Foto-Tannen, der Rest bleibt einfach   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
   const trF=trees.filter(t=>t.sp==='f'),trB=trees.filter(t=>t.sp!=='f');
