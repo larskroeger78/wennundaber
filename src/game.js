@@ -3046,11 +3046,9 @@ function menu(title,sub){
           else{WIZ.grp=true;R();}});
         const gi=document.getElementById('wzg');if(gi){kk(gi);gi.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>gi.focus(),60);}};
       nextOk=()=>{const gi=document.getElementById('wzg');if(!gi)return true;const c=gi.value.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);if(!c){document.getElementById('wzm').textContent='Bitte gib einen Crewnamen ein, nur Buchstaben und Zahlen';return false;}GRP_CODE=c;try{localStorage.setItem('miworu_group',c);}catch(_){}grpJoin();return true;};}
-    else{q='Bereit';s='Das ist dein Setup. Tippe auf einen Eintrag, um ihn zu ändern.';
-      const chips=[['Name','name',NAME],['Strecke','route',RNM[cur]||'Eigene'],['Ambiente','amb',WXL()],['Freilauf','hub',AUDIO.hub?AUDIO.hub+' Zähne':'aus'],['E-Bike','ebike',EBIKE?'an':'aus']].concat(BK?[['Tageszeit','tod',TODN[TODM]||'Live']]:[],[['Stufe','diff',DIFFN[diff]],['Übersetzung','rat',RATN[RAT]],['Modus','mode',GRP_CODE?'Crew '+GRP_CODE:'Allein']]);
-      const cx=connHtml();body=cx.list+'<div class="nl-s" id="blemsg">'+cx.note+'</div>'+'<div class="nl-sum">'+chips.map(c=>'<button data-chip="'+c[1]+'"><small>'+c[0]+'</small>'+c[2]+'</button>').join('')+'</div>';
+    else{q='Bereit';
+      const cx=connHtml();body=cx.list+'<div class="nl-s" id="blemsg">'+cx.note+'</div>';
       bind=()=>{
-        document.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{WIZ.ret=true;go(steps.indexOf(b.getAttribute('data-chip')));});
         connBind();
         const c=document.getElementById('wzc');if(c)c.onclick=()=>{window.__classic=true;menu(title,sub);};
         const r2=document.getElementById('wzrst');if(r2)r2.onclick=()=>{PICK=null;if(needName())return;wizSave({done:true});WIZ.init=false;start();};posBind();
