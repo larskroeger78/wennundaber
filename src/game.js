@@ -1358,10 +1358,11 @@ const UGL=await (async()=>{
     gl.scene.children.forEach(n=>{
       const mt=/^(root|gp|gs)(\d+)$/.exec(n.name);if(!mt)return;
       const o=n.isMesh?n:n.children.find(c=>c.isMesh);if(!o)return;
+      if(mt[1]==='root'){const P=o.geometry.attributes.position,Nn=o.geometry.attributes.normal;for(let q=0;q<P.count;q++){P.setY(q,P.getY(q)*0.16);Nn.setXYZ(q,0,1,0);}P.needsUpdate=true;Nn.needsUpdate=true;}   // Wurzelboden nur als flaches Overlay: Struktur kommt aus Textur und Normal-Map
       o.geometry.computeBoundingBox();
       if(!MS[mt[1]]){
         const src=o.material,m=new THREE.MeshStandardMaterial({map:src.map,normalMap:src.normalMap,roughness:0.96,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-        if(m.map)m.map.anisotropy=IOSX?1:2;
+        if(m.map)m.map.anisotropy=IOSX?1:2;if(mt[1]==='root')m.normalScale.set(1.6,1.6);
         seaPatch(m,'fir',true);const base=m.onBeforeCompile;
         m.onBeforeCompile=sh=>{base(sh);   // Rand: Raster-Ausblendung statt Transparenz (keine Sortierprobleme)
           sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float _fade;varying float vUgF;').replace('#include <begin_vertex>','#include <begin_vertex>\nvUgF=_fade;');
@@ -1757,7 +1758,8 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
         const s=i*SEG,dn=Math.max(0,-GR[i]),stp=STEEP[i],h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
         if(SURF[i]===2&&!(RT&&RT.isl)&&s>=nR&&VR.length){
           const V=VR[(rnd()*VR.length)|0],o=(rnd()-0.5)*HW[i]*0.7,x=PX[i]+rx*o,z=PZ[i]+rz*o,sc=0.6+rnd()*0.25,b=0.82+rnd()*0.2;
-          const e=put(V,x,z,0.01,h+(rnd()<0.5?0:Math.PI)+(rnd()-0.5)*0.5,sc,UC.setRGB(b,b,b));e.s=s;
+          const e=put(V,x,z,0.02,h+(rnd()<0.5?0:Math.PI)+(rnd()-0.5)*0.5,sc,UC.setRGB(b,b,b));e.s=s;
+          for(let q=0;q<3;q++)BUMPS.push({s:s+(q-1)*(0.8+rnd()*0.5),o0:-HW[i]*0.8+o,o1:HW[i]*0.8+o,a:0.42+rnd()*0.35});
           nR=s+(11+rnd()*8)/Math.min(1.5,W_ROOT)-Math.min(5,dn*0.4);
         }
         if(SURF[i]===1&&s>=nG&&VG.length){
