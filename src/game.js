@@ -417,7 +417,7 @@ const HS=new Float32Array(N+1),GR=new Float32Array(N+1),KV=new Float32Array(N+1)
 for(let i=0;i<N;i++){HS[i]=Math.atan2(PX[i+1]-PX[i],PZ[i+1]-PZ[i]);GR[i]=(PY[i+1]-PY[i])/SEG*100;}
 const STEEP=new Float32Array(N+2);   // 0..1: wie ruppig ist die Abfahrt hier (ab ~4 % bergab, voll bei ~12 %)
 for(let i=0;i<=N;i++){let a=0,n=0;for(let k=-7;k<=7;k++){const j=i+k;if(j>=0&&j<N){a+=GR[j];n++;}}STEEP[i]=(ROUTE&&SURF[i]===0)?0:Math.max(0,Math.min(1,(-(a/Math.max(1,n))-4)/8));}
-if(ROUTE)for(let i=0;i<=N;i++)if(SURF[i]===2)HW[i]*=1-0.28*STEEP[i];   // Downhill-Trails sind schmaler als flache Trails
+if(ROUTE)for(let i=0;i<=N;i++)if(SURF[i]===2)HW[i]=Math.max(0.58,HW[i]*(1-0.14*STEEP[i]));   // Downhill-Trails sind schmaler als flache Trails
 HS[N]=HS[N-1];GR[N]=GR[N-1];
 for(let i=0;i<N;i++)KV[i]=wrapA(HS[i+1]-HS[i])/SEG;
 smoothArr(KV,4);smoothArr(GR,3);
@@ -1234,7 +1234,7 @@ function ribbon(i0,i1,wScale,mat,vLen,lift){
   for(let k=0;k<cnt;k++){
     const i=i0+k,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),w=HW[i]*wScale;
     const sh=1-0.55*STEEP[i];
-    const sd=i*SEG,irr=mat!==asphaltMat,nl=irr?1+0.26*Math.sin(sd*0.31+1.7)+0.17*Math.sin(sd*0.83+4.2)+0.1*Math.sin(sd*1.9+0.6):1,nr=irr?1+0.26*Math.sin(sd*0.27+5.1)+0.17*Math.sin(sd*0.91+2.4)+0.1*Math.sin(sd*2.1+3.3):1,wob=irr?0.16*w*Math.sin(sd*0.19+2.2)+0.08*w*Math.sin(sd*0.57+0.4):0;   // Wege ausser Asphalt: Raender links/rechts unabhaengig unregelmaessig, Mitte leicht maeandernd
+    const sd=i*SEG,irr=mat!==asphaltMat,na=mat===trailMat?0.55:1,nl=irr?1+na*(0.26*Math.sin(sd*0.31+1.7)+0.17*Math.sin(sd*0.83+4.2)+0.1*Math.sin(sd*1.9+0.6)):1,nr=irr?1+na*(0.26*Math.sin(sd*0.27+5.1)+0.17*Math.sin(sd*0.91+2.4)+0.1*Math.sin(sd*2.1+3.3)):1,wob=irr?0.16*w*Math.sin(sd*0.19+2.2)+0.08*w*Math.sin(sd*0.57+0.4):0;   // Wege ausser Asphalt: Raender links/rechts unabhaengig unregelmaessig, Mitte leicht maeandernd
     for(let c=0;c<C5;c++){   // quer in 5 Punkten, jeder liegt auf dem Gelaende (die Mitte sank sonst unter den Boden und schaute als eckiger Fleck durch)
       const t=(c/(C5-1))*2-1,o=k*C5+c,tw=w*(t<0?nl:nr),x=PX[i]+rx*(tw*t+wob),z=PZ[i]+rz*(tw*t+wob);
       pos[o*3]=x;pos[o*3+2]=z;pos[o*3+1]=PY[i]+lift;
@@ -1756,7 +1756,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
       }
       if(dn>=3.5&&rnd()<0.012*Math.min(1,dn/10)*(1+2.5*stp)*W_STONE){   // Absprungstein: schraege, halb eingegrabene Felsplatte, die wie eine kleine Rampe nach oben zeigt
         const hw=hw0(i),o=(rnd()*2-1)*hw*0.55,x=PX[i]+rx*o,z=PZ[i]+rz*o,w=0.4+rnd()*0.4+stp*0.25,hh=0.12+rnd()*0.1+stp*0.08;
-        BUMPS.push({s:i*SEG,o0:o-w-0.1,o1:o+w+0.1,a:0.6+rnd()*0.3});
+        BUMPS.push({s:i*SEG,o0:o-w-0.1,o1:o+w+0.1,a:0.6+rnd()*0.3,q:1});
         stones.push({x:x,y:gndM(x,z)+hh*(-0.1+rnd()*0.2),z:z,w:w,hh:hh,zl:0.7+rnd()*0.5,t:0.55+rnd()*0.4,k:{p:Math.atan(dn/100)-(0.28+rnd()*0.2),y:h,r:(rnd()-0.5)*0.2}});
       }
       if(ROUTE&&SURF[i]>=1&&dn>=5&&(FEAT.length===0||i*SEG-FEAT[FEAT.length-1].s>(FEAT[FEAT.length-1].k==='j'?120:22))){   // Abfahrten: Kanten, kleine Drops und ab und zu ein Sprung
@@ -1769,12 +1769,12 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
       const ns=Math.round(pr*(3+rnd()*6)*(1+1.6*stp)*W_STONE);
       if(stp>0.3&&rnd()<0.28*stp*W_STONE){   // Steinfeld: einzelne grosse Brocken in steilen Abfahrten
         const hw=hw0(i),o=(rnd()*2-1)*hw*0.85,x=PX[i]+rx*o,z=PZ[i]+rz*o,w=0.2+rnd()*0.32,hh=w*(0.45+rnd()*0.35);
-        BUMPS.push({s:i*SEG,o0:o-w-0.2,o1:o+w+0.2,a:0.5+w*1.3});stones.push({x:x,y:gndM(x,z)+hh*(-0.25+rnd()*0.25),z:z,w:w,hh:hh,t:rnd()});
+        BUMPS.push({s:i*SEG,o0:o-w-0.2,o1:o+w+0.2,a:0.5+w*1.3,q:1});stones.push({x:x,y:gndM(x,z)+hh*(-0.25+rnd()*0.25),z:z,w:w,hh:hh,t:rnd()});
       }
       for(let k=0;k<ns;k++){
         const hw=HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7),o=(rnd()*2-1)*hw*(rnd()<0.7?0.95:1.6),x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG;
         const w=0.05+Math.pow(rnd(),2.4)*0.17*(1+0.9*stp);
-        if(w>0.07)BUMPS.push({s:i*SEG+(rnd()-0.5)*SEG*0.8,o0:o-0.3-w,o1:o+0.3+w,a:0.15+w*3});
+        if(w>0.07)BUMPS.push({s:i*SEG+(rnd()-0.5)*SEG*0.8,o0:o-0.3-w,o1:o+0.3+w,a:0.15+w*3.6,q:w>=0.11?1:0});
         const hh=w*(0.35+rnd()*0.3);stones.push({x:x,y:gndM(x,z)+hh*(-0.4+rnd()*0.38),z:z,w:w*(0.8+rnd()*0.6),hh:hh,t:rnd()});   // etwa zur Haelfte im Boden eingegraben
         if(w>0.11&&rnd()<0.6){for(let q=0;q<1+(rnd()*2|0);q++){const ax=x+(rnd()-0.5)*0.5,az=z+(rnd()-0.5)*0.5,w2=w*(0.3+rnd()*0.4),h2=w2*(0.4+rnd()*0.3);stones.push({x:ax,y:gndM(ax,az)+h2*(-0.4+rnd()*0.3),z:az,w:w2,hh:h2,t:rnd()});}}   // kleine Begleitsteine
       }
@@ -1828,7 +1828,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
             const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=0.28+Math.pow(rnd(),1.6)*0.5,sc=tw/dim;
             const o=(rnd()*2-1)*HW[i]*0.9,x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG,b=0.74+rnd()*0.2;
             const e=put(V,x,z,-0.2*tw,rnd()*6.283,sc,UC.setRGB(b*0.82,b*0.75,b*0.67));e.s=s;
-            if(tw>0.34)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:tw>0.5?0.3+tw*0.5:0.05+tw*0.25,q:tw>0.5?1:0});
+            if(tw>0.3)BUMPS.push({s:s,o0:o-tw*0.5-0.3,o1:o+tw*0.5+0.3,a:0.2+tw*0.9,q:1});
           }
           nE=s+(7+rnd()*9)*(PRET[i]?0.9:1);
         }
@@ -1838,7 +1838,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
             const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=(0.32+rnd()*0.5)*(1+0.5*stp),sc=tw/dim;
             const o=(rnd()<0.5?-1:1)*HW[i]*(0.45+rnd()*0.9),x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG,b=0.75+rnd()*0.2;
             const e=put(V,x,z,-0.03*sc/0.5,rnd()*6.283,sc,UC.setRGB(b*0.82,b*0.75,b*0.67));e.s=s;
-            if(tw>0.45)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:0.3+tw*0.55,q:1});
+            if(tw>0.3)BUMPS.push({s:s,o0:o-tw*0.5-0.3,o1:o+tw*0.5+0.3,a:0.2+tw*0.9,q:1});
           }
           nS=s+(5+rnd()*7)/Math.min(1.6,W_STONE+0.5);
         }
@@ -1848,7 +1848,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
             const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=0.55+rnd()*0.4,sc=tw/dim;
             const o=-w/2+(q+0.5)*w/n+(rnd()-0.5)*0.2,x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*0.7,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*0.7,b=0.8+rnd()*0.2;
             const e=put(V,x,z,-0.3*tw,rnd()*6.283,sc,UC.setRGB(b*0.68,b*0.62,b*0.55));e.s=s;
-            BUMPS.push({s:s,o0:o-tw*0.5-0.15,o1:o+tw*0.5+0.15,a:0.4+tw*0.45,q:1});
+            BUMPS.push({s:s,o0:o-tw*0.5-0.3,o1:o+tw*0.5+0.3,a:0.3+tw*0.8,q:1});
           }
           nT=s+110+rnd()*180;
         }
@@ -1921,15 +1921,16 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
         window.__riv={m:rv,mat:rmat,tex:rt,k:0};}
     }
     if(TABS.length){   // Tables als Erdhuegel mit Rampe, Plateau und Landung
-      const P=[],U=[],I=[],S={};let vi=0;
+      const P=[],U=[],I=[],CT=[],S={};let vi=0;
       TABS.forEach(t=>{const n=Math.round((t.L+0.2)/0.4);
         for(let k=0;k<=n;k++){const ss=t.s0+k*0.4,hh=tabH(ss);sample(ss,S);const ii=Math.min(N-1,Math.floor(ss/SEG)),hw=Math.max(1.1,Math.min(1.5,HW[ii]*0.9))*(1+0.16*Math.sin(ss*1.7+t.s0)+0.1*Math.sin(ss*4.1)),rx=-Math.cos(S.h),rz=Math.sin(S.h),hv=1+0.09*Math.sin(ss*2.3+t.s0*0.7)+0.05*Math.sin(ss*6.1),wl=1.5+0.5*Math.sin(ss*1.3+1.0),wr=1.5+0.5*Math.sin(ss*1.1+4.0);
-          [[-(hw+wl),0],[-hw*0.8,0.78],[-hw*0.35,1],[hw*0.35,1],[hw*0.8,0.78],[hw+wr,0]].forEach(q=>{const x=S.x+rx*q[0],z=S.z+rz*q[0];P.push(x,gndM(x,z)+(q[1]?hh*hv*q[1]+0.02:-0.04),z);U.push(q[0]/2,ss/2);});
+          [[-(hw+wl),0],[-hw*0.8,0.78],[-hw*0.35,1],[hw*0.35,1],[hw*0.8,0.78],[hw+wr,0]].forEach(q=>{const cw=0.28*Math.sin(ss*0.8+t.s0)+(q[1]?0:0.15*Math.sin(ss*2.9)),x=S.x+rx*(q[0]+cw),z=S.z+rz*(q[0]+cw);const nz2=(Math.sin(x*7.3+z*5.1)*0.5+Math.sin(x*13.7-z*9.3)*0.5)*0.035;P.push(x,gndM(x,z)+(q[1]?hh*hv*q[1]+0.02+nz2:-0.04),z);U.push((q[0]/(2*(hw+1.6))+1)/2,ss/5);const sh2=0.62+0.1*Math.sin(x*3.1+z*2.7);CT.push(sh2,sh2*0.93,sh2*0.86);});
           if(k<n){const b0=vi;for(let c=0;c<5;c++){I.push(b0+c,b0+c+6,b0+c+1,b0+c+1,b0+c+6,b0+c+7);}}
           vi+=6;}
       });
-      const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));tg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));tg.setIndex(I);tg.computeVertexNormals();
-      const tm2=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({map:texDirt,color:new THREE.Color().setRGB(cDirt[0]*1.5,cDirt[1]*1.5,cDirt[2]*1.5),roughness:1,side:THREE.DoubleSide}));tm2.receiveShadow=true;tm2.castShadow=false;tm2.frustumCulled=false;scene.add(tm2);
+      const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));tg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));tg.setAttribute('color',new THREE.Float32BufferAttribute(CT,3));tg.setIndex(I);tg.computeVertexNormals();
+      const tmM=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide});applyPhoto(tmM,'forest_ground_04',1,1.6,{arm:true,color:new THREE.Color(1.25,1.2,1.15)});   // gleicher Belag wie der Trail
+      const tm2=new THREE.Mesh(tg,tmM);tm2.receiveShadow=true;tm2.castShadow=false;tm2.frustumCulled=false;scene.add(tm2);
     }
     if(edges.length){const em=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({roughness:1,color:0x6a5642,map:texDirt}),edges.length);   // Steinplatte/Absatz quer zum Weg
       edges.forEach((e,i)=>{DUM.rotation.set((rnd()-0.5)*0.12,e.h+Math.PI/2+(rnd()-0.5)*0.4,(rnd()-0.5)*0.12);DUM.position.set(e.x,e.y+0.02,e.z);DUM.scale.set(0.5+rnd()*0.3,0.09+rnd()*0.07,e.w);DUM.updateMatrix();em.setMatrixAt(i,DUM.matrix);});em.receiveShadow=true;em.castShadow=true;em.frustumCulled=false;scene.add(em);}
