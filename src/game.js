@@ -1324,8 +1324,17 @@ leafMat.emissive=new THREE.Color(0.2,0.3,0.26);leafMat.emissiveMap=texLeaf;leafM
 const leafDepth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:texLeaf,alphaTest:0.35});seaPatch(leafMat,'leaf',true);seaPatch(leafDepth,'dep',true);
 const grassMat=new THREE.MeshLambertMaterial({map:texGrass,alphaTest:0.3});seaPatch(grassMat,'grs',true);
 const trunkGeo=new THREE.CylinderGeometry(0.6,1,1,6,1,true);trunkGeo.translate(0,0.5,0);
+const UHN={value:0};   // Radius (m) um die Kamera, in dem die einfachen Baeume ausgeblendet sind, weil dort Foto-Tannen stehen
+function hideFar(m){const ob=m.onBeforeCompile,ck=m.customProgramCacheKey;
+  m.onBeforeCompile=function(sh,r){if(ob)ob.call(m,sh,r);sh.uniforms.uHN=UHN;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uHN;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n{vec3 ipH_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;if(distance(ipH_.xz,cameraPosition.xz)>=uHN)transformed*=0.0;}\n#endif');};
+  m.customProgramCacheKey=function(){return (ck?ck.call(m):'')+'hf';};}
+function hideNear(m){const ob=m.onBeforeCompile,ck=m.customProgramCacheKey;
+  m.onBeforeCompile=function(sh,r){if(ob)ob.call(m,sh,r);sh.uniforms.uHN=UHN;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uHN;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nif(uHN>0.5){vec3 ipH_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;if(distance(ipH_.xz,cameraPosition.xz)<uHN)transformed*=0.0;}\n#endif');};
+  m.customProgramCacheKey=function(){return (ck?ck.call(m):'')+'hn';};}
 const trunkMat=new THREE.MeshLambertMaterial({color:C(0x6a5f52)});
-applyPhoto(trunkMat,'tree_bark_03',2,7,{normal:false,color:new THREE.Color(0.75,0.72,0.7)});
+applyPhoto(trunkMat,'tree_bark_03',2,7,{normal:false,color:new THREE.Color(0.75,0.72,0.7)});hideNear(trunkMat);
 const DUM=new THREE.Object3D(),TC=new THREE.Color();
 // Baumart je Strecke: Wuppertal/Hagen/Iserlohn dichte Fichten (Nadelwald), Bergkamen Birken; andere Strecken wie bisher
 const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?'fir':(RT===ROUTES.tour2?'birch':null);
@@ -1345,7 +1354,7 @@ const FGL=await (async()=>{
         const src=o.material,br=/Brunches/.test(src.name||'');
         const mat=new THREE.MeshLambertMaterial({map:src.map,side:THREE.DoubleSide,alphaTest:br?0.45:0,color:0xffffff});   // Lambert statt PBR: deutlich guenstiger je Pixel (iPad)
         if(mat.map){mat.map.anisotropy=IOSX?1:2;}
-        seaPatch(mat,'fir',true);parts.push({g,mat,br});});
+        seaPatch(mat,'fir',true);hideFar(mat);parts.push({g,mat,br});});
       (M[id]=M[id]||{})[lod]={parts,h:ymax,w:wmax};
     });
     return Object.keys(M).length?M:null;
@@ -1407,7 +1416,7 @@ const texBirch=canvasTex(64,128,(g,w,h)=>{
   for(let i=0;i<40;i++){g.fillStyle='rgba(120,115,105,0.22)';g.fillRect(rnd()*w,rnd()*h,2+rnd()*8,1+rnd()*2);}
 },true);
 texBirch.repeat.set(1,3);
-const firMat=new THREE.MeshLambertMaterial({map:texFir,side:THREE.DoubleSide});seaPatch(firMat,'fir',true);
+const firMat=new THREE.MeshLambertMaterial({map:texFir,side:THREE.DoubleSide});seaPatch(firMat,'fir',true);hideNear(firMat);
 // Nah-Tanne (LOD): einzelne haengende Zweige als Alpha-Karten (Mittelrippe, Seitentriebe, Nadelbesatz), nach Fotovorlage; Krone 12 m hoch, Radius ca. 3,6 m (Nennmass)
 const firN=(function(){
   let sd=7;const fr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
@@ -1603,29 +1612,31 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   if(RT&&RT.isl){bushes.length=0;const keep=[];for(let i=0;i<tufts.length;i+=5)keep.push(tufts[i]);tufts.length=0;for(let i=0;i<keep.length;i++)tufts.push(keep[i]);}   // Island: keine Struepper, nur wenige Grasbuescheln
   trees.forEach(t=>{t.ch=Math.max(1,Math.min(t.ch,t.H-3));});   // Kronen beginnen ueberall mindestens 3 m ueber dem Boden
 const FQ=(typeof quality!=='undefined'?quality:3),FR1=IOSX?0:(FQ>=3?16:(FQ===2?10:0)),FR2=IOSX?Math.min(32,FQ>=3?32:(FQ===2?26:20)):(FQ>=3?95:(FQ===2?70:40)),FMAX=IOSX?60:(FQ>=3?520:FQ===2?340:170);   // iPad/iPhone: nur LOD2, kuerzere Reichweite, hoechstens FMAX Foto-Tannen   // Reichweiten der Foto-Tannen (LOD1 / LOD2) je Grafikstufe
-if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD:1e9;t.nr=!!(hit&&nD<(FGL?FR2:36));if(FGL&&t.nr)t.fg=t.nd<FR1?1:2;});
-if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(let i=FMAX;i<nl.length;i++)nl[i].nr=false;}   // nur die naechsten Baeume als Foto-Tannen, der Rest bleibt einfach   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
+UHN.value=(FGL&&SPEC==='fir')?FR2-2:0;
+if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD:1e9;t.pi=hit?nI:0;t.nr=!!(hit&&nD<(FGL?FR2:36));});
+   // nur die naechsten Baeume als Foto-Tannen, der Rest bleibt einfach   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
   const trF=trees.filter(t=>t.sp==='f'),trB=trees.filter(t=>t.sp!=='f');
   if(trF.length){
-    tiled(trF.filter(t=>!t.nr),firGeo,firMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
-      const tb=1.1+rnd()*0.6;m.setColorAt(i,TC.setRGB(tb*(0.85+rnd()*0.2),tb,tb*(0.8+rnd()*0.2)));},true,null);
-    tiled(FGL?trF.filter(t=>!t.nr):trF,trunkGeo,trunkMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(t.rad,t.H-t.ch*0.45,t.rad);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
-      const tg=0.65+rnd()*0.6;m.setColorAt(i,TC.setRGB(tg,tg*0.97,tg*0.92));},true,null);
+    tiled(FGL?trF:trF.filter(t=>!t.nr),firGeo,firMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
+      const tb=1.1+rnd()*0.6;m.setColorAt(i,TC.setRGB(tb*(0.85+rnd()*0.2),tb,tb*(0.8+rnd()*0.2)));},!FGL,null);
+    tiled(trF,trunkGeo,trunkMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(t.rad,t.H-t.ch*0.45,t.rad);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
+      const tg=0.65+rnd()*0.6;m.setColorAt(i,TC.setRGB(tg,tg*0.97,tg*0.92));},!FGL,null);
   }
   const SPB=SPEC;   // Laubbaeume in Nadelwald-Strecken: normale Laubdarstellung
-  tiled(SPB==='fir'?trB.filter(t=>!t.nr):trB,SPB==='fir'?firGeo:foliageGeo,SPB==='fir'?firMat:leafMat,(t,i,m,cx,cz)=>{
+  tiled(SPB==='fir'?(FGL?trB:trB.filter(t=>!t.nr)):trB,SPB==='fir'?firGeo:foliageGeo,SPB==='fir'?firMat:leafMat,(t,i,m,cx,cz)=>{
     DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
     if(SPB==='fir'){const tb=1.1+rnd()*0.6;m.setColorAt(i,TC.setRGB(tb*(0.85+rnd()*0.2),tb,tb*(0.8+rnd()*0.2)));}
     else if(SPB==='birch'){const tb=0.95+rnd()*0.4;m.setColorAt(i,TC.setRGB(tb*1.08,tb*1.12,tb*0.6));}
     else{const tb=0.8+rnd()*0.45;m.setColorAt(i,TC.setRGB(tb*(0.85+rnd()*0.35),tb,tb*(0.7+rnd()*0.25)));}
-  },true,SPB==='fir'?null:leafDepth);
-  tiled(FGL?trB.filter(t=>!t.nr):trB,trunkGeo,SPB==='birch'?birchTrunkMat:trunkMat,(t,i,m,cx,cz)=>{
+  },!(FGL&&SPB==='fir'),SPB==='fir'?null:leafDepth);
+  tiled(trB,trunkGeo,SPB==='birch'?birchTrunkMat:trunkMat,(t,i,m,cx,cz)=>{
     DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(t.rad,t.H-t.ch*0.45,t.rad);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
     const tg=SPB==='birch'?0.85+rnd()*0.25:0.65+rnd()*0.6;m.setColorAt(i,TC.setRGB(tg,tg*0.97,tg*0.92));
   },true,null);
   const nearT=trees.filter(t=>t.nr);
   if(FGL&&nearT.length){
     const ids=Object.keys(FGL).map(Number);
+    const pf0=TILES.length;
     ids.forEach(id=>{[1,2].forEach(lod=>{
       const L=FGL[id][lod]||FGL[id][2];if(!L)return;
       const list=nearT.filter(t=>t.fg===lod&&ids[Math.floor((Math.abs(Math.sin(t.x*12.9898+t.z*78.233))*43758.5453)%1*ids.length)]===id);
@@ -1635,6 +1646,7 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
         DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(sx,sy,sx);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
         const tb=pt.br?0.66+((t.rot*13.7)%1)*0.26:0.8+((t.rot*5.3)%1)*0.4;m.setColorAt(i,TC.setRGB(tb*(0.95+((t.rot*3.1)%1)*0.1),tb,tb*(0.92+((t.rot*9.7)%1)*0.12)));},false,null);});
     });});
+    for(let i=pf0;i<TILES.length;i++)TILES[i].pf=FR2+120;
   }else if(nearT.length){
     firN.geos.forEach((G,v)=>{tiled(nearT.filter((t,i)=>i%3===v),G,firN.mat,(t,i,m,cx,cz)=>{
       DUM.rotation.set(0,t.rot,0);const ce=Math.max(4,Math.min(t.ch,t.H-7.5));DUM.position.set(t.x-cx,t.y+t.H-ce,t.z-cz);DUM.scale.set(t.cw/4.2,ce/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
@@ -3727,7 +3739,7 @@ function render(dt,now){
 let tileN=0,glowOn=true,shSigOld='',shX=1e9,shZ=1e9,hudAcc=1;
 function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten nur im Nahbereich (Schattenkarte deckt nur +-90 m ab)
   const far=TREE_FAR[QE()],far2=(far+130)*(far+130),sh2=(running||st.done?170:520)*(running||st.done?170:520);
-  for(let i=0;i<TILES.length;i++){const T=TILES[i],dx=T.x-cp.x,dz=T.z-cp.z,d2=dx*dx+dz*dz;T.m.visible=d2<far2;if(T.sh)T.m.castShadow=d2<sh2;}
+  for(let i=0;i<TILES.length;i++){const T=TILES[i],dx=T.x-cp.x,dz=T.z-cp.z,d2=dx*dx+dz*dz;T.m.visible=T.pf?d2<T.pf*T.pf:d2<far2;if(T.sh)T.m.castShadow=d2<sh2;}
 }
 {   // Kleinobjekte aus OpenStreetMap: Zaeune, Mauern, Hecken, Leitplanken, Laternen, Baenke, Wegweiser, Masten, Stromleitungen
   if(OBJ_RAW&&ROUTE&&!CUS){
