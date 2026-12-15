@@ -2685,7 +2685,8 @@ function update(dt){
     else if(window.__sunRef!=null){const cap=window.__sunRef*0.3;if(sun.intensity>cap)sun.intensity=cap;}
   }
   {   // Regen: zusaetzliche Pfuetzen und Matschlachen (auch bergab) erscheinen langsam und trocknen wieder ab
-    const wt=WX===2?(WXFIX?0.7:1):0,wp=(window.__wp||0)+(wt-(window.__wp||0))*Math.min(1,dt*(wt>(window.__wp||0)?(STORM()?0.7:0.35):0.15));   // Aufbau bei Regen schneller, bei Gewitter am schnellsten; Abtrocknen bleibt langsamwindow.__wp=wp;
+    const wt=WX===2?(WXFIX?0.7:1):0,wp=(window.__wp||0)+(wt-(window.__wp||0))*Math.min(1,dt*(wt>(window.__wp||0)?(STORM()?0.7:0.35):0.15));   // Aufbau bei Regen schneller, bei Gewitter am schnellsten; Abtrocknen bleibt langsam
+    window.__wp=wp;
     if(window.__wetM)for(const w of window.__wetM){w.m.visible=wp>0.03;w.mt.opacity=w.o*Math.min(1,wp*1.6);}
     if(window.__riv){const R=window.__riv,tg=WX===2?(STORM()?0.9:clamp((WXR-1.25)/0.4,0,1)):0;R.k+=(tg-R.k)*Math.min(1,dt*(tg>R.k?(STORM()?0.2:0.08):0.03));R.m.visible=R.k>0.03;R.mat.opacity=0.9*Math.min(1,R.k*1.3);R.tex.offset.y-=dt*(0.25+R.k*0.35);}   // Rinnsale: erst bei Starkregen/Gewitter, bauen sich langsam auf und laufen bergab
     const df=Math.max(wp,WX===1?0.5:0);window.__df=(window.__df==null?df:window.__df)+(df-(window.__df==null?df:window.__df))*Math.min(1,dt*(df>(window.__df==null?df:window.__df)?(STORM()?0.7:0.35):0.15));   // schoenes Wetter: keine Pfuetzen
