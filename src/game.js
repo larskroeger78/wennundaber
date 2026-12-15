@@ -224,6 +224,7 @@ if(useDem){
 const iTrail=ROUTE?N+1:SEC.indexOf(5);
 const SURF=new Uint8Array(N+1);
 for(let i=0;i<=N;i++)SURF[i]=ROUTE?((RT&&RT.isl)?2:SEC[i]):(SEC[i]===5?2:0);   // Island: am Hengill alles schmaler Trampelpfad (kein Asphalt, keine breite Schotterpiste)
+const PRET=new Uint8Array(N+1);{let d=1e9;for(let i=N;i>=0;i--){if(SURF[i]===2)d=0;else d+=SEG;PRET[i]=(SURF[i]===1&&d<160)?1:0;}}   // Forstweg kurz vor dem Trail: etwas ruppiger
 // Auto-Bremse: Lenken laeuft automatisch, Bremsen auch. Kurvenlimit (m/s) aus dem Streckenverlauf; vor engen Kurven wird rechtzeitig (3 m/s2) heruntergebremst.
 const VLIM=new Float32Array(N+1).fill(40);
 (function(){
@@ -1779,7 +1780,7 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
         if(SURF[i]===1&&s>=nG&&VG.length){
           const V=VG[(rnd()*VG.length)|0],o=(rnd()-0.5)*HW[i]*0.5,x=PX[i]+rx*o,z=PZ[i]+rz*o,sc=0.72+rnd()*0.3,b=0.8+rnd()*0.16;
           const e=put(V,x,z,-0.045,rnd()*6.283,sc,UC.setRGB(b*0.95,b*0.88,b*0.8));e.s=s;
-          nG=s+(SURF[i]===1?12+rnd()*7:9+rnd()*6);
+          nG=s+(SURF[i]===1?12+rnd()*7:9+rnd()*6)*(PRET[i]?0.65:1);
         }
         if(SURF[i]===1&&s>=nE&&VS.length){   // Schotterweg: dickere Brocken, die halb eingegraben aus dem Schotter ragen (auch auf Flachstuecken)
           for(let q=0,n=1+(rnd()<0.45?1:0);q<n;q++){
@@ -1788,7 +1789,7 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
             const e=put(V,x,z,-0.2*tw,rnd()*6.283,sc,UC.setRGB(b*0.95,b*0.9,b*0.85));e.s=s;
             if(tw>0.34)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:0.1+tw*0.55,q:1});
           }
-          nE=s+7+rnd()*9;
+          nE=s+(7+rnd()*9)*(PRET[i]?0.6:1);
         }
         if(SURF[i]>=1&&dn>=3.5&&s>=nS&&VS.length){
           const n=1+(rnd()<0.4?1:0);
@@ -2930,7 +2931,7 @@ function update(dt){
     const b=BUMPS[SHK.i++];
     if(b.s>=p0-0.01&&st.x>b.o0&&st.x<b.o1&&st.v>0.8&&Math.random()<(b.q?0.92:b.a>0.6?0.7:0.45)){const f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=b.a*f*0.75*(rnd()<0.5?1:0.7);if(b.a>0.04)AUDIO.bump(b.a*f,SURF[i]);SHK.vr+=(rnd()-0.5)*b.a*f*4;}   // nur etwa jeder zweite Stein/jede zweite Wurzel gibt einen spuerbaren Stoss, das Fahrwerk schluckt den Rest
   }
-  if(ROUTE&&SURF[i]===1&&st.v>2&&Math.random()<dt*st.v*0.22){const a=0.05+Math.pow(Math.random(),2)*0.13,f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=a*f*0.75;SHK.vr+=(Math.random()-0.5)*a*f*3;}   // Schotter: kleine Steinstoesse auch auf Flachstuecken und bergauf (Steine/Wurzeln gibt es sonst nur bergab)
+  if(ROUTE&&SURF[i]===1&&st.v>2&&Math.random()<dt*st.v*(PRET[i]?0.36:0.22)){const a=(0.05+Math.pow(Math.random(),2)*0.13)*(PRET[i]?1.6:1),f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=a*f*0.75;SHK.vr+=(Math.random()-0.5)*a*f*3;}   // Schotter: kleine Steinstoesse auch auf Flachstuecken und bergauf (Steine/Wurzeln gibt es sonst nur bergab)
   while(SHK.fi<FEAT.length&&FEAT[SHK.fi].s<st.pos){   // Kanten, Drops und Sprung
     const f=FEAT[SHK.fi++];if(!(f.s>=p0-0.01&&st.v>1.8))continue;
     if(f.k==='e'){const a=f.a*(0.55+0.45*Math.min(1,st.v/9));AUDIO.edge(a);SHK.vy+=a;SHK.vr+=(rnd()-0.5)*a*9;SHK.wv+=(rnd()<0.5?-1:1)*a*110;}
@@ -2940,7 +2941,7 @@ function update(dt){
   SHK.wv+=(-900*SHK.w-9*SHK.wv)*dt;SHK.w+=SHK.wv*dt;   // Lenker flattert nach Stoessen
   SHK.w=clamp(SHK.w,-8,8);SHK.wv=clamp(SHK.wv,-140,140);SHK.r=clamp(SHK.r,-0.3,0.3);SHK.vr=clamp(SHK.vr,-5,5);   // Grenzen: der Lenker dreht nie durch
   SHK.vy+=(-420*SHK.y-17*SHK.vy)*dt;SHK.y+=SHK.vy*dt;SHK.vr+=(-380*SHK.r-16*SHK.vr)*dt;SHK.r+=SHK.vr*dt;
-  const rough=(ROUTE?[0,0.65,1][SURF[i]]:(i>=iTrail?1:0.2))*(1+Math.max(0,-GR[i])*0.08)*Math.min(1,st.v/6);
+  const rough=(ROUTE?[0,0.65,1][SURF[i]]*(PRET[i]?1.35:1):(i>=iTrail?1:0.2))*(1+Math.max(0,-GR[i])*0.08)*Math.min(1,st.v/6);
   SHK.buzz=rough*(Math.sin(st.pos*9.3)+Math.sin(st.pos*17.9+1.3)*0.7+Math.sin(st.pos*31.7)*0.4);
   if(typeof sun!=='undefined'&&sun){   // Bei Regen scheint keine Sonne: direktes Licht und Schatten werden stark gedaempft
     if(WX!==2)window.__sunRef=sun.intensity;
