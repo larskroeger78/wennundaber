@@ -896,6 +896,8 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
       let c=mix3(cGrassA,cGrassB,fbm(x/22+1,z/22+4));
       {
         c=mix3(c,cDry,0.3*fbm(x/40+8,z/40)+0.35*sstep(38,64,h));
+        c=mix3(c,cSoil,sstep(0.6,0.78,fbm(x/6+31,z/6+17))*0.5);c=mix3(c,cLeaf,sstep(0.58,0.75,fbm(x/2.4+5,z/2.4+9))*0.4);   // Boden neben dem Weg: Flecken aus Erde, Laub, trockenem Gras und Moos statt einheitlichem Gruen
+        c=mix3(c,cDry,sstep(0.55,0.72,fbm(x/17+2,z/17+40))*0.5);c=mix3(c,cMoss,sstep(0.62,0.8,fbm(x/4+50,z/4+3))*0.35);
         {const fd=forestD(x,z);   // Waldboden: Laub bzw. Nadelstreu, dazwischen etwas Moos, nur selten Gras
           const n1=fbm(x/3.2+4,z/3.2),n2=fbm(x/11+9,z/11+2),conif=(RT&&['wuppertal','hagen','iserlohn','hemer','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?0.85:0.35;
           let lit=mix3(cLeaf,cNeedle,clamp(conif+(n2-0.5)*0.8,0,1));lit=mix3(lit,cMoss,sstep(0.6,0.75,n1)*0.55);const kk=0.8+0.4*fbm(x/0.9,z/0.9);lit=[lit[0]*kk,lit[1]*kk,lit[2]*kk];
@@ -1365,6 +1367,11 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       const o=(HW[i]+0.2+rnd()*(1.2+fd*3.2))*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5),z=PZ[i]+rz*o+(rnd()-0.5);
       if(clearOf(x,z,0.1))tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.45+rnd()*0.55,h:0.25+rnd()*0.5+fd*0.25,dry:0.15+rnd()*0.55});   // Farn/Gras, im Herbst teils verbraunt
     }
+    if(fd<0.5&&i%4===0){for(let c=0;c<2;c++){   // offenes Gelaende: unregelmaessige Bewuchs-Inseln (Gras, Disteln, Strauch) mit Luecken statt gleichmaessigem Rasen
+      const oc=(HW[i]+2+rnd()*38)*(rnd()<0.5?-1:1),cx=PX[i]+rx*oc,cz=PZ[i]+rz*oc;if(fbm(cx/9+7,cz/9+3)<0.46||!clearOf(cx,cz,0.5))continue;
+      const nf=5+Math.floor(rnd()*11),rad=1.2+rnd()*2.8;
+      for(let k=0;k<nf;k++){const an=rnd()*6.283,rr=Math.sqrt(rnd())*rad,x=cx+Math.cos(an)*rr,z=cz+Math.sin(an)*rr;if(clearOf(x,z,0.1))tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.4+rnd()*0.9,h:0.2+rnd()*rnd()*1.1,dry:0.2+rnd()*0.7});}
+      if(rnd()<0.45&&clearOf(cx,cz,0.5))bushes.push({x:cx,y:gnd(cx,cz)-0.1,z:cz,w:0.8+rnd()*1.6,h:0.5+rnd()*1.2});}}
     if(fd>0.3&&i%3===0){for(let c=0;c<2;c++){const oc=(HW[i]+3+rnd()*24)*(rnd()<0.5?-1:1),cx=PX[i]+rx*oc,cz=PZ[i]+rz*oc,lt=lightF(cx,cz);   // Lichtfleck: Farn-/Grasteppich mit Brombeere, im Schatten nichts
       if(lt<0.35)continue;const nf=Math.round(5+lt*10*rnd());
       for(let k=0;k<nf;k++){const a=rnd()*6.283,rr=Math.sqrt(rnd())*2.4,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;if(clearOf(x,z,0.1))tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.55+rnd()*0.8,h:0.35+rnd()*0.7,dry:0.1+rnd()*0.5});}
