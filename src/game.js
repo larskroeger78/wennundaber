@@ -1328,6 +1328,27 @@ applyPhoto(trunkMat,'tree_bark_03',2,7,{normal:false,color:new THREE.Color(0.75,
 const DUM=new THREE.Object3D(),TC=new THREE.Color();
 // Baumart je Strecke: Wuppertal/Hagen/Iserlohn dichte Fichten (Nadelwald), Bergkamen Birken; andere Strecken wie bisher
 const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?'fir':(RT===ROUTES.tour2?'birch':null);
+// Foto-Tannen (CC-BY 4.0, "Realistic fir trees pack" von LOLIPOP, Sketchfab): LOD1/LOD2 je Baum, Geometrie fest in Meter, Fuss bei y=0, Mitte bei x/z=0
+const FGL=await (async()=>{
+  if(SPEC!=='fir')return null;
+  try{
+    const gl=await new GLTFLoader().loadAsync(ASSETS+'models/tannen.glb');
+    gl.scene.updateMatrixWorld(true);
+    const M={};
+    gl.scene.children.forEach(n=>{
+      const mt=/^t(\d)_L([123])$/.exec(n.name);if(!mt||mt[2]==='3')return;
+      const id=+mt[1],lod=+mt[2];if(id>6)return;   // nur die 6 grossen/mittleren Tannen
+      const parts=[];let ymax=0,wmax=0;
+      n.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);g.computeBoundingBox();ymax=Math.max(ymax,g.boundingBox.max.y);wmax=Math.max(wmax,g.boundingBox.max.x-g.boundingBox.min.x,g.boundingBox.max.z-g.boundingBox.min.z);
+        const src=o.material,br=/Brunches/.test(src.name||'');
+        const mat=new THREE.MeshStandardMaterial({map:src.map,roughness:1,metalness:0,side:THREE.DoubleSide,alphaTest:br?0.45:0,color:0xffffff});
+        if(mat.map){mat.map.anisotropy=2;}
+        seaPatch(mat,'fir',true);parts.push({g,mat,br});});
+      (M[id]=M[id]||{})[lod]={parts,h:ymax,w:wmax};
+    });
+    return Object.keys(M).length?M:null;
+  }catch(e){console.warn('Tannen-Modelle nicht geladen',e);return null;}
+})();
 const firGeo=(function(){   // dichte Tanne: 8 ueberlappende, unten ausgefranste Aststockwerke plus geschlossener Kern, keine Luecken zwischen den Stockwerken
   const pos=[],nrm=[],uv=[],S=12,T=7,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
   const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0],U[q][1]);const l=Math.hypot(N[q][0],N[q][1],N[q][2]);nrm.push(N[q][0]/l,N[q][1]/l,N[q][2]/l);}};
@@ -1552,12 +1573,13 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   }
   if(RT&&RT.isl){bushes.length=0;const keep=[];for(let i=0;i<tufts.length;i+=5)keep.push(tufts[i]);tufts.length=0;for(let i=0;i<keep.length;i++)tufts.push(keep[i]);}   // Island: keine Struepper, nur wenige Grasbuescheln
   trees.forEach(t=>{t.ch=Math.max(1,Math.min(t.ch,t.H-3));});   // Kronen beginnen ueberall mindestens 3 m ueber dem Boden
-if(SPEC==='fir')trees.forEach(t=>{t.nr=!!(nearest(allHash,t.x,t.z)&&nD<36&&(t.sp==='f'||!(CAN&&SPEC==='fir')));});   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
+const FQ=(typeof quality!=='undefined'?quality:3),FR1=FQ>=3?16:(FQ===2?10:0),FR2=FQ>=3?52:(FQ===2?40:26);   // Reichweiten der Foto-Tannen (LOD1 / LOD2) je Grafikstufe
+if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD:1e9;t.nr=!!(hit&&nD<(FGL?FR2:36)&&(t.sp==='f'||!(CAN&&SPEC==='fir')));if(FGL&&t.nr)t.fg=t.nd<FR1?1:2;});   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
   const trF=trees.filter(t=>t.sp==='f'),trB=trees.filter(t=>t.sp!=='f');
   if(trF.length){
     tiled(trF.filter(t=>!t.nr),firGeo,firMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
       const tb=1.1+rnd()*0.6;m.setColorAt(i,TC.setRGB(tb*(0.85+rnd()*0.2),tb,tb*(0.8+rnd()*0.2)));},true,null);
-    tiled(trF,trunkGeo,trunkMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(t.rad,t.H-t.ch*0.45,t.rad);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
+    tiled(FGL?trF.filter(t=>!t.nr):trF,trunkGeo,trunkMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(t.rad,t.H-t.ch*0.45,t.rad);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
       const tg=0.65+rnd()*0.6;m.setColorAt(i,TC.setRGB(tg,tg*0.97,tg*0.92));},true,null);
   }
   const SPB=(CAN&&SPEC==='fir')?null:SPEC;   // Laubbaeume in Nadelwald-Strecken: normale Laubdarstellung
@@ -1567,12 +1589,23 @@ if(SPEC==='fir')trees.forEach(t=>{t.nr=!!(nearest(allHash,t.x,t.z)&&nD<36&&(t.sp
     else if(SPB==='birch'){const tb=0.95+rnd()*0.4;m.setColorAt(i,TC.setRGB(tb*1.08,tb*1.12,tb*0.6));}
     else{const tb=0.8+rnd()*0.45;m.setColorAt(i,TC.setRGB(tb*(0.85+rnd()*0.35),tb,tb*(0.7+rnd()*0.25)));}
   },true,SPB==='fir'?null:leafDepth);
-  tiled(trB,trunkGeo,SPB==='birch'?birchTrunkMat:trunkMat,(t,i,m,cx,cz)=>{
+  tiled(FGL?trB.filter(t=>!t.nr):trB,trunkGeo,SPB==='birch'?birchTrunkMat:trunkMat,(t,i,m,cx,cz)=>{
     DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(t.rad,t.H-t.ch*0.45,t.rad);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
     const tg=SPB==='birch'?0.85+rnd()*0.25:0.65+rnd()*0.6;m.setColorAt(i,TC.setRGB(tg,tg*0.97,tg*0.92));
   },true,null);
   const nearT=trees.filter(t=>t.nr);
-  if(nearT.length){
+  if(FGL&&nearT.length){
+    const ids=Object.keys(FGL).map(Number);
+    ids.forEach(id=>{[1,2].forEach(lod=>{
+      const L=FGL[id][lod]||FGL[id][2];if(!L)return;
+      const list=nearT.filter(t=>t.fg===lod&&ids[Math.floor((Math.abs(Math.sin(t.x*12.9898+t.z*78.233))*43758.5453)%1*ids.length)]===id);
+      if(!list.length)return;
+      L.parts.forEach(pt=>{tiled(list,pt.g,pt.mat,(t,i,m,cx,cz)=>{
+        const sy=t.H/L.h*(0.94+((t.rot*7.1)%1)*0.12),sx=Math.max(sy*0.62,Math.min(sy*1.1,t.cw*2.1/L.w));   // Hoehe nach Baumhoehe, Breite nach Kronenbreite
+        DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(sx,sy,sx);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
+        const tb=pt.br?0.66+((t.rot*13.7)%1)*0.26:0.8+((t.rot*5.3)%1)*0.4;m.setColorAt(i,TC.setRGB(tb*(0.95+((t.rot*3.1)%1)*0.1),tb,tb*(0.92+((t.rot*9.7)%1)*0.12)));},false,null);});
+    });});
+  }else if(nearT.length){
     firN.geos.forEach((G,v)=>{tiled(nearT.filter((t,i)=>i%3===v),G,firN.mat,(t,i,m,cx,cz)=>{
       DUM.rotation.set(0,t.rot,0);const ce=Math.max(4,Math.min(t.ch,t.H-7.5));DUM.position.set(t.x-cx,t.y+t.H-ce,t.z-cz);DUM.scale.set(t.cw/4.2,ce/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
       const tb=0.62+rnd()*0.16;m.setColorAt(i,TC.setRGB(tb*(0.98+rnd()*0.1),tb*0.93,tb*(0.95+rnd()*0.1)));},false,null);});
@@ -2566,7 +2599,7 @@ function shift(d){
 }
 function hintHud(){
   const key=diff+'|'+quality+'|'+FPSCAP+'|'+WX+'|'+WXLIVE+'|'+WXLIVEOK+'|'+AUDIO.label+'|'+AUDIO.hub+'|'+NIGHT+'|'+SEAS+'|'+WXSNOWM+'|'+WXLSNOW+'|'+WXMOON+'|'+NOIR;if(hintHud.k===key)return;hintHud.k=key;
-  hintEl.innerHTML=[1,2,3,4].map(n=>'<button type="button" data-act="d'+n+'"'+(diff===n?' class="on"':'')+'><b>'+n+'</b>'+DIFFN[n]+'</button>').join('')+'<button type="button" data-act="q"><b>Q</b>Grafik '+qLabel()+'</button><button type="button" data-act="n"><b>N</b>Sound '+AUDIO.label+'</button><button type="button" data-act="w"><b>A</b>Ambiente '+WXL()+'</button><button type="button" data-act="v"><b>V</b>Vollbild</button><button type="button" data-act="f"><b>F</b>Freilauf '+(AUDIO.hub?AUDIO.hub:'aus')+'</button>'+(BK?'<button type="button" data-act="l" style="display:none"><b>T</b>Zeit</button>':'');   // nur Vorlage fuer die Zeit- und E-Bike-Knoepfe (wird unten kopiert)
+  hintEl.innerHTML=[1,2,3,4].map(n=>'<button type="button" data-act="d'+n+'"'+(diff===n?' class="on"':'')+'><b>'+n+'</b>'+DIFFN[n]+'</button>').join('')+'<button type="button" data-act="q"><b>Q</b>Grafik '+qLabel()+'</button><button type="button" data-act="n"><b>N</b>Ton '+AUDIO.label+'</button><button type="button" data-act="w"><b>A</b>Ambiente '+WXL()+'</button><button type="button" data-act="v"><b>V</b>Vollbild</button><button type="button" data-act="f"><b>F</b>Freilauf '+(AUDIO.hub?AUDIO.hub:'aus')+'</button>'+(BK?'<button type="button" data-act="l" style="display:none"><b>T</b>Zeit</button>':'');   // nur Vorlage fuer die Zeit- und E-Bike-Knoepfe (wird unten kopiert)
 }
 function gearHud(){
   hintHud();
