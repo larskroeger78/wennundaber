@@ -1600,7 +1600,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   if(RT&&RT.isl){bushes.length=0;const keep=[];for(let i=0;i<tufts.length;i+=5)keep.push(tufts[i]);tufts.length=0;for(let i=0;i<keep.length;i++)tufts.push(keep[i]);}   // Island: keine Struepper, nur wenige Grasbuescheln
   trees.forEach(t=>{t.ch=Math.max(1,Math.min(t.ch,t.H-3));});   // Kronen beginnen ueberall mindestens 3 m ueber dem Boden
 const FQ=(typeof quality!=='undefined'?quality:3),FR1=IOSX?0:(FQ>=3?16:(FQ===2?10:0)),FR2=IOSX?Math.min(32,FQ>=3?32:(FQ===2?26:20)):(FQ>=3?95:(FQ===2?70:40)),FMAX=IOSX?60:(FQ>=3?520:FQ===2?340:170);   // iPad/iPhone: nur LOD2, kuerzere Reichweite, hoechstens FMAX Foto-Tannen   // Reichweiten der Foto-Tannen (LOD1 / LOD2) je Grafikstufe
-if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD:1e9;t.nr=!!(hit&&nD<(FGL?FR2:36)&&(t.sp==='f'||!(CAN&&SPEC==='fir')));if(FGL&&t.nr)t.fg=t.nd<FR1?1:2;});
+if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD:1e9;t.nr=!!(hit&&nD<(FGL?FR2:36));if(FGL&&t.nr)t.fg=t.nd<FR1?1:2;});
 if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(let i=FMAX;i<nl.length;i++)nl[i].nr=false;}   // nur die naechsten Baeume als Foto-Tannen, der Rest bleibt einfach   // Nadelbaeume nahe der Strecke: detaillierte Nah-Tanne
   const trF=trees.filter(t=>t.sp==='f'),trB=trees.filter(t=>t.sp!=='f');
   if(trF.length){
@@ -1609,7 +1609,7 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
     tiled(FGL?trF.filter(t=>!t.nr):trF,trunkGeo,trunkMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(t.rad,t.H-t.ch*0.45,t.rad);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
       const tg=0.65+rnd()*0.6;m.setColorAt(i,TC.setRGB(tg,tg*0.97,tg*0.92));},true,null);
   }
-  const SPB=(CAN&&SPEC==='fir')?null:SPEC;   // Laubbaeume in Nadelwald-Strecken: normale Laubdarstellung
+  const SPB=SPEC;   // Laubbaeume in Nadelwald-Strecken: normale Laubdarstellung
   tiled(SPB==='fir'?trB.filter(t=>!t.nr):trB,SPB==='fir'?firGeo:foliageGeo,SPB==='fir'?firMat:leafMat,(t,i,m,cx,cz)=>{
     DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y+t.H-t.ch,t.z-cz);DUM.scale.set(t.cw,t.ch,t.cw);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
     if(SPB==='fir'){const tb=1.1+rnd()*0.6;m.setColorAt(i,TC.setRGB(tb*(0.85+rnd()*0.2),tb,tb*(0.8+rnd()*0.2)));}
@@ -1683,10 +1683,11 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
         for(let i=0;i<7;i++){const x=rnd()*w,y=rnd()*h,r=5+rnd()*13,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(120,140,80,0.32)');gr.addColorStop(1,'rgba(120,140,80,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}},true);   // vereinzelt Flechte
       window.__rockTex=rt;}
     // Kleinteile (Wurzeln, Steine) wachsen mit der Entfernung leicht an: sonst sind sie unter einem Pixel gross und tauchen erst kurz vor dem Rad auf
-    const farGrow=(m,full)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n vec3 ip_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float k_=1.0+clamp((distance(ip_,cameraPosition)-22.0)/60.0,0.0,1.0)*'+(full?'0.9':'1.1')+';\n'+(full?'transformed*=k_;':'transformed.yz*=k_;')+'\n#endif');};m.customProgramCacheKey=()=>'fg'+(full?1:0);return m;};
-    const rockMat=()=>farGrow(new THREE.MeshStandardMaterial({roughness:0.93,color:(RT&&RT.isl)?0x5c5650:0xffffff,map:window.__rockTex,bumpMap:window.__rockTex,bumpScale:2.2}),true);
+    const farGrow=(m,full)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n vec3 ip_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float k_=1.0+clamp((distance(ip_,cameraPosition)-22.0)/60.0,0.0,1.0)*'+(full?'0.9':'0.5')+';\n'+(full?'transformed*=k_;':'transformed.yz*=k_;')+'\n#endif');};m.customProgramCacheKey=()=>'fg'+(full?1:0);return m;};
+    const rockMat=()=>farGrow(new THREE.MeshStandardMaterial({roughness:0.93,color:(RT&&RT.isl)?0x5c5650:0xa89f94,map:window.__rockTex,bumpMap:window.__rockTex,bumpScale:2.2}),true);
     const roots=[],stones=[],jumps=[],edges=[],hw0=i=>HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7);
-    for(let i=(ROUTE?0:iTrail);i<N;i++){
+    let curI=0;{const _rp=roots.push.bind(roots);roots.push=function(o){o.i=curI;return _rp(o);};}   // Wegpunkt je Wurzel merken (fuer verlaessliches Ruetteln)
+    for(let i=(ROUTE?0:iTrail);i<N;i++){curI=i;
       if(ROUTE&&SURF[i]===0)continue;
       const dn=-GR[i];if(dn<2)continue;
       const stp=STEEP[i],pr=clamp((dn-2)/7,0,1)*(ROUTE&&SURF[i]===1?0.85:1),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
@@ -1734,9 +1735,13 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
         if(w>0.11&&rnd()<0.6){for(let q=0;q<1+(rnd()*2|0);q++){const ax=x+(rnd()-0.5)*0.5,az=z+(rnd()-0.5)*0.5,w2=w*(0.3+rnd()*0.4),h2=w2*(0.4+rnd()*0.3);stones.push({x:ax,y:gndM(ax,az)+h2*(-0.4+rnd()*0.3),z:az,w:w2,hh:h2,t:rnd()});}}   // kleine Begleitsteine
       }
     }
+    roots.forEach(r=>{if(r.r<0.05||r.i===undefined)return;   // dicke Wurzeln poltern verlaesslich: Stoss an der Stelle der Wurzel, quer zur Fahrtrichtung gemessen
+      const i=r.i,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),o=(r.x-PX[i])*rx+(r.z-PZ[i])*rz,dl=Math.cos(r.a)*rx-Math.sin(r.a)*rz,ex=Math.abs(r.L*0.5*dl)+r.r*1.5+0.1;
+      BUMPS.push({s:i*SEG+(Math.random()-0.5)*0.4,o0:o-ex,o1:o+ex,a:Math.min(1.2,0.38+r.r*5),q:1});});
     if(RT&&RT.isl)roots.length=0;   // Island: keine Baumwurzeln, nur Steine
     const rm=new THREE.InstancedMesh(rootG,farGrow(new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,map:barkTex,bumpMap:barkTex,bumpScale:2.5,side:THREE.DoubleSide}),false),Math.max(1,roots.length));rm.count=roots.length;
-    roots.forEach((r,i)=>{DUM.rotation.set(0,r.a,0);DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.L,r.r*1.3,r.r*1.3);DUM.updateMatrix();rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.37+r.t*0.36,0.35+r.t*0.33,0.32+r.t*0.29));});   // weniger Rotstich: graubraune Rinde
+    roots.forEach((r,i)=>{const dxr=Math.cos(r.a)*r.L*0.5,dzr=-Math.sin(r.a)*r.L*0.5,y0=gndM(r.x-dxr,r.z-dzr),y1=gndM(r.x+dxr,r.z+dzr),th=Math.min(r.r,0.075)*0.95;   // Wurzel folgt dem Hang (kein Speer mehr), duenner, etwas tiefer im Boden
+      DUM.rotation.order='YZX';DUM.rotation.set(0,r.a,Math.atan2(y1-y0,Math.max(0.5,r.L))*0.95);DUM.position.set(r.x,(y0+y1)/2+th*0.05,r.z);DUM.scale.set(r.L,th,th);DUM.updateMatrix();DUM.rotation.order='XYZ';rm.setMatrixAt(i,DUM.matrix);rm.setColorAt(i,TC.setRGB(0.2+r.t*0.2,0.17+r.t*0.17,0.13+r.t*0.12));});   // weniger Rotstich: graubraune Rinde
     rm.castShadow=false;rm.receiveShadow=true;rm.frustumCulled=false;scene.add(rm);
     if(RT&&RT.isl){for(let i=stones.length-1;i>=0;i--){if(i%3)stones.splice(i,1);else{const r=stones[i];r.w*=0.5;r.hh*=0.5;}}}   // Island: wenige, kleine Steine (keine dicken Waldfindlinge)
     const sm=new THREE.InstancedMesh(stoneG,rockMat(),Math.max(1,stones.length));sm.count=stones.length;
@@ -2912,7 +2917,7 @@ function update(dt){
   // Ruppeln: Wurzeln und Steine unter dem Rad geben Stöße, Schotter/Trail rauschen leicht
   while(SHK.i<BUMPS.length&&BUMPS[SHK.i].s<st.pos){
     const b=BUMPS[SHK.i++];
-    if(b.s>=p0-0.01&&st.x>b.o0&&st.x<b.o1&&st.v>0.8&&Math.random()<(b.a>0.6?0.7:0.45)){const f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=b.a*f*0.75*(rnd()<0.5?1:0.7);if(b.a>0.04)AUDIO.bump(b.a*f,SURF[i]);SHK.vr+=(rnd()-0.5)*b.a*f*4;}   // nur etwa jeder zweite Stein/jede zweite Wurzel gibt einen spuerbaren Stoss, das Fahrwerk schluckt den Rest
+    if(b.s>=p0-0.01&&st.x>b.o0&&st.x<b.o1&&st.v>0.8&&Math.random()<(b.q?0.92:b.a>0.6?0.7:0.45)){const f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=b.a*f*0.75*(rnd()<0.5?1:0.7);if(b.a>0.04)AUDIO.bump(b.a*f,SURF[i]);SHK.vr+=(rnd()-0.5)*b.a*f*4;}   // nur etwa jeder zweite Stein/jede zweite Wurzel gibt einen spuerbaren Stoss, das Fahrwerk schluckt den Rest
   }
   if(ROUTE&&SURF[i]===1&&st.v>2&&Math.random()<dt*st.v*0.22){const a=0.05+Math.pow(Math.random(),2)*0.13,f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=a*f*0.75;SHK.vr+=(Math.random()-0.5)*a*f*3;}   // Schotter: kleine Steinstoesse auch auf Flachstuecken und bergauf (Steine/Wurzeln gibt es sonst nur bergab)
   while(SHK.fi<FEAT.length&&FEAT[SHK.fi].s<st.pos){   // Kanten, Drops und Sprung
@@ -3426,7 +3431,7 @@ function menu(title,sub){
   const rst=document.getElementById('rst');if(rst)rst.onclick=()=>{PICK=null;start();};posBind();
 }
 // Pause + Hauptmenue (Esc oder Menue-Knopf oben rechts, z. B. fuer iPad ohne Tastatur)
-function pauseGame(){if(!running)return;running=false;paused=true;trainer.setGrade(0,0.005,true);offEl.style.display='none';menu('Weiterfahren','Pause · '+(st.pos/1000).toFixed(2)+' km · '+fmtT(st.t));}
+function pauseGame(){if(!running)return;running=false;paused=true;trainer.setGrade(0,0.005,true);offEl.style.display='none';menu('Weiterfahren','');}
 const menuBtn=document.getElementById('menuBtn');menuBtn.onclick=pauseGame;
 hintEl.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.getAttribute('data-act');if(a==='d1')setDiff(1);else if(a==='d2')setDiff(2);else if(a==='d3')setDiff(3);else if(a==='d4')setDiff(4);else if(a==='v')toggleFS();else if(a==='q')cycleQ();else if(a==='n'){AUDIO.cycleSound();hintHud.k=null;toastEl.textContent='Sound: '+AUDIO.label;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}else if(a==='w')cycleWX();else if(a==='f'){const h=AUDIO.cycleHub();hintHud.k=null;toastEl.textContent='Freilauf: '+(h?h+' Zähne':'aus');toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1200);}};
 function resume(){if(needName())return;if(PICK!=null){st.pos=PICK;try{st.v=0;}catch(e){}PICK=null;}logRide();if(GRP_CODE&&!GRP.peer)grpJoin();menuBtn.style.display='';paused=false;running=true;AUDIO.hold(false);ov.style.display='none';hudBox.style.display='block';}
@@ -4575,7 +4580,7 @@ function loop(now){
   setInterval(()=>{TW2.dm.style.opacity=Math.min(0.5,CKBD*0.6).toFixed(2);TW2.dm2.style.opacity=Math.min(0.4,Math.max(0,(CKBD-0.55)*1.5)).toFixed(2);TW2.dw.style.opacity=Math.min(0.55,CKWET*0.6).toFixed(2);},500);
 }
 window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
-if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km',fmtT(SAVED.t));else menu('Start');
+if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km','');else menu('Start');
 if(location.hash==='#go'&&!PAYWALL)start();
 if(PAYWALL)showUnlock(PAYWALL);
 requestAnimationFrame(loop);
