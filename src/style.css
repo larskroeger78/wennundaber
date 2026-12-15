@@ -465,7 +465,7 @@ body:not(.riding) #vit,body:not(.riding) #vit2{display:none!important}
 /* Ladebild: Foto als Hintergrund, dunkel abgedunkelt damit Logo und Balken lesbar bleiben */
 #boot{background:linear-gradient(rgba(8,10,12,.58),rgba(8,10,12,.72)),#0b0d0f url(/assets/ui/opener.webp) center/cover no-repeat}
 
-.nl-resume .rs-prof{position:relative;height:25vh;margin-top:1.4vh}.nl-resume .rs-prof canvas{position:absolute;display:block}#rsprof{left:0;bottom:0;width:100%;height:55%;cursor:pointer;touch-action:none}#rsloupe{top:0;width:30%;height:42%;border:2px solid #29d3e6;border-radius:8px;background:rgba(11,13,15,.78);pointer-events:none}
+.nl-resume .rs-prof{position:relative;height:25vh;margin-top:1.4vh}.nl-resume .rs-prof canvas{position:absolute;display:block}#rsprof{left:0;bottom:0;width:100%;height:100%;cursor:pointer;touch-action:none}#rsloupe{top:0;width:30%;height:42%;border:2px solid #29d3e6;border-radius:8px;background:rgba(11,13,15,.78);pointer-events:none}
 
 /* Menue (Einstellungen): einheitliche Zeilenliste, kleine Ueberschriften, Werte rechts in DM Sans */
 .nl-set .nl-sm{font-size:min(2.5vh,1.55vw)}

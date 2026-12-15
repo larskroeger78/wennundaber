@@ -3048,15 +3048,15 @@ function menu(title,sub){
     const connBind=()=>{const ble=(btn,dev,nm)=>{if(!btn)return;btn.onclick=async()=>{bleMsg='';if(bleGuard())return;try{await dev.connect();}catch(e){if(dev===click)click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät ausgewählt.':nm+': '+(e&&e.message||e);}R();};};
       ble(document.getElementById('trn2'),trainer,'Trainer');{const t3=document.getElementById('trn3');if(t3){const t2=document.getElementById('trn2');t3.onclick=()=>{trainer.all=true;t2.click();};}}ble(document.getElementById('clk2'),click,'Click');ble(document.getElementById('hrb2'),hrm,'Heart rate strap');};
     if(SAVED&&!WIZ.resumeDone){   // offene Fahrt erkannt: erst fragen, ob weitergefahren oder neu gestartet wird (mit Hoehenprofil, Position waehlbar, Lupe)
-      const R2=()=>wizard(),km=m=>(m/1000).toFixed(1).replace('.',',');
+      const R2=()=>wizard(),km=m=>(m/1000).toFixed(1).replace('.',','),RN=String(RT.label).replace(/<[^>]*>/g,'').trim();
       PICK=SAVED.pos;
       ov.innerHTML='<div class="nl nl-resume"><div class="nl-logo"><b>MI</b><b>WO</b><b>RU</b><i>SURFIN<br>TRAILS</i></div><div class="nl-main"><div class="nl-line"></div>'+
-        '<div class="nl-up"><div class="nl-row"><div class="nl-q">Weiterfahren oder neu starten?</div><div class="nl-a"><div class="nl-list" style="--rows:2"><button class="nl-o sel" id="rsgo"><b>Weiterfahren</b><small id="rskm">bei '+km(PICK)+' km</small></button><button class="nl-o" id="rsnew"><b>Neu starten</b><small>von vorn beginnen</small></button></div></div></div></div>'+
+        '<div class="nl-up"><div class="nl-row"><div class="nl-q">Weiterfahren oder neu starten?</div><div class="nl-a"><div class="nl-list" style="--rows:2"><button class="nl-o sel" id="rsgo"><b>Weiterfahren</b><small id="rskm">in '+RN+' · bei '+km(PICK)+' km</small></button><button class="nl-o" id="rsnew"><b>Neu starten</b><small>von vorn beginnen</small></button></div></div></div></div>'+
         '<div class="nl-s" style="margin-top:2.4vh">Hey, unsere Systeme erkennen noch einen offenen Ride. Willst du weiterfahren oder neu durchstarten? Zieh im Profil, um an einer anderen Stelle weiterzufahren.</div>'+
-        '<div class="rs-prof"><canvas id="rsloupe"></canvas><canvas id="rsprof"></canvas></div></div></div>';
-      const cv=document.getElementById('rsprof'),lp=document.getElementById('rsloupe'),box=cv.parentNode,dpr=Math.min(2,window.devicePixelRatio||1);
-      const W=Math.round(box.clientWidth||900),H=Math.round(box.clientHeight*0.55)||100,LW=Math.round(W*0.3),LH=Math.round(box.clientHeight*0.42)||80;
-      cv.width=W*dpr;cv.height=H*dpr;lp.width=LW*dpr;lp.height=LH*dpr;
+        '<div class="rs-prof"><canvas id="rsprof"></canvas></div></div></div>';
+      const cv=document.getElementById('rsprof'),box=cv.parentNode,dpr=Math.min(2,window.devicePixelRatio||1);
+      const W=Math.round(box.clientWidth||900),H=Math.round(box.clientHeight)||140;
+      cv.width=W*dpr;cv.height=H*dpr;
       let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}
       const hy=(m,h,pad)=>{const v=PY[Math.max(0,Math.min(N,Math.round(m/SEG)))];return h-pad-(v-mn)/Math.max(1,mx-mn)*(h-2*pad);};
       const draw=(c,w,h,a,b,mark,saved)=>{const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
@@ -3067,9 +3067,7 @@ function menu(title,sub){
         const mxp=(mark-a)/(b-a)*w;g.strokeStyle='#29d3e6';g.lineWidth=2;g.beginPath();g.moveTo(mxp,0);g.lineTo(mxp,h);g.stroke();
         g.fillStyle='#29d3e6';g.beginPath();g.arc(mxp,hy(mark,h,6),5,0,6.3);g.fill();};
       const upd=()=>{draw(cv,W,H,0,TOTAL,PICK,SAVED.pos);
-        const z=Math.min(700,TOTAL/2),a=Math.max(0,Math.min(TOTAL-2*z,PICK-z));draw(lp,LW,LH,a,a+2*z,PICK,null);
-        lp.style.left=Math.max(0,Math.min(W-LW,PICK/TOTAL*W-LW/2))+'px';
-        document.getElementById('rskm').textContent='bei '+km(PICK)+' km';};
+        document.getElementById('rskm').textContent='in '+RN+' · bei '+km(PICK)+' km';};
       let dr=false;const pick=e=>{const r=cv.getBoundingClientRect();PICK=Math.max(0,Math.min(TOTAL-10,(e.clientX-r.left)/r.width*TOTAL));upd();};
       cv.onpointerdown=e=>{dr=true;try{cv.setPointerCapture(e.pointerId);}catch(_){}pick(e);e.preventDefault();};cv.onpointermove=e=>{if(dr)pick(e);};cv.onpointerup=cv.onpointercancel=()=>{dr=false;};
       upd();
@@ -4314,7 +4312,7 @@ function loop(now){
   TW2={kmh:q2('.t-kmh b'),w:q2('.t-w b'),gr:q2('.t-st b'),alt:q2('.t-h b'),t:q2('.t-zt b'),d:q2('.t-s em'),bar:q2('.t-s .vbar u'),eb:q2('.ic-eb'),tr:q2('.ic-tr'),ck:q2('.ic-ck'),gg:q2('.t-g b'),dm:q2('.vm'),dm2:q2('.vm2'),dw:q2('.vwd')};
   setInterval(()=>{TW2.dm.style.opacity=Math.min(0.5,CKBD*0.6).toFixed(2);TW2.dm2.style.opacity=Math.min(0.4,Math.max(0,(CKBD-0.55)*1.5)).toFixed(2);TW2.dw.style.opacity=Math.min(0.55,CKWET*0.6).toFixed(2);},500);
 }
-window.__dbg={get PXZ(){return {PX:PX,PZ:PZ,SEG:SEG,GR:GR,SURF:SURF};},get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:true,SURF:SURF,cam:camera,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
+window.__dbg={get PXZ(){return {ANL:ANL,PX:PX,PZ:PZ,SEG:SEG,GR:GR,SURF:SURF};},get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:true,SURF:SURF,cam:camera,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
 if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km','');else menu('Start');
 if(location.hash==='#go'&&!PAYWALL)start();
 if(PAYWALL)showUnlock(PAYWALL);
