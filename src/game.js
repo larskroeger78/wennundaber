@@ -1744,7 +1744,7 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
     if(UGL){   // Realistische Untergruende: Wurzelboden auf Trails, Schotter auf Forstwegen und steilen Abfahrten, Felsbrocken daneben (nur in Fahrnaehe sichtbar)
       const UP=new THREE.Vector3(0,1,0),QN=new THREE.Quaternion(),QY=new THREE.Quaternion(),NV=new THREE.Vector3(),ONE=new THREE.Vector3(),UC=new THREE.Color();
       const vars=[];const mk=(list,max)=>list.slice(0,max).map(v=>{const o={g:v.g,m:v.m,k:v.k,pl:[]};vars.push(o);return o;});
-      const VR=mk(UGL.root.filter(v=>v.k!==0),IOSX?2:3),VG=mk(UGL.gp,IOSX?3:5),VS=mk(UGL.gs,IOSX?5:8);
+      const VR=[],VG=mk(UGL.gp,IOSX?3:5),VS=mk(UGL.gs,IOSX?5:8);
       const put=(V,x,z,yoff,yaw,sc,col)=>{
         const y0=gndM(x,z),gx=gndM(x+0.5,z)-y0,gz=gndM(x,z+0.5)-y0;NV.set(-gx/0.5,1,-gz/0.5).normalize();
         QN.setFromUnitVectors(UP,NV);QY.setFromAxisAngle(UP,yaw);QN.multiply(QY);
@@ -1760,7 +1760,7 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
           const e=put(V,x,z,0.01,h+(rnd()<0.5?0:Math.PI)+(rnd()-0.5)*0.5,sc,UC.setRGB(b,b,b));e.s=s;
           nR=s+(11+rnd()*8)/Math.min(1.5,W_ROOT)-Math.min(5,dn*0.4);
         }
-        if((SURF[i]===1||(SURF[i]===2&&(dn>=6||stp>0.6)))&&s>=nG&&VG.length){
+        if(SURF[i]===1&&s>=nG&&VG.length){
           const V=VG[(rnd()*VG.length)|0],o=(rnd()-0.5)*HW[i]*0.5,x=PX[i]+rx*o,z=PZ[i]+rz*o,sc=0.72+rnd()*0.3,b=0.8+rnd()*0.16;
           const e=put(V,x,z,-0.045,rnd()*6.283,sc,UC.setRGB(b*0.95,b*0.88,b*0.8));e.s=s;
           nG=s+(SURF[i]===1?12+rnd()*7:9+rnd()*6);
