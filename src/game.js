@@ -1186,14 +1186,14 @@ const leafDepth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking
 const grassMat=new THREE.MeshLambertMaterial({map:texGrass,alphaTest:0.3});seaPatch(grassMat,'grs',true);
 const trunkGeo=new THREE.CylinderGeometry(0.6,1,1,6,1,true);trunkGeo.translate(0,0.5,0);
 const UHN={value:0};   // Radius (m) um die Kamera, in dem die einfachen Baeume ausgeblendet sind, weil dort Foto-Tannen stehen
-function hideFar(m){const ob=m.onBeforeCompile,ck=m.customProgramCacheKey;
+// Foto-Tannen (nah) und einfache Tannen (fern) tauschen sich nicht mehr hart bei einem Radius, sondern loesen sich ueber ca. 20 m per Raster (Dither) ineinander auf: kein Aufploppen/Heller-Werden Baum fuer Baum
+function hdPatch(m,far,tag){const ob=m.onBeforeCompile,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(m,sh,r);sh.uniforms.uHN=UHN;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uHN;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n{vec3 ipH_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;if(distance(ipH_.xz,cameraPosition.xz)>=uHN)transformed*=0.0;}\n#endif');};
-  m.customProgramCacheKey=function(){return (ck?ck.call(m):'')+'hf';};}
-function hideNear(m){const ob=m.onBeforeCompile,ck=m.customProgramCacheKey;
-  m.onBeforeCompile=function(sh,r){if(ob)ob.call(m,sh,r);sh.uniforms.uHN=UHN;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uHN;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nif(uHN>0.5){vec3 ipH_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;if(distance(ipH_.xz,cameraPosition.xz)<uHN)transformed*=0.0;}\n#endif');};
-  m.customProgramCacheKey=function(){return (ck?ck.call(m):'')+'hn';};}
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uHN;varying float vHd;').replace('#include <begin_vertex>','#include <begin_vertex>\nvHd=0.;\n#ifdef USE_INSTANCING\n{vec3 ipH_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float dH_=distance(ipH_.xz,cameraPosition.xz);vHd=dH_;float bH_=uHN>0.5?10.:0.;'+(far?'if(dH_>=uHN+bH_)transformed*=0.0;':'if(uHN>0.5&&dH_<uHN-bH_)transformed*=0.0;')+'}\n#endif');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uHN;varying float vHd;').replace('void main() {','void main() {\nif(uHN>0.5){float sH_=smoothstep(uHN-10.,uHN+10.,vHd),tH_=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));if('+(far?'tH_<sH_':'tH_>=sH_')+')discard;}');};
+  m.customProgramCacheKey=function(){return (ck?ck.call(m):'')+tag;};}
+function hideFar(m){hdPatch(m,true,'hf2');}
+function hideNear(m){hdPatch(m,false,'hn2');}
 const trunkMat=new THREE.MeshLambertMaterial({color:C(0x6a5f52)});
 applyPhoto(trunkMat,'tree_bark_03',2,7,{normal:false,color:new THREE.Color(0.75,0.72,0.7)});hideNear(trunkMat);
 const DUM=new THREE.Object3D(),TC=new THREE.Color();
@@ -1369,6 +1369,9 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       const o=(HW[i]+0.2+rnd()*(1.2+fd*3.2))*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5),z=PZ[i]+rz*o+(rnd()-0.5);
       if(clearOf(x,z,0.1))tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.45+rnd()*0.55,h:0.25+rnd()*0.5+fd*0.25,dry:0.15+rnd()*0.55});   // Farn/Gras, im Herbst teils verbraunt
     }
+    if(fd>0.45&&SURF[i]!==0&&rnd()<0.42){const ny=1+(rnd()<0.35?1:0);for(let q=0;q<ny;q++){   // Jungwuchs: kleine Baeume zwischen den grossen, in Gruppen und ungleichmaessig (Wald nicht wie gepflanzt)
+      const o=(HW[i]+2.5+Math.pow(rnd(),1.4)*22)*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5)*3,z=PZ[i]+rz*o+(rnd()-0.5)*3;
+      if(clearOf(x,z,1.2)){addTree(x,z,SPEC==='fir'?0.22+rnd()*0.22:0.3+rnd()*0.25);if(rnd()<0.5){const x2=x+(rnd()-0.5)*3.5,z2=z+(rnd()-0.5)*3.5;if(clearOf(x2,z2,1.2))addTree(x2,z2,SPEC==='fir'?0.2+rnd()*0.18:0.28+rnd()*0.2);}}}}
     if(fd<0.5&&i%4===0){for(let c=0;c<2;c++){   // offenes Gelaende: unregelmaessige Bewuchs-Inseln (Gras, Disteln, Strauch) mit Luecken statt gleichmaessigem Rasen
       const oc=(HW[i]+2+rnd()*38)*(rnd()<0.5?-1:1),cx=PX[i]+rx*oc,cz=PZ[i]+rz*oc;if(fbm(cx/9+7,cz/9+3)<0.46||!clearOf(cx,cz,0.5))continue;
       const nf=5+Math.floor(rnd()*11),rad=1.2+rnd()*2.8;
@@ -1459,8 +1462,8 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
       const list=nearT.filter(t=>t.fg===lod&&ids[Math.floor((Math.abs(Math.sin(t.x*12.9898+t.z*78.233))*43758.5453)%1*ids.length)]===id);
       if(!list.length)return;
       L.parts.forEach(pt=>{tiled(list,pt.g,pt.mat,(t,i,m,cx,cz)=>{
-        const sy=t.H/L.h*(0.94+((t.rot*7.1)%1)*0.12),sx=Math.max(sy*0.62,Math.min(sy*1.1,t.cw*2.1/L.w));   // Hoehe nach Baumhoehe, Breite nach Kronenbreite
-        DUM.rotation.set(0,t.rot,0);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(sx,sy,sx);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
+        const sy=t.H/L.h*(0.86+((t.rot*7.1)%1)*0.28),sx=Math.max(sy*0.62,Math.min(sy*1.1,t.cw*2.1/L.w));   // Hoehe nach Baumhoehe, Breite nach Kronenbreite
+        DUM.rotation.set(((t.rot*3.7)%1-0.5)*0.08,t.rot,((t.rot*9.1)%1-0.5)*0.08);DUM.position.set(t.x-cx,t.y,t.z-cz);DUM.scale.set(sx,sy,sx);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
         const tb=pt.br?0.66+((t.rot*13.7)%1)*0.26:0.8+((t.rot*5.3)%1)*0.4;m.setColorAt(i,TC.setRGB(tb*(0.95+((t.rot*3.1)%1)*0.1),tb,tb*(0.92+((t.rot*9.7)%1)*0.12)));},false,null);});
     });});
     for(let i=pf0;i<TILES.length;i++)TILES[i].pf=FR2+120;
@@ -3468,8 +3471,9 @@ function render(dt,now){
 }
 let tileN=0,glowOn=true,shSigOld='',shX=1e9,shZ=1e9,hudAcc=1;
 function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten nur im Nahbereich (Schattenkarte deckt nur +-90 m ab)
-  const far=TREE_FAR[QE()],far2=(far+130)*(far+130),sh2=(running||st.done?170:520)*(running||st.done?170:520);
-  for(let i=0;i<TILES.length;i++){const T=TILES[i],dx=T.x-cp.x,dz=T.z-cp.z,d2=dx*dx+dz*dz;T.m.visible=T.pf?d2<T.pf*T.pf:d2<far2;if(T.sh)T.m.castShadow=d2<sh2;}
+  const orb=!(running||st.done),far=orb?Math.max(TREE_FAR[QE()],1100):TREE_FAR[QE()],far2=(far+130)*(far+130),pfO=(orb&&!IOSX&&QE()>=2)?1400*1400:0,sh2=(running||st.done?170:520)*(running||st.done?170:520);
+  for(let i=0;i<TILES.length;i++){const T=TILES[i],dx=T.x-cp.x,dz=T.z-cp.z,d2=dx*dx+dz*dz;T.m.visible=T.pf?(pfO?d2<pfO:d2<T.pf*T.pf):d2<far2;   // Menue-Kamerafahrt (Orbit, 1 km Abstand): Baeume sonst alle ausgeblendet
+    if(T.sh)T.m.castShadow=d2<sh2;}
 }
 {   // Kleinobjekte aus OpenStreetMap: Zaeune, Mauern, Hecken, Leitplanken, Laternen, Baenke, Wegweiser, Masten, Stromleitungen
   if(OBJ_RAW&&!CUS){
@@ -4337,6 +4341,12 @@ window.__dbg={get PXZ(){return {ANL:ANL,PX:PX,PZ:PZ,SEG:SEG,GR:GR,SURF:SURF};},g
 if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km','');else menu('Start');
 if(location.hash==='#go'&&!PAYWALL)start();
 if(PAYWALL)showUnlock(PAYWALL);
+{   // Aufwaermen: alles einmal zeichnen (Geometrien, Texturen, Shader hochladen), solange der Ladebildschirm steht - sonst werden Baeume, Boden und Texturen waehrend der Fahrt nach und nach nachgeladen und blenden sichtbar ein
+  try{if(!IOSX){await BOOT('Bild wird aufgebaut',98);
+    const sv=[];scene.traverse(o=>{if(o.isLight)return;sv.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false;});
+    try{renderer.render(scene,camera);}finally{sv.forEach(a=>{a[0].visible=a[1];a[0].frustumCulled=a[2];});}
+    updateTiles(camera.position);}}catch(e){}
+}
 requestAnimationFrame(loop);
 requestAnimationFrame(()=>{const b=document.getElementById('boot');if(b){b.classList.add('off');setTimeout(()=>b.remove(),700);}});
 
