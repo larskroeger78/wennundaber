@@ -17,7 +17,6 @@ import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUti
 import { Trainer, ClickPad, HeartRate, BLE_OK, DIAG } from './ble.js';
 import { Rec, shareTCX } from './strava.js';
 import { AUDIO } from './audio.js';
-import MITT1 from './routes/mittwochsrunde.json';
 import MIW from './routes/miworu.json';
 import BUE from './routes/buellberg.json';
 import WUP2 from './routes/wuppertal2.json';
@@ -33,16 +32,15 @@ import IBE from './routes/ibenstein.json';
 import DEI from './routes/deikamm.json';
 import { LOCKED, hasPass, checkPass, redeem, payConfig, loadPayPal, payCreate, payCapture } from './unlock.js';
 const SURF_FILES=import.meta.glob('./routes/*.surf.json');   // Streckendaten werden pro Strecke nachgeladen (nicht mehr alle im Startpaket)
-// Strecke: Standard ist die Tour vom 5.10.2022 (komoot-GPX); ?route=mittwoch bzw. ?route=halde nur zum Entwickeln
-const ROUTES={mittwoch:{data:MITT1,label:'Mittwochsrunde',surf:'mittwochsrunde',btn:'Mittwochsrunde'},tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW.nhn0,place:'Bergkamen',dem:'miworu'},wuppertal2:{data:WUP2,label:'Whopperthal',surf:'wuppertal2',btn:'Whopperthal',nhn0:WUP2.nhn0,place:'Whopperthal',dem:'wuppertal'},hagen:{data:HAG,label:'Hagmoor',surf:'hagen',btn:'Hagmoor',nhn0:HAG.nhn0,place:'Hagmoor',dem:'hagen'},iserlohn:{data:ISE,label:'Isehorst',surf:'iserlohn',btn:'Isehorst',nhn0:ISE.nhn0,place:'Isehorst',dem:'iserlohn'},ibenstein:{data:IBE,label:'Bad Ibenstein',surf:'ibenstein',btn:'Bad Ibenstein',nhn0:IBE.nhn0,place:'Bad Ibenstein',dem:'ibenstein'},deikamm:{data:DEI,label:'Deikamm',surf:'deikamm',btn:'Deikamm',nhn0:DEI.nhn0,place:'Deikamm',dem:'deikamm'},hemer:{data:HEM,label:'Hemstein',surf:'hemer',btn:'Hemstein',nhn0:HEM.nhn0,place:'Hemstein',dem:'hemer'},buellberg:{data:BUE,label:'Bölkamp',surf:'buellberg',btn:'Bölkamp',nhn0:BUE.nhn0,place:'Bölkamp',dem:'buellberg'},dortmund:{data:DOR,label:'Dorbach',surf:'dortmund',btn:'Dorbach',nhn0:DOR.nhn0,place:'Dorbach',dem:'dortmund'},hagen2:{data:HAG2,label:'Hagfeld',surf:'hagen2',btn:'Hagfeld',nhn0:HAG2.nhn0,place:'Hagfeld',dem:'hagen2'},iserlohn2:{data:ISE2,label:'Isebrink',surf:'iserlohn2',btn:'Isebrink',nhn0:ISE2.nhn0,place:'Isebrink',dem:'iserlohn2'},alpen:{data:ALP,label:'Sölden',surf:'alpen',btn:'Sölden',nhn0:ALP.nhn0,place:'Sölden',dem:'alpen',alp:true},iceland:{data:ICE,label:'Iceland',surf:'iceland',btn:'Iceland',nhn0:ICE.nhn0,place:'Hengill',dem:'iceland',alp:true,isl:true}};
+// Strecken: Standard ist MIWORU, andere per ?route=
+const ROUTES={tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW.nhn0,place:'Bergkamen',dem:'miworu'},wuppertal2:{data:WUP2,label:'Whopperthal',surf:'wuppertal2',btn:'Whopperthal',nhn0:WUP2.nhn0,place:'Whopperthal',dem:'wuppertal'},hagen:{data:HAG,label:'Hagmoor',surf:'hagen',btn:'Hagmoor',nhn0:HAG.nhn0,place:'Hagmoor',dem:'hagen'},iserlohn:{data:ISE,label:'Isehorst',surf:'iserlohn',btn:'Isehorst',nhn0:ISE.nhn0,place:'Isehorst',dem:'iserlohn'},ibenstein:{data:IBE,label:'Bad Ibenstein',surf:'ibenstein',btn:'Bad Ibenstein',nhn0:IBE.nhn0,place:'Bad Ibenstein',dem:'ibenstein'},deikamm:{data:DEI,label:'Deikamm',surf:'deikamm',btn:'Deikamm',nhn0:DEI.nhn0,place:'Deikamm',dem:'deikamm'},hemer:{data:HEM,label:'Hemstein',surf:'hemer',btn:'Hemstein',nhn0:HEM.nhn0,place:'Hemstein',dem:'hemer'},buellberg:{data:BUE,label:'Bölkamp',surf:'buellberg',btn:'Bölkamp',nhn0:BUE.nhn0,place:'Bölkamp',dem:'buellberg'},dortmund:{data:DOR,label:'Dorbach',surf:'dortmund',btn:'Dorbach',nhn0:DOR.nhn0,place:'Dorbach',dem:'dortmund'},hagen2:{data:HAG2,label:'Hagfeld',surf:'hagen2',btn:'Hagfeld',nhn0:HAG2.nhn0,place:'Hagfeld',dem:'hagen2'},iserlohn2:{data:ISE2,label:'Isebrink',surf:'iserlohn2',btn:'Isebrink',nhn0:ISE2.nhn0,place:'Isebrink',dem:'iserlohn2'},alpen:{data:ALP,label:'Sölden',surf:'alpen',btn:'Sölden',nhn0:ALP.nhn0,place:'Sölden',dem:'alpen',alp:true},iceland:{data:ICE,label:'Iceland',surf:'iceland',btn:'Iceland',nhn0:ICE.nhn0,place:'Hengill',dem:'iceland',alp:true,isl:true}};
 let RKEY=new URLSearchParams(location.search).get('route');
 let PAYWALL=null;   // gewuenschte, noch gesperrte Strecke: es startet MIWORU und das Freischalt-Fenster oeffnet sich
 if(LOCKED.indexOf(RKEY)>=0&&!(await checkPass())){PAYWALL=RKEY;RKEY=null;}
 if(!RKEY&&!PAYWALL){const _pool=hasPass()?['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund']:['tour2'];RKEY=_pool[Math.floor(Math.random()*_pool.length)];}   // Startbild: ohne ?route= fliegt die Kamera ueber eine zufaellige Strecke (ohne Support-Zugang nur die freie)
-const GPX_ID=null;   // eigene GPX-Strecken gibt es nicht mehr
-const RT=RKEY==='halde'?null:(ROUTES[RKEY]||ROUTES.tour2);   // Standard: die Tour vom 5.10.2022; andere Strecken nur noch per URL (?route=halde|mittwoch) für Entwicklung
-const ROUTE=!!RT,MITT=RT?RT.data:MITT1;
-const WILD=(['tour2','mittwoch','halde','dortmund','hagen','hagen2'].indexOf(RKEY)>=0||RKEY==null)?'root':RKEY==='hemer'?'stone':'mix';   // Charakter der Abfahrten: Wurzelstrecke (Halde, Dortmund, Hagen), Steinstrecke (Hemer), sonst gemischt
+const RT=ROUTES[RKEY]||ROUTES.tour2;
+const MITT=RT.data;
+const WILD=(['tour2','dortmund','hagen','hagen2'].indexOf(RKEY)>=0||RKEY==null)?'root':RKEY==='hemer'?'stone':'mix';   // Charakter der Abfahrten: Wurzelstrecke (Halde, Dortmund, Hagen), Steinstrecke (Hemer), sonst gemischt
 const W_ROOT=WILD==='root'?1.8:WILD==='stone'?0.85:1.15,W_STONE=WILD==='root'?0.4:WILD==='stone'?1.6:1;
 const MW=!!RT&&!RT.custom&&!!RT.dem;   // feste Strecken mit Geländedaten: Feinschliff (Unterwuchs, Wegzustand, Fassaden, Autos, Nightride, Nachbearbeitung)
 // Echtes Geländemodell (DGM1 NRW, per npm run terrain erzeugt): Höhenraster in Dezimetern
@@ -50,7 +48,7 @@ const TERR=[];   // Gelaendekacheln (fuer die Bodenhoehe der Autos)
 const BOOT=(t,p)=>{const m=document.getElementById('bootmsg'),b=document.querySelector('#bootbar i');if(m)m.textContent=t;if(b&&p!==undefined)b.style.width=p+'%';return new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));};
 await BOOT('Streckendaten werden geladen',5);
 const GEL_F=import.meta.glob('./routes/*gelaende.json'),OSM_F=import.meta.glob('./routes/*umgebung.json'),LOD2_F=import.meta.glob('./routes/*.lod2.json'),CAN_F=import.meta.glob('./routes/*.canopy.json'),R1_F=import.meta.glob('./routes/*.dgm1.json'),STR_F=import.meta.glob('./routes/*.strassen.json'),OBJ_F=import.meta.glob('./routes/*.objekte.json'),LIF_F=import.meta.glob('./routes/*.lifte.json'),FERN_F=import.meta.glob('./routes/*.fern.json'),DOP_J=import.meta.glob('./routes/*.dop.json'),DOP_I=import.meta.glob('./routes/*.dop-*.jpg',{eager:true,query:'?url',import:'default'});
-const DATA_KEY=(F,_,ext)=>Object.keys(F).find(k=>k.split('/').pop()===((RT&&RT.dem)?RT.dem+'.'+ext:ext));   // Standard: gelaende.json / umgebung.json; eigene Strecken: <name>.gelaende.json / <name>.umgebung.json
+const DATA_KEY=(F,_,ext)=>Object.keys(F).find(k=>k.split('/').pop()===RT.dem+'.'+ext);   // Streckendaten: <strecke>.gelaende.json, <strecke>.umgebung.json usw.
 const LZ=async(F,ext)=>{const k=DATA_KEY(F,0,ext);if(!k)return null;const m=await F[k]();return m.default||m;};
 const _OK=!!RT&&!RT.custom;
 const [GEL_RAW,OSM_RAW,LOD2_RAW,CAN_RAW,R1_RAW,OBJ_RAW,DOP_RAW,SURF_RAW,STR_RAW]=await Promise.all([LZ(GEL_F,'gelaende.json'),_OK?LZ(OSM_F,'umgebung.json'):null,_OK?LZ(LOD2_F,'lod2.json'):null,_OK?LZ(CAN_F,'canopy.json'):null,_OK?LZ(R1_F,'dgm1.json'):null,_OK?LZ(OBJ_F,'objekte.json'):null,_OK?LZ(DOP_J,'dop.json'):null,
@@ -64,7 +62,7 @@ const GEL=(()=>{
   return {g:g,h:new Int16Array(u.buffer)};
 })();
 const CUS=!!RT&&!!RT.custom;   // eigene Strecke: ohne Höhenmodell und ohne OSM-Daten
-const useDem=ROUTE&&!!GEL&&!CUS;
+const useDem=!!GEL&&!CUS;
 function demH(x,z){
   const g=GEL.g,u=Math.max(0,Math.min(g.nx-1.001,(x-g.x0)/g.cell)),v=Math.max(0,Math.min(g.nz-1.001,(z-g.z0)/g.cell));
   const i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j,H=GEL.h,o=j*g.nx+i;
@@ -107,12 +105,8 @@ function islColor(x,z,el,sl){
   const kk=(0.86+0.28*nC)*0.72;return [c[0]*kk,c[1]*kk,c[2]*kk];
 }
 
-// ================= Strecke: Halde Großes Holz =================
-// Kegelförmige Halde: Fuß bei RBASE, Gipfelplateau bei RTOP, 90 m Höhenunterschied (55,8 -> 145,8 m ü. NHN)
-const HTOP=90,RTOP=62,RBASE=340,KR=(RBASE-RTOP)/HTOP,SEG=2,NHN0=(RT&&RT.nhn0!==undefined)?RT.nhn0:55.8;
-const TRACK_NAME='Halde Großes Holz · Uphill + Trail „Highway“';
-const PLACE=ROUTE?RT.label+(((RT.custom?'GPX':(RT.place||'Bergkamen'))===RT.label)?'':' · '+(RT.custom?'GPX':(RT.place||'Bergkamen'))):'Halde Großes Holz · Bergkamen';
-const coneH=r=>HTOP*clamp((RBASE-r)/(RBASE-RTOP),0,1);
+// ================= Strecke =================
+const SEG=2,NHN0=(RT.nhn0!==undefined)?RT.nhn0:55.8;
 
 const raw=[];
 // Mittwochsrunde: GPX-Punkte (2 m Raster), x = Ost, z = -Nord, y = Höhe über Halden-Nullpunkt
@@ -151,46 +145,7 @@ function buildRouteRaw(){
   }
   for(let i=0;i<n;i++)raw[i].sec=cls[i];
 }
-(function buildRaw(){
-  if(ROUTE){buildRouteRaw();return;}
-  let th=-0.6,r=RBASE,y=0;
-  const push=sec=>raw.push({x:r*Math.cos(th),z:r*Math.sin(th),y:y,sec:sec});
-  for(let i=0;i<70;i++){push(0);th+=SEG/r;}
-  function climb(g,yEnd,sec){
-    while(y<yEnd){push(sec);const dy=g*SEG,dr=-dy*KR;const t=Math.sqrt(Math.max(0,SEG*SEG-dy*dy-dr*dr));th+=t/r;r+=dr;y+=dy;}
-    y=yEnd;r=RBASE-yEnd*KR;
-  }
-  climb(0.06,45,1);
-  for(let i=0;i<45;i++){push(2);th+=SEG/r;}
-  climb(0.07,HTOP,3);
-  // Plateau und Trail: Lenk-Integrator auf Wegpunkte
-  let px=r*Math.cos(th),pz=r*Math.sin(th),a=th+Math.PI/2;
-  function seek(tx,tz,rmin,sec){
-    for(let n=0;n<400;n++){
-      const dx=tx-px,dz=tz-pz,dist=Math.hypot(dx,dz);
-      if(dist<5)break;
-      if(n>8&&dx*Math.cos(a)+dz*Math.sin(a)<0&&dist<rmin*2.2)break;
-      const d=wrapA(Math.atan2(dz,dx)-a);
-      a+=clamp(d,-SEG/rmin,SEG/rmin);
-      px+=Math.cos(a)*SEG;pz+=Math.sin(a)*SEG;
-      raw.push({x:px,z:pz,y:HTOP,sec:sec});
-    }
-  }
-  const thE=th,thB=thE+3.4;
-  seek(12*Math.cos(thE+1.0),12*Math.sin(thE+1.0),10,4);
-  seek((RTOP-1)*Math.cos(thB),(RTOP-1)*Math.sin(thB),10,4);
-  for(let i=1;i<=12;i++){
-    const rr=RTOP+i*29,tt=thB+0.34*Math.sin(i*1.25)+0.03*i;
-    seek(rr*Math.cos(tt),rr*Math.sin(tt),9,5);
-  }
-  for(let p=0;p<8;p++){
-    for(let i=1;i<raw.length-1;i++){
-      const A=raw[i-1],B=raw[i],Cc=raw[i+1];
-      B.nx=(A.x+2*B.x+Cc.x)/4;B.nz=(A.z+2*B.z+Cc.z)/4;B.ny=(A.y+2*B.y+Cc.y)/4;
-    }
-    for(let i=1;i<raw.length-1;i++){const B=raw[i];B.x=B.nx;B.z=B.nz;B.y=B.ny;}
-  }
-})();
+buildRouteRaw();
 
 const cum=[0];
 for(let i=1;i<raw.length;i++)cum.push(cum[i-1]+Math.hypot(raw[i].x-raw[i-1].x,raw[i].z-raw[i-1].z));
@@ -229,9 +184,8 @@ if(useDem){
   for(let i=0;i<=N;i++)OFF[i]=PY[i]-0.14-demH(PX[i],PZ[i]);        // Abweichung Strecke ↔ Gelände
   smoothArr(OFF,8);
 }
-const iTrail=ROUTE?N+1:SEC.indexOf(5);
 const SURF=new Uint8Array(N+1);
-for(let i=0;i<=N;i++)SURF[i]=ROUTE?((RT&&RT.isl)?2:SEC[i]):(SEC[i]===5?2:0);   // Island: am Hengill alles schmaler Trampelpfad (kein Asphalt, keine breite Schotterpiste)
+for(let i=0;i<=N;i++)SURF[i]=RT.isl?2:SEC[i];   // Island: am Hengill alles schmaler Trampelpfad (kein Asphalt, keine breite Schotterpiste)
 const PRET=new Uint8Array(N+1);{let d=1e9;for(let i=N;i>=0;i--){if(SURF[i]===2)d=0;else d+=SEG;PRET[i]=(SURF[i]===1&&d<160)?1:0;}}   // Forstweg kurz vor dem Trail: etwas ruppiger
 // Auto-Bremse: Lenken laeuft automatisch, Bremsen auch. Kurvenlimit (m/s) aus dem Streckenverlauf; vor engen Kurven wird rechtzeitig (3 m/s2) heruntergebremst.
 const VLIM=new Float32Array(N+1).fill(40);
@@ -256,12 +210,9 @@ function smoothArr(arr,passes){
 const HW=new Float32Array(N+1),FLAT=new Float32Array(N+1),OUTR=new Float32Array(N+1);
 for(let i=0;i<=N;i++){
   const s=SEC[i];
-  if(ROUTE){HW[i]=[2.0,1.5,0.7][s];FLAT[i]=[5,4,2.3][s];OUTR[i]=[14,12,7][s];continue;}
-  HW[i]=s===5?0.7:2.0;
-  FLAT[i]=s===5?2.3:(s===2?13:5);
-  OUTR[i]=s===5?7:(s===2?24:14);
+  HW[i]=[2.0,1.5,0.7][s];FLAT[i]=[5,4,2.3][s];OUTR[i]=[14,12,7][s];
 }
-if(ROUTE&&!CUS&&OBJ_RAW){   // Asphaltbreite der Strecke aus der naechsten OSM-Strasse (width-Tag oder Typ-Standard)
+if(!CUS&&OBJ_RAW){   // Asphaltbreite der Strecke aus der naechsten OSM-Strasse (width-Tag oder Typ-Standard)
   const rs=[];OBJ_RAW.lines.forEach(L=>{if(L[0]!=='road')return;const e=L[2]||{};if(e.u||e.br)return;const q=L[1];for(let i=0;i+3<q.length;i+=2)rs.push(q[i],q[i+1],q[i+2],q[i+3],e.w||5);});
   for(let i=0;i<=N;i++){if(SEC[i]!==0)continue;let bd=36,bw=0;const px=PX[i],pz=PZ[i];
     for(let k=0;k<rs.length;k+=5){const ax=rs[k],az=rs[k+1],dx=rs[k+2]-ax,dz=rs[k+3]-az;
@@ -271,7 +222,7 @@ if(ROUTE&&!CUS&&OBJ_RAW){   // Asphaltbreite der Strecke aus der naechsten OSM-S
     if(bw)HW[i]=Math.max(1.5,Math.min(4,bw/2));}
 }
 let strIn=null;   // liegt ein Punkt auf einer amtlichen Strassenflaeche? (nur wenn Daten vorhanden)
-if(ROUTE&&!CUS&&STR_RAW){   // echte Fahrbahnbreite aus den amtlichen Flaechen (ALKIS): quer zur Strecke messen
+if(!CUS&&STR_RAW){   // echte Fahrbahnbreite aus den amtlichen Flaechen (ALKIS): quer zur Strecke messen
   const G=24,gm=new Map(),polys=STR_RAW.polys,bbs=polys.map(P=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<P.length;i+=2){a=Math.min(a,P[i]);c=Math.max(c,P[i]);b=Math.min(b,P[i+1]);d=Math.max(d,P[i+1]);}return [a,b,c,d];});
   polys.forEach((P,k)=>{const b=bbs[k];for(let cx=Math.floor(b[0]/G);cx<=Math.floor(b[2]/G);cx++)for(let cz=Math.floor(b[1]/G);cz<=Math.floor(b[3]/G);cz++){const key=cx*100000+cz;(gm.get(key)||gm.set(key,[]).get(key)).push(k);}});
   const inR=(x,z)=>{const l=gm.get(Math.floor(x/G)*100000+Math.floor(z/G));if(!l)return false;
@@ -288,7 +239,7 @@ if(ROUTE&&!CUS&&STR_RAW){   // echte Fahrbahnbreite aus den amtlichen Flaechen (
 }
 smoothArr(HW,10);smoothArr(FLAT,10);smoothArr(OUTR,10);
 const RW=new Float32Array(N+1);      // halbe Breite des sichtbaren Wegbandes
-for(let i=0;i<=N;i++)RW[i]=HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1);
+for(let i=0;i<=N;i++)RW[i]=HW[i]*[1,1.5,1.7][SURF[i]];
 
 // Räumlicher Hash für "nächster Streckenpunkt"
 const CELL=28;
@@ -332,7 +283,7 @@ if(LIFTS.length&&LIFTS[0].ax!==undefined){   // Liftbereiche per Lage auf die (g
   const R0=Math.max(1,(MITT.pts?MITT.pts.length:N)-1),near=(x,z,y,est)=>{let bi=est,bd=1e12;for(let i=Math.max(0,est-900);i<=Math.min(N,est+900);i++){const dx=PX[i]-x,dz=PZ[i]-z,dy=(PY[i]-y)*0.6,d=dx*dx+dz*dz+dy*dy;if(d<bd){bd=d;bi=i;}}return bi;};
   LIFTS=LIFTS.map(l=>{const a=l.a===0?0:near(l.ax,l.az,l.ay,Math.round(l.a*N/R0)),b=near(l.bx,l.bz,l.by,Math.round(l.b*N/R0));return Object.assign({},l,{a:a,b:Math.max(b,a+10)});});
 }
-const FG=ROUTE?buildField():null;
+const FG=buildField();
 function fld(a,x,z){
   const gx=clamp((x-FG.ox)/FG.G,0,FG.nx-1.001),gz=clamp((z-FG.oz)/FG.G,0,FG.nz-1.001),ix=Math.floor(gx),iz=Math.floor(gz),fx=gx-ix,fz=gz-iz,o=iz*FG.nx+ix;
   return lerp(lerp(a[o],a[o+1],fx),lerp(a[o+FG.nx],a[o+FG.nx+1],fx),fz);
@@ -348,9 +299,9 @@ const resid=(x,z)=>{if(!RES1)return 0;const u=(x-RES1.x0)/RES1.c,v=(z-RES1.z0)/R
 let CANK=4;
 const CAN=(()=>{if(!CAN_RAW)return null;
   const j=CAN_RAW,bin=atob(j.t),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);CANK=j.k||4;return new Int16Array(u.buffer);})();   // Baeume aus Laserscan: x,z,Hoehe,Kronenradius (dm)
-const OSM=ROUTE&&!CUS?OSM_RAW:null;
+const OSM=!CUS?OSM_RAW:null;
 // Amtliche 3D-Gebaeude LoD2 (npm run lod2 -- <strecke>): echte Dachformen und Hoehen, ersetzen die OSM-Gebaeude
-const LOD2=ROUTE&&!CUS&&OSM?LOD2_RAW:null;
+const LOD2=!CUS&&OSM?LOD2_RAW:null;
 const LUC=4,LW=OSM?Math.ceil((FG.nx-1)*FG.G/LUC)+2:0,LH=OSM?Math.ceil((FG.nz-1)*FG.G/LUC)+2:0;
 const LU=OSM?{K:new Float32Array(LW*LH),FD:new Float32Array(LW*LH),OP:new Float32Array(LW*LH),UR:new Float32Array(LW*LH),WA:new Float32Array(LW*LH),B:new Uint8Array(LW*LH)}:null;
 if(LU){
@@ -388,12 +339,7 @@ function baseH(x,z){
     const dh=demH(x,z);
     return lerp(-1.2,dh+resid(x,z)+(RT&&RT.isl?islRough(x,z,dh):0),sstep(0,110,e));
   }
-  if(ROUTE)return baseRoute(x,z);
-  const r=Math.hypot(x,z),e=Math.max(Math.abs(x),Math.abs(z));
-  const m=sstep(RTOP+4,RTOP+50,r)*(1-sstep(RBASE-20,RBASE+90,r));
-  let h=coneH(r)+(fbm(x/70+11,z/70+7)-0.5)*9*m;
-  h+=(fbm(x/160,z/160)-0.5)*2.5*sstep(RBASE,RBASE+150,r)*(1-sstep(520,640,e));
-  return h-1.7*sstep(600,660,e);
+  return baseRoute(x,z);
 }
 let ANL=null,ANLS=null;   // Anlieger: Staerke (0..1) und Seite (+1/-1 = Aussenseite der Kurve in Querrichtung) je Wegpunkt, wird nach dem Wegverlauf gefuellt
 function ground(m,x,z){
@@ -408,28 +354,20 @@ function ground(m,x,z){
   }
   return h;
 }
-// Trailhöhe folgt dem Gelände inkl. Wegbankett des Uphills
-const roadHash=makeHash(0,iTrail-1);
-if(!ROUTE)for(let i=iTrail;i<=N;i++)PY[i]=ground(roadHash,PX[i],PZ[i])+0.14;
-if(!ROUTE)(function(){
-  const sub=PY.slice(iTrail-4);
-  const first=sub[0];smoothArr(sub,16);sub[0]=first;
-  for(let k=1;k<sub.length;k++)PY[iTrail-4+k]=sub[k];
-})();
 const allHash=makeHash(0,N);
 const gnd=(x,z)=>ground(allHash,x,z);
 // Hoehe wie sie das 4-m-Bodennetz tatsaechlich zeigt (Streuobjekte sitzen darauf; in Spitzkehren weicht das feine Hoehenmodell sonst ab und Steine/Blaetter/Wurzeln schweben)
-const gndM=(x,z)=>{if(!ROUTE)return gnd(x,z);const gx=Math.floor((x-FG.ox)/4)*4+FG.ox,gz=Math.floor((z-FG.oz)/4)*4+FG.oz,u=(x-gx)/4,w=(z-gz)/4;return gnd(gx,gz)*(1-u)*(1-w)+gnd(gx+4,gz)*u*(1-w)+gnd(gx,gz+4)*(1-u)*w+gnd(gx+4,gz+4)*u*w;};
+const gndM=(x,z)=>{const gx=Math.floor((x-FG.ox)/4)*4+FG.ox,gz=Math.floor((z-FG.oz)/4)*4+FG.oz,u=(x-gx)/4,w=(z-gz)/4;return gnd(gx,gz)*(1-u)*(1-w)+gnd(gx+4,gz)*u*(1-w)+gnd(gx,gz+4)*(1-u)*w+gnd(gx+4,gz+4)*u*w;};
 
 const HS=new Float32Array(N+1),GR=new Float32Array(N+1),KV=new Float32Array(N+1);
 for(let i=0;i<N;i++){HS[i]=Math.atan2(PX[i+1]-PX[i],PZ[i+1]-PZ[i]);GR[i]=(PY[i+1]-PY[i])/SEG*100;}
 const STEEP=new Float32Array(N+2);   // 0..1: wie ruppig ist die Abfahrt hier (ab ~4 % bergab, voll bei ~12 %)
-for(let i=0;i<=N;i++){let a=0,n=0;for(let k=-7;k<=7;k++){const j=i+k;if(j>=0&&j<N){a+=GR[j];n++;}}STEEP[i]=(ROUTE&&SURF[i]===0)?0:Math.max(0,Math.min(1,(-(a/Math.max(1,n))-4)/8));}
-if(ROUTE)for(let i=0;i<=N;i++)if(SURF[i]===2)HW[i]=Math.max(0.58,HW[i]*(1-0.14*STEEP[i]));   // Downhill-Trails sind schmaler als flache Trails
+for(let i=0;i<=N;i++){let a=0,n=0;for(let k=-7;k<=7;k++){const j=i+k;if(j>=0&&j<N){a+=GR[j];n++;}}STEEP[i]=SURF[i]===0?0:Math.max(0,Math.min(1,(-(a/Math.max(1,n))-4)/8));}
+for(let i=0;i<=N;i++)if(SURF[i]===2)HW[i]=Math.max(0.58,HW[i]*(1-0.14*STEEP[i]));   // Downhill-Trails sind schmaler als flache Trails
 HS[N]=HS[N-1];GR[N]=GR[N-1];
 for(let i=0;i<N;i++)KV[i]=wrapA(HS[i+1]-HS[i])/SEG;
 smoothArr(KV,4);smoothArr(GR,3);
-if(ROUTE){const bk=new Float32Array(N+2),bs=new Float32Array(N+2);   // Anlieger in engen Kurven (Radius unter ca. 30 m), nicht auf Asphalt
+{const bk=new Float32Array(N+2),bs=new Float32Array(N+2);   // Anlieger in engen Kurven (Radius unter ca. 30 m), nicht auf Asphalt
   for(let i=1;i<N-1;i++){if(SURF[i]===0)continue;const k=Math.abs(KV[i]),h=HS[i],c=(-Math.cos(h))*(Math.sin(HS[i+1])-Math.sin(HS[i-1]))+Math.sin(h)*(Math.cos(HS[i+1])-Math.cos(HS[i-1]));
     bk[i]=sstep(0.03,0.09,k);bs[i]=c>0?-1:1;}
   smoothArr(bk,5);ANL=bk;ANLS=bs;}
@@ -1016,11 +954,6 @@ const texGrass=canvasTex(128,128,(g,w,h)=>{
     g.quadraticCurveTo(x+bw*0.6+dx*0.15,128-hh*0.55,x+bw,128);g.closePath();g.fill();
   }
 },false);
-const texConcrete=canvasTex(256,256,(g,w,h)=>{
-  g.fillStyle='#b9b6ae';g.fillRect(0,0,w,h);
-  speckle(g,w,h,9000,['#c6c3bb','#aaa79f','#b0ada5','#cfccc4'],1,3);
-  g.strokeStyle='rgba(60,60,58,0.7)';g.lineWidth=2;g.strokeRect(1,1,w-2,h-2);g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();
-},true);
 const texFields=canvasTex(1024,1024,(g,w,h)=>{
   g.fillStyle='#62803a';g.fillRect(0,0,w,h);
   const pal=['#6f8a3c','#8a9a4a','#b8a85a','#7a6a44','#4f7030','#9aa860','#c2b46a','#577a36','#a39a58'];
@@ -1028,24 +961,17 @@ const texFields=canvasTex(1024,1024,(g,w,h)=>{
   for(let i=0;i<90;i++){g.fillStyle='rgba(38,62,28,0.9)';g.beginPath();g.ellipse(rnd()*w,rnd()*h,8+rnd()*40,6+rnd()*22,rnd()*3,0,6.283);g.fill();}
   speckle(g,w,h,20000,['rgba(255,255,255,0.05)','rgba(0,0,0,0.06)'],2,5);
 },true);
-function textTex(txt,bg,fg){
-  return canvasTex(512,128,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font='bold 76px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+4);},false);
-}
 
 await BOOT('Gelände wird gebaut',25);
 // ================= Gelände =================
-const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cForest=L3(0x3d4a25),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70);
+const cNeedle=L3(0x4d3b27),cLeaf=L3(0x5e4a2e),cMoss=L3(0x4a5a2a),cGrassA=L3(0x5f7d34),cGrassB=L3(0x84903f),cDry=L3(0xa39a5c),cGravel=L3(0x837c6d),cDirt=L3(0x5c4730),cLitter=L3(0x4b3a22),cSoil=L3(0x6a4f33),cStoneG=L3(0x77726a),cField=L3(0x6d8a3e),cUrban=L3(0x8f9180),cWater=L3(0x3b5f70);
 function forestD(x,z){
   if(RT&&RT.isl)return 0;   // Island: kein Wald
-  if(ROUTE){
+  {
     let f=sstep(0.05,0.2,routePresence(x,z))*(sstep(0.26,0.42,fbm(x/90+3,z/90+9))*0.7+0.3);
     if(LU)f=lerp(f,Math.min(1,lu(LU.FD,x,z)*(0.92+0.2*sstep(0.25,0.55,fbm(x/30+2,z/30+6)))),lu(LU.K,x,z));
-    return f*(1-0.6*sstep(40,66,baseH(x,z)));      // oben auf der Halde offener
+    return f*(1-0.6*sstep(40,66,baseH(x,z)));      // hoch gelegene Stellen offener
   }
-  const r=Math.hypot(x,z);
-  let f=sstep(RTOP+18,RTOP+95,r)*(1-sstep(RBASE+110,RBASE+210,r));
-  f*=sstep(0.34,0.5,fbm(x/90+3,z/90+9))*0.85+0.15;
-  return f;
 }
 function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Waldweg), mit der Hoehe immer weniger und oberhalb der Baumgrenze gar nicht
   let f=0.08+0.92*sstep(0.2,0.55,forestD(PX[i],PZ[i]));
@@ -1053,18 +979,17 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
   return f;
 }
 (function buildTerrain(){
-  const G=4,X0=ROUTE?FG.ox:-660,Z0=ROUTE?FG.oz:-660;
-  const nx=ROUTE?Math.floor((FG.nx-1)*FG.G/G):330,nz=ROUTE?Math.floor((FG.nz-1)*FG.G/G):330,VX=nx+1,VZ=nz+1;
+  const G=4,X0=FG.ox,Z0=FG.oz;
+  const nx=Math.floor((FG.nx-1)*FG.G/G),nz=Math.floor((FG.nz-1)*FG.G/G),VX=nx+1,VZ=nz+1;
   const dopM=new Float32Array(VX*VZ).fill(1),pos=new Float32Array(VX*VZ*3),col=new Float32Array(VX*VZ*3),col2=new Float32Array(VX*VZ*3),uv=new Float32Array(VX*VZ*2);
   const put=(x,z,P,C,C2,U,M,vi)=>{
-      const r=Math.hypot(x,z);
       const h=gnd(x,z);
       const found=nI>=0&&nD<OUTR[nI]+4,d=nD,i=nI;
       P[vi*3]=x;P[vi*3+1]=h;P[vi*3+2]=z;
       U[vi*2]=x/7;U[vi*2+1]=z/7;
       if(found&&d<HW[i]+3)M[vi]=d<HW[i]+1.2?0.15:0.42;   // Wegnaehe: Luftbild nur schwach (Wegfarbe/Randbewuchs)
       let c=mix3(cGrassA,cGrassB,fbm(x/22+1,z/22+4));
-      if(ROUTE){
+      {
         c=mix3(c,cDry,0.3*fbm(x/40+8,z/40)+0.35*sstep(38,64,h));
         {const fd=forestD(x,z);   // Waldboden: Laub bzw. Nadelstreu, dazwischen etwas Moos, nur selten Gras
           const n1=fbm(x/3.2+4,z/3.2),n2=fbm(x/11+9,z/11+2),conif=(RT&&['wuppertal','hagen','iserlohn','hemer','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?0.85:0.35;
@@ -1073,17 +998,13 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
         c=mix3(c,cField,(1-sstep(0.04,0.22,routePresence(x,z)))*(1-(LU?lu(LU.K,x,z):0)));
         if(LU){c=mix3(c,cField,lu(LU.OP,x,z)*0.75);c=mix3(c,cUrban,lu(LU.UR,x,z)*0.85);c=mix3(c,cWater,lu(LU.WA,x,z)*0.95);}
         if(RT&&RT.isl){const sl=Math.hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))/4;c=islColor(x,z,NHN0+h,sl);M[vi]=1;}   // Island-Landschaft (siehe islColor)
-      }else{
-        c=mix3(c,cDry,0.55*(1-sstep(RTOP+30,RTOP+130,r))*sstep(RTOP-2,RTOP+6,r)+0.25*fbm(x/40+8,z/40));
-        c=mix3(c,cForest,forestD(x,z)*0.85);
-        c=mix3(c,cField,sstep(RBASE+170,RBASE+260,r));
       }
       if(found){
         if(SURF[i]===2)c=mix3(c,cDirt,(1-sstep(HW[i]*0.9,HW[i]+0.9,d))*0.9);   // Trail: schmale Spur (rund 1,5 m)
-        else if(ROUTE&&SURF[i]===1)c=mix3(c,cDirt,(1-sstep(HW[i],HW[i]+2.2,d))*0.8);
+        else if(SURF[i]===1)c=mix3(c,cDirt,(1-sstep(HW[i],HW[i]+2.2,d))*0.8);
         else c=mix3(c,cGravel,(1-sstep(HW[i]+0.4,HW[i]+2.8,d))*0.9);
       }
-      if(found&&ROUTE&&GR[i]<-12){c=mix3(c,cDirt,(1-sstep(SURF[i]===2?HW[i]*0.9:HW[i]+0.5,SURF[i]===2?HW[i]+0.9:HW[i]+3.4,d))*0.9);M[vi]=Math.min(M[vi],0.12);}   // steile Abfahrt: Weg/Boeschung immer als Erde, nie als gruene Flaeche
+      if(found&&GR[i]<-12){c=mix3(c,cDirt,(1-sstep(SURF[i]===2?HW[i]*0.9:HW[i]+0.5,SURF[i]===2?HW[i]+0.9:HW[i]+3.4,d))*0.9);M[vi]=Math.min(M[vi],0.12);}   // steile Abfahrt: Weg/Boeschung immer als Erde, nie als gruene Flaeche
       if(found&&STEEP[i]>0.02){   // steile Abfahrt: Laubstreu, nackte Erde, Steinflecken statt einheitlich dunkel
         const wR=STEEP[i]*(1-sstep(HW[i]*(SURF[i]===2?0.8:0.9),HW[i]+(SURF[i]===2?1.0:3.4),d));
         const n1=fbm(x/0.8+5,z/0.8),n2=fbm(x/2.4,z/2.4+7),n3=fbm(x/0.35,z/0.35);
@@ -1138,7 +1059,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
     FINES.forEach(f=>{dopApply(f.P,f.C,f.C2,f.M,f.cnt);f.ca.needsUpdate=true;f.c2a.needsUpdate=true;});
   });
   // Feines Netz (2 m statt 4 m) in Streckennaehe (nur Bergkamen): Wegraender, Boeschungen, Rinnen werden schaerfer
-  const GF=2,SUB=10,FINE=ROUTE&&!CUS&&useDem,fineMemo=new Map();
+  const GF=2,SUB=10,FINE=!CUS&&useDem,fineMemo=new Map();
   const isFine=(sx,sz)=>{      // Teilkachel (10x10 Zellen = 40 m) liegt nahe der Strecke?
     const key=sx+','+sz;if(fineMemo.has(key))return fineMemo.get(key);
     let f=false;
@@ -1232,13 +1153,11 @@ if(FERN_RAW&&RT.alp){(function(){
   texFields.repeat.set(5,5);
   const f=new THREE.Mesh(new THREE.PlaneGeometry(10000,10000),new THREE.MeshLambertMaterial({map:texFields}));
   f.rotation.x=-Math.PI/2;f.position.y=-1.5;scene.add(f);
-  if(ROUTE){   // Umland-Ebene nie ueber dem Gelaende: sonst schwebt sie als 'gruener See' ueber tiefen Streckenteilen (Halden, Taeler) und man faehrt darunter her
+  {   // Umland-Ebene nie ueber dem Gelaende: sonst schwebt sie als 'gruener See' ueber tiefen Streckenteilen (Halden, Taeler) und man faehrt darunter her
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,mn=1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i]);}
     for(let x=x0-1500;x<=x1+1500;x+=40)for(let z=z0-1500;z<=z1+1500;z+=40){const h=gnd(x,z);if(h<mn)mn=h;}
     f.position.y=Math.min(-1.5,mn-1.0);
   }
-  const w=new THREE.Mesh(new THREE.PlaneGeometry(5000,46),new THREE.MeshStandardMaterial({color:C(0x3b6078),roughness:0.15,metalness:0.1}));
-  w.rotation.x=-Math.PI/2;w.position.set(0,-1.35,-930);if(!ROUTE)scene.add(w);
 })();
 
 // ================= Wege =================
@@ -1254,7 +1173,7 @@ function ribbon(i0,i1,wScale,mat,vLen,lift){
       if(useDem){const gg=gnd(x,z)+lift+0.08;pos[o*3+1]=Math.min(PY[i]+lift+0.6,Math.max(PY[i]+lift-0.6,gg));}
       uv[o*2]=(t+1)/2;uv[o*2+1]=i*SEG/vLen;
       cl[o*3]=sh;cl[o*3+1]=sh*0.93;cl[o*3+2]=sh*0.86;
-      art[o]=(mat===trailMat&&ROUTE&&!(RT&&RT.isl))?woodF(i)*Math.max(0,Math.min(1,0.3+0.9*STEEP[i]+0.45*Math.sin(sd*0.043+1.3)*Math.sin(sd*0.0171+0.4)))*Math.min(1,Math.min(c,C5-1-c)*0.9+0.15):0;   // Wurzelnetz im Wegbelag: steile Abschnitte dicht, flache lockerer, am Wegrand ausgeblendet
+      art[o]=(mat===trailMat&&!RT.isl)?woodF(i)*Math.max(0,Math.min(1,0.3+0.9*STEEP[i]+0.45*Math.sin(sd*0.043+1.3)*Math.sin(sd*0.0171+0.4)))*Math.min(1,Math.min(c,C5-1-c)*0.9+0.15):0;   // Wurzelnetz im Wegbelag: steile Abschnitte dicht, flache lockerer, am Wegrand ausgeblendet
     }
     if(k<cnt-1)for(let c=0;c<C5-1;c++){const a=k*C5+c,b=a+1,d=a+C5,e=d+1;idx.push(a,b,d,b,e,d);}
   }
@@ -1266,7 +1185,6 @@ function ribbon(i0,i1,wScale,mat,vLen,lift){
 }
 const asphaltMat=new THREE.MeshStandardMaterial({map:texAsphalt,roughness:0.85,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});seaPatch(asphaltMat,'asp',false);
 applyPhoto(asphaltMat,'asphalt_02',1,2,{arm:true,color:new THREE.Color(1.1,1.1,1.1)});
-if(!ROUTE)ribbon(0,Math.min(N,iTrail+4),1,asphaltMat,8,0.05);
 const trailMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});seaPatch(trailMat,'trl',false);
 if(RT&&RT.isl){   // Island: kein Foto, sondern ungleichmaessiger grauer Basaltkies; Spur wirkt wie ein ausgetretener Pfad, nicht wie eine Strasse
   const T=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#4f4a44';g.fillRect(0,0,w,h);speckle(g,w,h,5200,['#3a3631','#5d574f','#6b645a','#2f2c28','#7a7266','#4a443d','#5a4a3c'],1,4);speckle(g,w,h,260,['#8a8174','#262320','#6c5a48'],3,7);},true);
@@ -1276,7 +1194,7 @@ if(RT&&RT.isl){   // Island: kein Foto, sondern ungleichmaessiger grauer Basaltk
 else applyPhoto(trailMat,'forest_ground_04',1,1.6,{arm:true,color:new THREE.Color(1.25,1.2,1.15),onDiffuse:()=>{
   trailMat.alphaMap=canvasTex(64,4,(g,w,h)=>{const ag=g.createLinearGradient(0,0,w,0);ag.addColorStop(0,'#000');ag.addColorStop(0.2,'#fff');ag.addColorStop(0.8,'#fff');ag.addColorStop(1,'#000');g.fillStyle=ag;g.fillRect(0,0,w,h);},true);
   trailMat.alphaMap.encoding=THREE.LinearEncoding;trailMat.needsUpdate=true;}});
-if(ROUTE&&!(RT&&RT.isl)){   // Wurzelnetz (aus dem Foto-Scan roots_path_1, in Spielfarben) flach in den Wegbelag der Trails gemischt
+if(!RT.isl){   // Wurzelnetz (aus dem Foto-Scan roots_path_1, in Spielfarben) flach in den Wegbelag der Trails gemischt
   const rnT=TL.load(ASSETS+'models/rootnet.webp');rnT.wrapS=rnT.wrapT=THREE.MirroredRepeatWrapping;rnT.anisotropy=8;const rnU={value:rnT};
   const ob=trailMat.onBeforeCompile,ck=trailMat.customProgramCacheKey;
   trailMat.onBeforeCompile=function(sh,rr){if(ob)ob.call(trailMat,sh,rr);sh.uniforms.uRoot=rnU;
@@ -1284,8 +1202,7 @@ if(ROUTE&&!(RT&&RT.isl)){   // Wurzelnetz (aus dem Foto-Scan roots_path_1, in Sp
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uRoot;varying float vRt;varying vec3 vRWp;').replace('#include <map_fragment>','#include <map_fragment>\n{vec4 rt=texture2D(uRoot,vRWp.xz/1.9);vec3 rc=pow(rt.rgb,vec3(2.2));diffuseColor.rgb=mix(diffuseColor.rgb,rc*1.7,clamp(rt.a*vRt*1.1,0.0,1.0));}');};
   trailMat.customProgramCacheKey=function(){return (ck?ck.call(trailMat):'')+'rn';};trailMat.needsUpdate=true;
 }
-if(!ROUTE)ribbon(iTrail-2,N,1.7,trailMat,5,0.07);
-else{
+{
   const gravelMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});seaPatch(gravelMat,'gvl',false);
   applyPhoto(gravelMat,'forest_ground_04',1,1.6,{arm:true,color:new THREE.Color(1.65,1.58,1.45),onDiffuse:()=>{
     gravelMat.alphaMap=canvasTex(64,4,(g,w,h)=>{const ag=g.createLinearGradient(0,0,w,0);ag.addColorStop(0,'#000');ag.addColorStop(0.25,'#fff');ag.addColorStop(0.75,'#fff');ag.addColorStop(1,'#000');g.fillStyle=ag;g.fillRect(0,0,w,h);},true);
@@ -1392,7 +1309,6 @@ const FGL=await (async()=>{
 })();
 // Realistische Untergruende (Scans, CC-BY 4.0): Wurzelboden "Roots_path" von Maxim.O, Schotter/Felsmodule "Rock Gravel Ground Modules Scan" von Per's Scan Collection; hier verkleinert, Raender weich ausgeblendet
 const UGL=await (async()=>{
-  if(!ROUTE)return null;
   try{
     await BOOT('Untergrund wird geladen');
     const gl=await new GLTFLoader().loadAsync(ASSETS+'models/untergrund.glb');
@@ -1490,7 +1406,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   function clearOf(x,z,extra){
     if(inBuilding(x,z))return false;
     if(!nearest(allHash,x,z))return true;
-    const lim=(ROUTE?SURF[nI]===2:nI>=iTrail-3)?HW[nI]+0.9+extra:FLAT[nI]+1+extra;
+    const lim=SURF[nI]===2?HW[nI]+0.9+extra:FLAT[nI]+1+extra;
     return nD>lim;
   }
   function addTree(x,z,scale){
@@ -1501,19 +1417,10 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     else if(SPEC==='birch'){H=(9+rnd()*6)*scale;cw=(2.8+rnd()*2.2)*scale;ch=H*(0.5+rnd()*0.15);}
     if(alpK<1){H*=alpK;cw*=0.65+0.35*alpK;ch=Math.max(H*0.25,Math.min(ch,H-Math.min(8.3,H*0.6)));}
     if(SPEC==='fir'&&nearest(allHash,x,z)&&nD<10)cw*=0.7;
-    if(nearest(allHash,x,z)&&(ROUTE?SURF[nI]===2:nI>=iTrail-3)&&nD<8){H=Math.max(H,9+rnd()*3);ch=Math.min(ch,H-(SPEC==='fir'?8.8:4.8));}
+    if(nearest(allHash,x,z)&&SURF[nI]===2&&nD<8){H=Math.max(H,9+rnd()*3);ch=Math.min(ch,H-(SPEC==='fir'?8.8:4.8));}
     trees.push({x:x,y:gnd(x,z)-0.2,z:z,H:H,cw:cw,ch:ch,rad:(SPEC==='birch'?0.07+rnd()*0.07:SPEC==='fir'?0.16+rnd()*0.12:0.11+rnd()*0.14),rot:rnd()*6.283});
   }
-  if(!ROUTE)for(let gx=-560;gx<=560;gx+=7)for(let gz=-560;gz<=560;gz+=7){
-    const x=gx+(rnd()-0.5)*6,z=gz+(rnd()-0.5)*6,r=Math.hypot(x,z);
-    if(r>RBASE+215||r<RTOP+14)continue;
-    let f=forestD(x,z);
-    if(nearest(allHash,x,z)&&nI>=iTrail&&nD<45)f=Math.max(f,1-nD/45*0.3);
-    if(rnd()>f*0.92)continue;
-    if(!clearOf(x,z,0))continue;
-    addTree(x,z,1);
-  }
-  if(ROUTE&&CAN){      // echte Baeume (DOM-DGM): Position, Hoehe, Kronenradius wie im Laserscan; Baumart aus Kronenform (+ Infrarot)
+  if(CAN){      // echte Baeume (DOM-DGM): Position, Hoehe, Kronenradius wie im Laserscan; Baumart aus Kronenform (+ Infrarot)
     const nv=[];if(CANK>=5)for(let i=4;i<CAN.length;i+=CANK)if(CAN[i]>0)nv.push(CAN[i]);nv.sort((a,b)=>a-b);
     const nMed=nv.length?nv[nv.length>>1]:0;
     for(let i=0;i<CAN.length;i+=CANK){
@@ -1529,7 +1436,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
   }
   const thin=new Map(),tk=(x,z)=>Math.floor(x/6)+','+Math.floor(z/6);   // Laserscan-Baeume sind duenn gesaet: Luecken im OSM-Wald auffuellen
   if(CAN)trees.forEach(t=>{thin.set(tk(t.x,t.z),1);});
-  if(ROUTE&&LU&&(!CAN||true)){       // Wälder aus OpenStreetMap auch abseits der Strecke
+  if(LU){       // Wälder aus OpenStreetMap auch abseits der Strecke
     for(let gx=FG.ox+20;gx<FG.ox+(FG.nx-1)*FG.G-20;gx+=7)for(let gz=FG.oz+20;gz<FG.oz+(FG.nz-1)*FG.G-20;gz+=7){
       const x=gx+(rnd()-0.5)*6,z=gz+(rnd()-0.5)*6,f=lu(LU.FD,x,z);
       if(f<0.15||rnd()>Math.min(1,f*1.1))continue;
@@ -1538,25 +1445,6 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       if(!clearOf(x,z,0))continue;
       addTree(x,z,0.85+rnd()*0.35);if(CAN)thin.set(tk(x,z),1);
       if(rnd()<0.1){const bx=x+(rnd()-0.5)*4,bz=z+(rnd()-0.5)*4;if(clearOf(bx,bz,0.4))bushes.push({x:bx,y:gnd(bx,bz)-0.1,z:bz,w:0.9+rnd()*1.5,h:0.5+rnd()*1.0});}
-    }
-  }
-  // Trail-Korridor: dichte junge Bäume, Unterwuchs
-  for(let i=iTrail+6;i<N&&!ROUTE;i++){
-    const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
-    if(Math.hypot(PX[i],PZ[i])>RTOP+16){
-      for(let k=0;k<2;k++){
-        if(rnd()<0.45)continue;
-        const o=(1.7+rnd()*8)*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5)*2,z=PZ[i]+rz*o+(rnd()-0.5)*2;
-        if(clearOf(x,z,0.2))addTree(x,z,0.75);
-      }
-    }
-    for(let k=0;k<2;k++){
-      const o=(HW[i]+1.3+rnd()*6)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;
-      if(rnd()<0.6&&clearOf(x,z,0.4))bushes.push({x:x,y:gnd(x,z)-0.1,z:z,w:0.8+rnd()*1.1,h:0.45+rnd()*0.7});
-    }
-    for(let k=0;k<5;k++){
-      const o=(HW[i]+0.25+rnd()*4.5)*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5),z=PZ[i]+rz*o+(rnd()-0.5);
-      tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.35+rnd()*0.45,h:0.18+rnd()*0.3,dry:0.1});
     }
   }
   // Bergkamen: Unterwuchs entlang der Strecke (Farn, Brombeeren, Gras), im Wald dichter
@@ -1571,32 +1459,8 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     if(fd>0.3&&rnd()<0.1*open){const o=(HW[i]+1.4+rnd()*4.5)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;if(clearOf(x,z,0.4))bushes.push({x:x,y:gnd(x,z)-0.1,z:z,w:0.9+rnd()*1.4,h:0.6+rnd()*1.0});}   // Brombeere/Hasel
   }}
   // OSM-Einzelbaeume (natural=tree, tree_row) auf allen Strecken
-  if(typeof OBJ_RAW!=='undefined'&&OBJ_RAW&&ROUTE&&!CUS)OBJ_RAW.nodes.forEach(n=>{if(n[0]!=='tree')return;const x=n[1],z=n[2];if(clearOf(x,z,0.3))addTree(x,z,0.8+rnd()*0.35);});
-  // Wegränder Uphill
-  for(let i=0;i<iTrail&&!ROUTE;i++){
-    const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
-    for(let k=0;k<4;k++){
-      const o=(HW[i]+0.5+rnd()*8)*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5),z=PZ[i]+rz*o+(rnd()-0.5);
-      if(Math.hypot(x,z)<33)continue;
-      tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.35+rnd()*0.5,h:0.16+rnd()*0.3,dry:rnd()*0.8});
-    }
-    if(rnd()<0.14){
-      const o=(FLAT[i]+1+rnd()*6)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;
-      if(Math.hypot(x,z)>RTOP+3)bushes.push({x:x,y:gnd(x,z)-0.1,z:z,w:1.6+rnd()*2.2,h:1.0+rnd()*1.6});
-    }
-  }
-  // Offene Kuppe: trockenes Gras, Sträucher
-  for(let k=0;k<(ROUTE?0:4200);k++){
-    const an=rnd()*6.283,r=34+Math.sqrt(rnd())*150,x=Math.cos(an)*r,z=Math.sin(an)*r;
-    if(!clearOf(x,z,-0.6))continue;
-    tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.4+rnd()*0.5,h:0.18+rnd()*0.32,dry:0.3+rnd()*0.7});
-  }
-  for(let k=0;k<(ROUTE?0:420);k++){
-    const an=rnd()*6.283,r=RTOP+4+rnd()*110,x=Math.cos(an)*r,z=Math.sin(an)*r;
-    if(!clearOf(x,z,1))continue;
-    bushes.push({x:x,y:gnd(x,z)-0.15,z:z,w:1.5+rnd()*2.6,h:1.0+rnd()*2.0});
-  }
-  if(ROUTE){          // Bewuchs entlang der Strecke
+  if(typeof OBJ_RAW!=='undefined'&&OBJ_RAW&&!CUS)OBJ_RAW.nodes.forEach(n=>{if(n[0]!=='tree')return;const x=n[1],z=n[2];if(clearOf(x,z,0.3))addTree(x,z,0.8+rnd()*0.35);});
+  {          // Bewuchs entlang der Strecke
     for(let i=4;i<N-2;i++){
       const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
       for(let k=0;k<5;k++){
@@ -1631,7 +1495,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     });
   }
   trees.forEach(t=>{t.rad=Math.max(t.rad,0.05+t.H*0.0075);});   // hohe Baeume bekommen kraeftigere Staemme (keine Stangen)
-  if(ROUTE){   // Kopffreiheit: Kronen ueber dem Fahrbereich beginnen erst hoch ueber dem Boden, Baeume im Fahrbereich entfallen
+  {   // Kopffreiheit: Kronen ueber dem Fahrbereich beginnen erst hoch ueber dem Boden, Baeume im Fahrbereich entfallen
     for(let i=trees.length-1;i>=0;i--){const t=trees[i];
       if(!nearest(allHash,t.x,t.z))continue;
       const reach=t.cw*0.62+(HW[nI]||2)+1.3,base=nD<reach?5.0:(nD<reach+3?4.0:3.2);
@@ -1742,18 +1606,18 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
     // Kleinteile (Wurzeln, Steine) wachsen mit der Entfernung leicht an: sonst sind sie unter einem Pixel gross und tauchen erst kurz vor dem Rad auf
     const farGrow=(m,full)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n vec3 ip_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float k_=1.0+clamp((distance(ip_,cameraPosition)-22.0)/60.0,0.0,1.0)*'+(full?'0.9':'0.5')+';\n'+(full?'transformed*=k_;':'transformed.yz*=k_;')+'\n#endif');};m.customProgramCacheKey=()=>'fg'+(full?1:0);return m;};
     const rockMat=()=>farGrow(new THREE.MeshStandardMaterial({roughness:0.93,color:(RT&&RT.isl)?0x5c5650:0xa89f94,map:window.__rockTex,bumpMap:window.__rockTex,bumpScale:2.2}),true);
-    const roots=[],stones=[],edges=[],hw0=i=>HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7);
+    const roots=[],stones=[],edges=[],hw0=i=>HW[i]*[1,1.5,1.7][SURF[i]];
     let curI=0;{const _rp=roots.push.bind(roots);roots.push=function(o){o.i=curI;return _rp(o);};}   // Wegpunkt je Wurzel merken (fuer verlaessliches Ruetteln)
-    for(let i=(ROUTE?0:iTrail);i<N;i++){curI=i;
-      if(ROUTE&&SURF[i]===0)continue;
+    for(let i=0;i<N;i++){curI=i;
+      if(SURF[i]===0)continue;
       const dn=-GR[i];if(dn<2)continue;
-      const stp=STEEP[i],pr=clamp((dn-2)/7,0,1)*(ROUTE&&SURF[i]===1?0.85:1)*woodF(i),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
+      const stp=STEEP[i],pr=clamp((dn-2)/7,0,1)*(SURF[i]===1?0.85:1)*woodF(i),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
       if(WILD==='root'&&rnd()<Math.min(1,pr*(0.35+0.5*stp))){   // Laengswurzel: zieht sich ein paar Meter am/auf dem Weg entlang
         const hw=hw0(i),o=(rnd()*2-1)*hw*0.8,x=PX[i]+rx*o,z=PZ[i]+rz*o,rr=0.035+rnd()*0.05+stp*0.03,L=2+rnd()*3.2;
         BUMPS.push({s:i*SEG,o0:o-0.25,o1:o+0.25,a:0.25+rr*2});roots.push({x:x,y:gndM(x,z)+rr*0.4,z:z,L:L,r:rr,a:Math.atan2(-rz,rx)+Math.PI/2+(rnd()-0.5)*0.35,t:rnd()});
       }
       for(let wq=0,nw=1+(stp>0.35&&rnd()<stp*0.9?1:0)+(stp>0.7&&rnd()<0.5?1:0)+(W_ROOT>1.5&&rnd()<0.45?1:0);wq<nw;wq++)if(rnd()<Math.min(1,pr*(0.8+1.0*stp)*W_ROOT)){
-        const hw=HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7)*0.9,o0=-hw*(0.7+rnd()*0.3),o1=hw*(0.7+rnd()*0.3),Lf=o1-o0,L=Lf*(0.45+rnd()*0.5),oc=rnd()<0.5?o0+L/2:o1-L/2,sk=(rnd()-0.5)*0.9;
+        const hw=HW[i]*[1,1.5,1.7][SURF[i]]*0.9,o0=-hw*(0.7+rnd()*0.3),o1=hw*(0.7+rnd()*0.3),Lf=o1-o0,L=Lf*(0.45+rnd()*0.5),oc=rnd()<0.5?o0+L/2:o1-L/2,sk=(rnd()-0.5)*0.9;
         const x=PX[i]+rx*oc,z=PZ[i]+rz*oc;
         const rr=0.04+rnd()*0.05+stp*(0.03+rnd()*0.07);BUMPS.push({s:i*SEG,o0:o0-0.1,o1:o1+0.1,a:0.45+rnd()*0.35+rr*1.5});roots.push({x:x,y:gndM(x,z)+rr*0.4,z:z,L:L/Math.cos(sk),r:rr,a:Math.atan2(-rz,rx)+sk,t:rnd()});
         if(rnd()<0.4+0.4*stp){const x2=x+Math.sin(h)*0.5,z2=z+Math.cos(h)*0.5;roots.push({x:x2,y:gndM(x2,z2)+0.03,z:z2,L:L*0.6,r:0.025+rnd()*0.03+stp*0.05,a:Math.atan2(-rz,rx)+sk+(rnd()-0.5)*0.6,t:rnd()});}
@@ -1772,7 +1636,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
         BUMPS.push({s:i*SEG,o0:o-w-0.1,o1:o+w+0.1,a:0.6+rnd()*0.3,q:1});
         stones.push({x:x,y:gndM(x,z)+hh*(-0.1+rnd()*0.2),z:z,w:w,hh:hh,zl:0.7+rnd()*0.5,t:0.55+rnd()*0.4,k:{p:Math.atan(dn/100)-(0.28+rnd()*0.2),y:h,r:(rnd()-0.5)*0.2}});
       }
-      if(ROUTE&&SURF[i]>=1&&dn>=5&&(FEAT.length===0||i*SEG-FEAT[FEAT.length-1].s>(FEAT[FEAT.length-1].k==='j'?120:22))){   // Abfahrten: Kanten, kleine Drops und ab und zu ein Sprung
+      if(SURF[i]>=1&&dn>=5&&(FEAT.length===0||i*SEG-FEAT[FEAT.length-1].s>(FEAT[FEAT.length-1].k==='j'?120:22))){   // Abfahrten: Kanten, kleine Drops und ab und zu ein Sprung
         const kv=Math.abs(KV[i]),r=rnd(),pd=Math.min(1,dn/12);
         const t1=TABS.length===0&&SURF[i]>=1&&dn>=6&&dn<=22&&kv<0.05;   // erste Table gleich am ersten Downhill (Testpunkt)
         if(((kv<0.03&&SURF[i]>=1&&dn<=18&&dn>=3.5&&r<0.085*pd&&(TABS.length===0||i*SEG-TABS[TABS.length-1].s0>150))||t1)&&i*SEG>40){const K=TABS.length>0&&rnd()<0.45,H=(K?0.5:0.65)+rnd()*0.15,s0=i*SEG;TABS.push({s0:s0,H:H,K:K,L:K?3.8:10.2});FEAT.push({s:s0+(K?3.2:6.0),k:'j',a:1});}   // Table: Anfahrt, Plateau, Landung
@@ -1785,7 +1649,7 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
         BUMPS.push({s:i*SEG,o0:o-w-0.2,o1:o+w+0.2,a:0.5+w*1.3,q:1});stones.push({x:x,y:gndM(x,z)+hh*(-0.25+rnd()*0.25),z:z,w:w,hh:hh,t:rnd()});
       }
       for(let k=0;k<ns;k++){
-        const hw=HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7),o=(rnd()*2-1)*hw*(rnd()<0.7?0.95:1.6),x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG;
+        const hw=HW[i]*[1,1.5,1.7][SURF[i]],o=(rnd()*2-1)*hw*(rnd()<0.7?0.95:1.6),x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG;
         const w=0.05+Math.pow(rnd(),2.4)*0.17*(1+0.9*stp);
         if(w>0.07)BUMPS.push({s:i*SEG+(rnd()-0.5)*SEG*0.8,o0:o-0.3-w,o1:o+0.3+w,a:0.15+w*3.6,q:w>=0.11?1:0});
         const hh=w*(0.35+rnd()*0.3);stones.push({x:x,y:gndM(x,z)+hh*(-0.4+rnd()*0.38),z:z,w:w*(0.8+rnd()*0.6),hh:hh,t:rnd()});   // etwa zur Haelfte im Boden eingegraben
@@ -1878,8 +1742,8 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
     }
     {   // Feingut auf und neben dem Weg: kleine Steine, Tannennadeln, Zweige, Zapfen (ueberall, wo der Untergrund Erde/Waldweg ist)
       const pebs=[],ndl=[],twg=[],cns=[],conifer=(SPEC==='fir'||CAN);
-      for(let i=(ROUTE?0:iTrail);i<N;i++){
-        if(ROUTE&&SURF[i]===0)continue;
+      for(let i=0;i<N;i++){
+        if(SURF[i]===0)continue;
         const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),hw=hw0(i),dn=Math.max(0,-GR[i]),fd=forestD(PX[i],PZ[i]),at=()=>{const o=(rnd()*2-1)*hw*(rnd()<0.75?1.1:1.9),al=(rnd()-0.5)*SEG;return [PX[i]+rx*o+Math.sin(h)*al,PZ[i]+rz*o+Math.cos(h)*al];};
         const np=Math.round((2+dn*0.9)*(0.6+rnd()*0.8)*(SURF[i]>=2?1.3:1)*(0.6+0.4*W_STONE));
         for(let k=0;k<np;k++){const q=at(),w=0.012+Math.pow(rnd(),2)*0.03;pebs.push({x:q[0],y:gndM(q[0],q[1])+w*(-0.2+rnd()*0.3),z:q[1],w:w,t:rnd()});}
@@ -1910,9 +1774,9 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
     BUMPS.sort((a,b)=>a.s-b.s);FEAT.sort((a,b)=>a.s-b.s);
     {   // Rinnsale: bei Starkregen und Gewitter laeuft Wasser in duennen, schlaengelnden Rinnen den Weg bergab (nur Erde/Schotter, ab ca. 3,5 % Gefaelle)
       const P=[],U=[],I=[];let vi=0,v0=0;
-      for(let i=(ROUTE?0:iTrail);i<N-2;){
-        if(!((!ROUTE||SURF[i]>=1)&&-GR[i]>3.5)){i++;continue;}
-        let j=i;while(j<N-2&&(!ROUTE||SURF[j]>=1)&&-GR[j]>3.0)j++;
+      for(let i=0;i<N-2;){
+        if(!(SURF[i]>=1&&-GR[i]>3.5)){i++;continue;}
+        let j=i;while(j<N-2&&SURF[j]>=1&&-GR[j]>3.0)j++;
         // selten: nur wenige lange Gefaelleabschnitte bekommen ueberhaupt ein Rinnsal, dort 1-2 kurze, unregelmaessige Stuecke mit Luecken
         if(j-i>=20&&rnd()<0.3&&P.length<7*2*30*3){for(let pc=0,np=1+(rnd()<0.4?1:0);pc<np;pc++){
           const L=10+Math.floor(rnd()*17),i0=i+Math.floor(rnd()*Math.max(1,j-i-L)),i1=Math.min(j-1,i0+L);if(i1-i0<6)continue;
@@ -1951,11 +1815,11 @@ if(SPEC==='fir')trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=hit?nD
   }
   // Pfuetzen (spiegeln den Himmel) und Herbstlaub auf/neben dem Weg
   {
-    const hwOf=i=>HW[i]*(ROUTE?[1,1.5,1.7][SURF[i]]:1.7);
+    const hwOf=i=>HW[i]*[1,1.5,1.7][SURF[i]];
     const pud=[],leaves=[],pudW=[];
     const pgH=(x,z)=>Math.max(gnd(x,z),gndM(x,z))+0.05;   // Hoehe wie das 4-m-Bodennetz sie zeigt (sonst steckt die Pfuetze auf gewoelbtem Boden darunter und erscheint erst direkt vor dem Rad)
     for(let i=2;i<N-2;i++){
-      const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),hw=hwOf(i),dirt=!ROUTE||SURF[i]>0;
+      const h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),hw=hwOf(i),dirt=SURF[i]>0;
       if(dirt&&Math.abs(GR[i])<3&&rnd()<0.06){
         const o=(rnd()*2-1)*hw*0.55,x=PX[i]+rx*o,z=PZ[i]+rz*o,a=0.9+rnd()*1.6;
         pud.push({x:x,y:pgH(x,z),z:z,a:a,b:a*(0.35+rnd()*0.4),r:-h+(rnd()-0.5)*0.5});
@@ -2087,55 +1951,6 @@ const tubeGeo=new THREE.CylinderGeometry(1,1,1,8);
 function tube(mat,rad,parent){const m=new THREE.Mesh(tubeGeo,mat);m.scale.set(rad,1,rad);m.castShadow=true;parent.add(m);return m;}
 function setTube(m,a,b){_v.subVectors(b,a);const len=_v.length();m.position.copy(a).addScaledVector(_v,0.5);m.quaternion.setFromUnitVectors(UP,_v.normalize());m.scale.y=len;}
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
-// Gipfel: Betonplatte + Leuchtstab
-if(!ROUTE)(function(){
-  texConcrete.repeat.set(8,8);
-  const d=new THREE.Mesh(new THREE.CircleGeometry(31,56),new THREE.MeshStandardMaterial({map:texConcrete,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
-  d.rotation.x=-Math.PI/2;d.position.y=HTOP+0.02;d.receiveShadow=true;scene.add(d);
-  const poleTex=canvasTex(64,1024,(g,w,h)=>{
-    const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#d9790c');gr.addColorStop(0.5,'#ffc02e');gr.addColorStop(1,'#d9790c');
-    g.fillStyle=gr;g.fillRect(0,0,w,h);
-    g.fillStyle='rgba(60,30,0,0.75)';for(let y=0;y<h*0.9;y+=46)g.fillRect(0,y,w,4);
-    g.fillStyle='#e9e9e4';g.fillRect(0,h*0.9,w,h*0.1);
-    g.strokeStyle='#2b6fb8';g.lineWidth=5;g.beginPath();g.moveTo(4,h*0.93);g.bezierCurveTo(30,h*0.9,20,h*0.99,60,h*0.95);g.stroke();
-  },false);
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,32,20),new THREE.MeshStandardMaterial({map:poleTex,roughness:0.5,emissive:C(0x5a2a00),emissiveIntensity:0.35}));
-  pole.position.set(0,HTOP+16,0);pole.castShadow=true;scene.add(pole);
-  const rust=new THREE.MeshStandardMaterial({color:C(0x7a4320),roughness:0.9});
-  for(let k=0;k<3;k++){
-    const an=1.2+k*2.1,g=new THREE.Group();g.position.set(Math.cos(an)*36,HTOP,Math.sin(an)*36);g.rotation.y=-an+Math.PI/2;
-    const post=new THREE.Mesh(new THREE.BoxGeometry(0.08,1,0.08),rust);post.position.y=0.5;post.castShadow=true;g.add(post);
-    const brd=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.05,0.6),rust);brd.position.y=1.05;brd.rotation.x=0.5;brd.castShadow=true;g.add(brd);
-    scene.add(g);
-  }
-})();
-// Zwischenplateau: blauer Leuchtmarker
-if(!ROUTE)(function(){
-  let i0=SEC.indexOf(2),i1=SEC.lastIndexOf(2);const i=(i0+i1)>>1,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
-  const ra=Math.hypot(PX[i]+rx*8,PZ[i]+rz*8),rb=Math.hypot(PX[i]-rx*8,PZ[i]-rz*8),sg=ra>rb?1:-1;
-  const g=new THREE.Group();g.position.set(PX[i]+rx*8*sg,PY[i]-0.15,PZ[i]+rz*8*sg);g.rotation.y=h+0.4;
-  const rust=new THREE.MeshStandardMaterial({color:C(0x8a4a1c),roughness:0.85});
-  const blue=new THREE.MeshStandardMaterial({color:C(0x2a3fc0),roughness:0.35,emissive:C(0x0a1560),emissiveIntensity:0.4});
-  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(s=>{setTube(tube(rust,0.13,g),V3(s[0]*2.5,0,s[1]*2.5),V3(s[0]*0.75,13.4,s[1]*0.75));});
-  const b1=new THREE.Mesh(new THREE.BoxGeometry(3.0,3.4,3.0),blue);b1.position.y=8.4;b1.castShadow=true;g.add(b1);
-  const b2=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.4,2.2),blue);b2.position.y=12.4;b2.castShadow=true;g.add(b2);
-  scene.add(g);
-})();
-// Kraftwerk am Horizont
-if(!ROUTE)(function(){
-  const pp=new THREE.Group();pp.position.set(-1450,-1.5,620);
-  const conc=new THREE.MeshLambertMaterial({color:C(0xb9b4a8),side:THREE.DoubleSide});
-  const pts=[];for(let i=0;i<=14;i++){const t=i/14;pts.push(new THREE.Vector2(28+24*Math.pow(t-0.75,2)/0.5625,t*130));}
-  pp.add(new THREE.Mesh(new THREE.LatheGeometry(pts,28),conc));
-  const ch=new THREE.Mesh(new THREE.CylinderGeometry(5,7.5,260,16),new THREE.MeshLambertMaterial({color:C(0xcfccc4)}));ch.position.set(190,130,40);pp.add(ch);
-  const b1=new THREE.Mesh(new THREE.BoxGeometry(80,62,55),new THREE.MeshLambertMaterial({color:C(0x6d7f8a)}));b1.position.set(95,31,-10);pp.add(b1);
-  const b2=new THREE.Mesh(new THREE.BoxGeometry(42,96,40),new THREE.MeshLambertMaterial({color:C(0x85939b)}));b2.position.set(120,48,-20);pp.add(b2);
-  const steam=new THREE.MeshLambertMaterial({color:new THREE.Color(1,1,1),transparent:true,opacity:0.88,emissive:new THREE.Color(0.25,0.25,0.27)});
-  const sg=new THREE.SphereGeometry(1,12,8);
-  for(let i=0;i<9;i++){const s=new THREE.Mesh(sg,steam);s.position.set(i*36,150+i*15,i*8);s.scale.setScalar(28+i*7);pp.add(s);}
-  for(let i=0;i<7;i++){const s=new THREE.Mesh(sg,steam);s.position.set(190+i*22,266+i*6,40+i*4);s.scale.setScalar(7+i*5);pp.add(s);}
-  scene.add(pp);
-})();
 // Start-/Zielbogen, Trail-Schild
 function arch(i,img){
   const g=new THREE.Group();g.position.set(PX[i],PY[i],PZ[i]);g.rotation.y=HS[i];
@@ -2150,14 +1965,6 @@ function arch(i,img){
 }
 arch(6,'schild-start');
 arch(N-8,'schild-ziel');
-if(!ROUTE)(function(){
-  const i=iTrail+3,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
-  const g=new THREE.Group();g.position.set(PX[i]+rx*2.4,PY[i],PZ[i]+rz*2.4);g.rotation.y=h;
-  const wood=new THREE.MeshStandardMaterial({color:C(0x6b4a2a),roughness:0.9});
-  const p=new THREE.Mesh(new THREE.BoxGeometry(0.1,2,0.1),wood);p.position.y=1;p.castShadow=true;g.add(p);
-  const s=new THREE.Mesh(new THREE.PlaneGeometry(1.8,0.45),new THREE.MeshLambertMaterial({map:textTex('HIGHWAY','#3a2a18','#f5d9a0'),side:THREE.DoubleSide}));
-  s.position.y=1.8;s.rotation.y=Math.PI;g.add(s);scene.add(g);
-})();
 
 await BOOT('Rad wird gebaut',65);
 // ================= Bike & Fahrer =================
@@ -2315,7 +2122,7 @@ function downAt(sPos){   // Abfahrtsstueck? mittleres Gefaelle +-30 m unter -4 %
 function updateJoggers(dt){
   {joggers.forEach(j=>{if(j.active||j.g.visible){j.active=false;j.g.visible=false;}j.wait=1e9;});return;}   // Jogger/Joggerin sind abgeschaltet: tauchen auf keiner Strecke und in keinem Ambiente mehr auf
   if(WX===2||NIGHT){joggers.forEach(j=>{if(j.active||j.g.visible){j.active=false;j.g.visible=false;}j.wait=Math.max(j.wait,8);});return;}   // bei Regen und in der Dunkelheit ist niemand joggen
-  const sMax=ROUTE?TOTAL-40:(iTrail-30)*SEG;
+  const sMax=TOTAL-40;
   joggers.forEach(j=>{
     if(!j.active){
       j.wait-=dt;
@@ -2327,7 +2134,7 @@ function updateJoggers(dt){
       return;
     }
     j.s-=j.speed*dt;j.phase+=dt*9.5;
-    if(j.s<st.pos-30||j.s<4||(ROUTE&&SURF[Math.floor(j.s/SEG)]===2)||downAt(j.s)){j.active=false;j.g.visible=false;j.wait=7+Math.random()*16;return;}
+    if(j.s<st.pos-30||j.s<4||SURF[Math.floor(j.s/SEG)]===2||downAt(j.s)){j.active=false;j.g.visible=false;j.wait=7+Math.random()*16;return;}
     if(window.__vans&&window.__vans.some(c=>!c.parked&&c.active&&Math.abs(c.s-j.s)<10)){j.active=false;j.g.visible=false;j.wait=6+Math.random()*10;return;}   // nie durch ein Auto laufen
     if(Math.abs(j.s-st.pos)<1.1&&Math.abs(j.x-st.x)<0.55)st.v*=0.4;   // Rempler bremst
     sample(j.s,jS);
@@ -2482,7 +2289,7 @@ if(OSM){
       if(pitched&&Hh.top.y>-1e8&&rnd()<0.65){const dx=cx-Hh.top.x,dz=cz-Hh.top.z,dl=Math.hypot(dx,dz)||1;HX.chim.push({x:Hh.top.x+dx/dl*1.3,y:Hh.top.y-0.15,z:Hh.top.z+dz/dl*1.3});}
     };
     LOD2.b.forEach(poly=>{
-      {const fp=[];poly.forEach(f=>{if(f[0]==='g'){const q=f[1];for(let i=0;i<q.length/3;i++)fp.push(q[i*3],q[i*3+2]);}});if(ROUTE&&!CUS&&hitsRoute(fp))return;
+      {const fp=[];poly.forEach(f=>{if(f[0]==='g'){const q=f[1];for(let i=0;i<q.length/3;i++)fp.push(q[i*3],q[i*3+2]);}});if(!CUS&&hitsRoute(fp))return;
         {let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<fp.length;i+=2){x0=Math.min(x0,fp[i]);x1=Math.max(x1,fp[i]);z0=Math.min(z0,fp[i+1]);z1=Math.max(z1,fp[i+1]);}poly.forEach(f=>{const q=f[1];for(let i=1;i<q.length;i+=3){y0=Math.min(y0,q[i]);y1=Math.max(y1,q[i]);}});
         if(x1-x0<7.5&&z1-z0<7.5&&y1-y0>16)return;}}   // Strommasten stecken im LoD2 als schlanke Hochhaeuser: weglassen, sie werden als Gittermasten gebaut
       const wc=wallC[(rnd()*wallC.length)|0],rc=roofC[(rnd()*roofC.length)|0],sh=0.92+rnd()*0.14,rb={a:rC.length,b:0,pts:[],sh:sh};
@@ -2559,7 +2366,7 @@ if(OSM){
       });}
   };
   if(LOD2)buildLod2();else OSM.buildings.forEach(b=>{
-    const n=b.p.length/2;if(n<3)return;if(ROUTE&&!CUS&&hitsRoute(b.p))return;
+    const n=b.p.length/2;if(n<3)return;if(!CUS&&hitsRoute(b.p))return;
     let gmin=1e9,gmax=-1e9,area=0;
     for(let a=0;a<n;a++){const x=b.p[a*2],z=b.p[a*2+1],g=gnd(x,z);gmin=Math.min(gmin,g);gmax=Math.max(gmax,g);const a2=(a+1)%n;area+=b.p[a*2]*b.p[a2*2+1]-b.p[a2*2]*b.p[a*2+1];}
     area=Math.abs(area)/2;if(area<12)return;
@@ -2631,7 +2438,7 @@ if(OSM){
     PX2.push(l.p[n0*2-2]);PZ2.push(l.p[n0*2-1]);
     const n=PX2.length;if(n<2||n>4000)return;
     const lw=Math.min(RT&&RT.isl?2.2:99,l.w),GY=PX2.map((x,i)=>gnd(x,PZ2[i]));for(let it=0;it<3;it++)for(let i=1;i<n-1;i++)GY[i]=(GY[i-1]+GY[i]*2+GY[i+1])/4;   // Hoehe laengs des Laufs glaetten
-    const near=i=>ROUTE&&nearest(allHash,PX2[i],PZ2[i])&&nD<(HW[nI]||2)+0.9;   // auf dem Weg selbst kein Wasserband: dort ist es eine Furt
+    const near=i=>nearest(allHash,PX2[i],PZ2[i])&&nD<(HW[nI]||2)+0.9;   // auf dem Weg selbst kein Wasserband: dort ist es eine Furt
     const mk=(wf,dy,mat)=>{const pos=[],idx=[];
       for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=PX2[b]-PX2[a],dz=PZ2[b]-PZ2[a],d=Math.hypot(dx,dz)||1,x0=PX2[i],z0=PZ2[i];
         const wob=0.3*Math.sin(x0*0.37+z0*0.23)+0.2*Math.sin(x0*0.9-z0*1.1),w=Math.max(0.35,lw*wf*(0.7+0.5*(0.5+0.5*Math.sin(x0*0.21+z0*0.33)))),nx=-dz/d,nz=dx/d,x=x0+nx*wob,z=z0+nz*wob,y=GY[i]+dy;
@@ -2996,7 +2803,7 @@ function update(dt){
     const b=BUMPS[SHK.i++];
     if(b.s>=p0-0.01&&st.x>b.o0&&st.x<b.o1&&st.v>0.8&&Math.random()<(b.q?0.92:b.a>0.6?0.7:0.45)){const f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=b.a*f*0.75*(rnd()<0.5?1:0.7);if(b.a>0.04)AUDIO.bump(b.a*f,SURF[i]);SHK.vr+=(rnd()-0.5)*b.a*f*4;}   // nur etwa jeder zweite Stein/jede zweite Wurzel gibt einen spuerbaren Stoss, das Fahrwerk schluckt den Rest
   }
-  if(ROUTE&&SURF[i]===1&&st.v>2&&Math.random()<dt*st.v*0.05){const a=(0.05+Math.pow(Math.random(),2)*0.11),f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=a*f*0.75;SHK.vr+=(Math.random()-0.5)*a*f*3;}   // Schotter: kleine Steinstoesse auch auf Flachstuecken und bergauf (Steine/Wurzeln gibt es sonst nur bergab)
+  if(SURF[i]===1&&st.v>2&&Math.random()<dt*st.v*0.05){const a=(0.05+Math.pow(Math.random(),2)*0.11),f=0.5+0.5*Math.min(1,st.v/7);SHK.vy+=a*f*0.75;SHK.vr+=(Math.random()-0.5)*a*f*3;}   // Schotter: kleine Steinstoesse auch auf Flachstuecken und bergauf (Steine/Wurzeln gibt es sonst nur bergab)
   while(SHK.fi<FEAT.length&&FEAT[SHK.fi].s<st.pos){   // Kanten, Drops und Sprung
     const f=FEAT[SHK.fi++];if(!(f.s>=p0-0.01&&st.v>1.8))continue;
     if(f.k==='e'){const a=f.a*(0.55+0.45*Math.min(1,st.v/9));AUDIO.edge(a);SHK.vy+=a;SHK.vr+=(rnd()-0.5)*a*9;SHK.wv+=(rnd()<0.5?-1:1)*a*110;}
@@ -3006,7 +2813,7 @@ function update(dt){
   SHK.wv+=(-900*SHK.w-9*SHK.wv)*dt;SHK.w+=SHK.wv*dt;   // Lenker flattert nach Stoessen
   SHK.w=clamp(SHK.w,-8,8);SHK.wv=clamp(SHK.wv,-140,140);SHK.r=clamp(SHK.r,-0.3,0.3);SHK.vr=clamp(SHK.vr,-5,5);   // Grenzen: der Lenker dreht nie durch
   SHK.vy+=(-420*SHK.y-17*SHK.vy)*dt;SHK.y+=SHK.vy*dt;SHK.vr+=(-380*SHK.r-16*SHK.vr)*dt;SHK.r+=SHK.vr*dt;
-  const rough=(ROUTE?[0,0.22,0.4][SURF[i]]:(i>=iTrail?1:0.2))*(1+Math.max(0,-GR[i])*0.04)*Math.min(1,st.v/6);
+  const rough=[0,0.22,0.4][SURF[i]]*(1+Math.max(0,-GR[i])*0.04)*Math.min(1,st.v/6);
   SHK.buzz=rough*(Math.sin(st.pos*9.3)+Math.sin(st.pos*17.9+1.3)*0.7+Math.sin(st.pos*31.7)*0.4);
   if(typeof sun!=='undefined'&&sun){   // Bei Regen scheint keine Sonne: direktes Licht und Schatten werden stark gedaempft
     if(WX!==2)window.__sunRef=sun.intensity;
@@ -3057,7 +2864,7 @@ const fmtT=t=>Math.floor(t/60)+':'+('0'+Math.floor(t%60)).slice(-2)+','+Math.flo
 const grpEl=document.getElementById('grp'),hudBox=document.getElementById('hudbox'),secEl=document.getElementById('sec'),spdEl=document.getElementById('spd'),subEl=document.getElementById('sub'),offEl=document.getElementById('off');
 const mini=document.getElementById('mini'),mg=mini.getContext('2d'),prof=document.getElementById('prof'),pg=prof.getContext('2d');
 let MS=180/900,MCX=0,MCZ=0;
-if(ROUTE){
+{
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
   for(let i=0;i<=N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i]);}
   MCX=(x0+x1)/2;MCZ=(z0+z1)/2;MS=164/Math.max(x1-x0,z1-z0);
@@ -3067,16 +2874,11 @@ const miniBase=document.createElement('canvas');miniBase.width=miniBase.height=1
 (function(){
   const g=miniBase.getContext('2d');
   g.fillStyle='rgba(28,40,26,0.82)';g.fillRect(0,0,180,180);
-  if(!ROUTE){
-    g.fillStyle='rgba(70,96,52,0.9)';g.beginPath();g.arc(90,90,RBASE*MS,0,7);g.fill();
-    g.fillStyle='rgba(120,130,84,0.9)';g.beginPath();g.arc(90,90,RTOP*MS,0,7);g.fill();
-  }
   g.lineJoin='round';
   surfRuns((sf,a,b)=>{
     g.strokeStyle=SURFCOL[sf];g.lineWidth=sf===0?2.6:2;g.beginPath();
     for(let i=a;i<=b;i+=2)g.lineTo(90+(PX[i]-MCX)*MS,90+(PZ[i]-MCZ)*MS);g.stroke();
   });
-  if(!ROUTE){g.fillStyle='#ffd24a';g.beginPath();g.arc(90,90,3,0,7);g.fill();}
 })();
 // Klick/Ziehen im Hoehenprofil: an diese Stelle der Strecke springen
 {const jump=e=>{if(!running)return;const r=prof.getBoundingClientRect();const f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));st.pos=Math.min(TOTAL-10,f*N*SEG);st.x=Math.max(-1,Math.min(1,st.x));resetJoggers();lastSec=-1;};
@@ -3101,7 +2903,7 @@ let hudT=0,TW2=null;   // TW2: Tacho rechts (Tempo, Watt, Steigung ...), wird im
 function drawHud(){
   const hn=performance.now();if(hn-hudT<90)return;hudT=hn;   // Anzeigen nur ~11x pro Sekunde neu zeichnen
   const i=Math.min(N-1,Math.floor(st.pos/SEG));
-  if(SEC[i]!==lastSec){lastSec=SEC[i];secEl.innerHTML='<span class="slogo"><b>MI</b><b>WO</b><b>RU</b></span><span class="sname">'+(ROUTE?RT.label:PLACE)+'</span>';}
+  if(SEC[i]!==lastSec){lastSec=SEC[i];secEl.innerHTML='<span class="slogo"><b>MI</b><b>WO</b><b>RU</b></span><span class="sname">'+RT.label+'</span>';}
   spdEl.firstChild.nodeValue=(st.v*3.6).toFixed(0);
   gearHud();
   if(TW2){const g=GR[i],tt=Math.floor(st.t),p2=n=>(n<10?'0':'')+n,f1=v=>v.toFixed(1).replace('.',',');
@@ -3135,10 +2937,10 @@ function drawHud(){
   pg.fillStyle='#fff';pg.fillRect(i/N*420-1,2,2,60);pg.beginPath();pg.arc(i/N*420,profY(i),4,0,7);pg.fill();
 }
 let HM=90;
-if(ROUTE){HM=0;for(let i=0;i<N;i++)HM+=Math.max(0,PY[i+1]-PY[i]);HM=Math.round(HM/10)*10;}
+{HM=0;for(let i=0;i<N;i++)HM+=Math.max(0,PY[i+1]-PY[i]);HM=Math.round(HM/10)*10;}
 const ov=document.getElementById('overlay');
 function mineHtml(wiz){   // Streckenliste (wiz: im Start-Assistenten, aktuelle Strecke = "gewaehlt", alle anderen "Waehlen"): feste Strecken + eigene GPX-Strecken (Zusatzstrecken)
-  const cur=GPX_ID?'gpx_'+GPX_ID:(!ROUTE?'halde':(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2'));
+  const cur=(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');
   const base=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['alpen','Sölden'],['iceland','Iceland']];
   const RS={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',983]};   // km und Hoehenmeter wie im Startbild (nach Aenderung einer Strecke neu auslesen)
   const rs=k=>RS[k]?'<small>'+RS[k][0]+' km · '+RS[k][1]+' hm</small>':'';
@@ -3282,7 +3084,7 @@ function logSend(o,beacon){   // geht an /api/log (Sheet); Beacon beim Schliesse
     if(beacon&&navigator.sendBeacon){navigator.sendBeacon('/api/log',new Blob([body],{type:'application/json'}));return;}
     fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{});}catch(e){}
 }
-const rideName=()=>GPX_ID?'eigene GPX':String(ROUTE?RT.label:'MIWORU').replace(/<[^>]*>/g,'');
+const rideName=()=>String(RT.label).replace(/<[^>]*>/g,'');
 function logRide(){   // Fahrtenprotokoll: Start einmal je Seitenaufruf; Ende/Dauer/Bluetooth folgen ueber logEnd
   if(LOGGED||!NAME)return;LOGGED=true;
   logSend({typ:'start',route:rideName(),ua:UAS});
@@ -3328,7 +3130,7 @@ function showSummary(sub){   // Ziel erreicht: Auswertung der Fahrt mit Kennzahl
   if(hrs.length)charts.push(['Puls','hr','#ff6f5e','bpm',s.map(p=>p.hr||null)]);
   if(cads.length)charts.push(['Trittfrequenz','cad','#7aa7ff','rpm',s.map(p=>p.cad>5?p.cad:null)]);
   ov.innerHTML='<style>.sm{width:min(980px,96vw);max-height:94vh;overflow:auto;background:rgba(8,10,9,.88);border:0;border-radius:0;padding:22px 24px;color:#fff;font-family:MiwoFont,Barlow Condensed,sans-serif;text-transform:uppercase;pointer-events:auto}.sm h2{margin:0 0 2px;font-size:28px;letter-spacing:.3px}.sm .sub{opacity:.65;font-size:14px;margin-bottom:14px}.sm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:16px}.sm-t{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px}.sm-t b{font-size:26px}.sm-t i{font-style:normal;font-size:13px;opacity:.7;margin-left:4px}.sm-t span{display:block;font-size:12px;opacity:.6;margin-top:2px}.sm canvas{width:100%;height:120px;display:block;margin:0 0 10px;background:rgba(255,255,255,.04);border-radius:10px}.sm-b{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.sm-b button{padding:12px 18px;border-radius:0;border:0;background:transparent;color:#8cf33c;font-size:26px;font-weight:700;cursor:pointer;font-family:inherit}.sm-b .st{color:#fc4c02}</style>'+
-    '<div class="sm"><h2>Geschafft</h2><div class="sub">'+(ROUTE?RT.label:TRACK_NAME)+' · '+new Date().toLocaleDateString('de-DE')+'</div><div class="sm-g">'+tiles.join('')+'</div>'+charts.map((c,i)=>'<canvas id="smc'+i+'" width="940" height="240"></canvas>').join('')+
+    '<div class="sm"><h2>Geschafft</h2><div class="sub">'+RT.label+' · '+new Date().toLocaleDateString('de-DE')+'</div><div class="sm-g">'+tiles.join('')+'</div>'+charts.map((c,i)=>'<canvas id="smc'+i+'" width="940" height="240"></canvas>').join('')+
     '<div class="sm-b"><button id="smst" class="st">Datei für Strava speichern (.tcx)</button><button id="smgo">Weiter</button></div><div class="help" style="font-size:12px;opacity:.6;margin-top:8px">Strava: + dann Aktivität hochladen, Datei wählen, Sportart Virtual Ride.</div></div>';
   charts.forEach((c,ci)=>{const cv=document.getElementById('smc'+ci),g=cv.getContext('2d'),w=cv.width,h=cv.height,vals=c[4],px=26,py=34,pb=14;
     const nums=vals.filter(v=>v!=null),mn=c[1]==='alt'?Math.min(...nums):0,mx=Math.max(...nums,mn+1),X=i=>px+(s[i].d/Math.max(1,dist))*(w-px-8),Y=v=>h-pb-(v-mn)/(mx-mn)*(h-py-pb);
@@ -3347,9 +3149,9 @@ function menu(title,sub){
   ov.style.display='flex';hudBox.style.display=sub?'block':'none';
   if(!paused&&!window.__classic){wizard();return;}
   const km=(TOTAL/1000).toFixed(1).replace('.',',');
-  const curK=GPX_ID?'gpx_'+GPX_ID:(!ROUTE?'halde':(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2'));
+  const curK=(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');
   const RLST=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['alpen','Sölden'],['iceland','Iceland']];
-  const rnm=String(ROUTE?RT.label:TRACK_NAME).replace(/<[^>]*>/g,'').trim();
+  const rnm=String(RT.label).replace(/<[^>]*>/g,'').trim();
   const oi=(id,lab,val,on,ex)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"'+(ex||'')+'><b>'+lab+'</b>'+(val?'<small>'+val+'</small>':'')+'</button>';
   const nC=click.devs.filter(x=>!x.lost).length;
   const rl=RLST.map(r=>{const k=r[0],lk=LOCKED.indexOf(k)>=0&&!hasPass();return lk?'<button class="nl-o lock" data-unlock="'+k+'"><b>'+r[1]+'</b><small>gesperrt</small></button>':'<button class="nl-o'+(k===curK?' sel':'')+'"'+(k===curK?'':' data-route="'+k+'"')+'><b>'+r[1]+'</b></button>';}).join('');
@@ -3391,7 +3193,7 @@ function menu(title,sub){
     document.addEventListener('keydown',kd,true);document.body.appendChild(w);
   }
   function wizard(){
-    const cur=GPX_ID?'gpx_'+GPX_ID:(!ROUTE?'halde':(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2'));
+    const cur=(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');
     const RORD=['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund','alpen','iceland'];
     const RNM={tour2:'MIWORU',wuppertal2:'Whopperthal',hagen:'Hagmoor',hagen2:'Hagfeld',iserlohn:'Isehorst',iserlohn2:'Isebrink',ibenstein:'Bad Ibenstein',deikamm:'Deikamm',hemer:'Hemstein',buellberg:'Bölkamp',dortmund:'Dorbach',alpen:'Sölden',iceland:'Iceland',halde:'MIWORU'};
     const RSTAT={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',983]};
@@ -3486,7 +3288,7 @@ function menu(title,sub){
   document.getElementById('trn').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await trainer.connect();}catch(e){bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät ausgewählt.':'Trainer: '+(e&&e.message||e);}menu(title,sub);};
   document.getElementById('hlp').onclick=showHelp;
   document.getElementById('dgb').onclick=()=>{   // Textdatei mit Trainer-/Tempo-Protokoll, geht nirgendwohin ausser in den Download-Ordner
-    const head=['MIWORU Diagnose-Protokoll','Zeit: '+new Date().toISOString(),'Browser: '+navigator.userAgent,'Strecke: '+(ROUTE?RT.label:TRACK_NAME)+' · Grafik '+qLabel()+' · FPS-Limit '+(FPSCAP||'frei'),'Trainer: '+(trainer.connected?trainer.name+' · Status: '+trainer.status+' · steuerbar: '+trainer.canControl+' · Bereich: '+trainer.minGrade+' .. '+trainer.maxGrade+' %':'nicht verbunden'),'Click: '+(click.connected?'verbunden':'nein')+' · Schwierigkeit '+DIFFN[diff]+' · Gang '+(gear+7)+'/12 · Uebersetzung '+RATN[RAT],'E-Bike: '+(EBIKE?'an':'aus')+' · Gruppe: '+((GRP.peer&&GRP_CODE)?GRP_CODE:'keine')+' · Eingabe: '+(trainer.connected?'Trainer':'Tastatur'),'Spalten: pos=Meter v=km/h W=Spiel/Trainer-Watt c=Kadenz tv=Trainer-Tempo gr=Steigung % s=Belag G=Gang d=Schwierigkeit r=Uebersetzung eg=Trainer-Steigung snt=gesendet u=Updates/s T/K=Trainer/Tastatur pf=Watt-Faktor P=wirksame Watt fl=Mindesttempo aktiv em=E-Bike-Motor kx=Tastatur-Reserve gp=Meter zur Gruppenmitte gn=Mitfahrer gv=Tempo Mitfahrer km/h',''];
+    const head=['MIWORU Diagnose-Protokoll','Zeit: '+new Date().toISOString(),'Browser: '+navigator.userAgent,'Strecke: '+RT.label+' · Grafik '+qLabel()+' · FPS-Limit '+(FPSCAP||'frei'),'Trainer: '+(trainer.connected?trainer.name+' · Status: '+trainer.status+' · steuerbar: '+trainer.canControl+' · Bereich: '+trainer.minGrade+' .. '+trainer.maxGrade+' %':'nicht verbunden'),'Click: '+(click.connected?'verbunden':'nein')+' · Schwierigkeit '+DIFFN[diff]+' · Gang '+(gear+7)+'/12 · Uebersetzung '+RATN[RAT],'E-Bike: '+(EBIKE?'an':'aus')+' · Gruppe: '+((GRP.peer&&GRP_CODE)?GRP_CODE:'keine')+' · Eingabe: '+(trainer.connected?'Trainer':'Tastatur'),'Spalten: pos=Meter v=km/h W=Spiel/Trainer-Watt c=Kadenz tv=Trainer-Tempo gr=Steigung % s=Belag G=Gang d=Schwierigkeit r=Uebersetzung eg=Trainer-Steigung snt=gesendet u=Updates/s T/K=Trainer/Tastatur pf=Watt-Faktor P=wirksame Watt fl=Mindesttempo aktiv em=E-Bike-Motor kx=Tastatur-Reserve gp=Meter zur Gruppenmitte gn=Mitfahrer gv=Tempo Mitfahrer km/h',''];
     const txt=head.concat(DIAG.lines).join('\n'),a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='miworu-diagnose-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
@@ -3494,7 +3296,7 @@ function menu(title,sub){
     {   // Kurzfassung (max. 2000 Zeichen) geht ueber die Problem-Meldung in die Tabelle: Verbindungsereignisse + letzte Fahrtzeilen
       const ev=DIAG.lines.filter(l=>l.indexOf(' s  F pos')<0&&l.indexOf('Steigung an Trainer')<0).slice(-14).join('\n'),fa=DIAG.lines.filter(l=>l.indexOf(' s  F pos')>=0).slice(-6).join('\n'),sn=DIAG.lines.filter(l=>l.indexOf('Steigung an Trainer')>=0).slice(-3).join('\n');
       const msg=('DIAGNOSE (F pos=Strecke m, v=km/h, W=Spiel/Trainer, c=Kadenz, tv=Trainer-Tempo, gr=Steigung %, s=Oberfl., G=Gang, d=Stufe, r=Uebers., eg=Widerstand gewollt %, snt=gesendet %, u=Rechenschritte/s, T/K=Trainer/Tastatur)\n'+head.slice(2,6).join('\n')+'\n'+ev+'\n'+sn+'\n'+fa).slice(0,2000);
-      fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cat:'Trainer/Bluetooth',msg,contact:'',hp:'',meta:{route:ROUTE?RT.label:'',pos:(st.pos/1000).toFixed(2)+' km',device:navigator.userAgent.slice(0,110),gfx:QN[quality],trainer:trainer.connected?trainer.name:'nicht verbunden'}})}).then(r=>{const bb=document.getElementById('dgb');if(bb&&r.ok)bb.textContent+=' · gesendet ✓';}).catch(()=>{});
+      fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cat:'Trainer/Bluetooth',msg,contact:'',hp:'',meta:{route:RT.label,pos:(st.pos/1000).toFixed(2)+' km',device:navigator.userAgent.slice(0,110),gfx:QN[quality],trainer:trainer.connected?trainer.name:'nicht verbunden'}})}).then(r=>{const bb=document.getElementById('dgb');if(bb&&r.ok)bb.textContent+=' · gesendet ✓';}).catch(()=>{});
     }
   };
   document.getElementById('hrb').onclick=async()=>{bleMsg='';if(bleGuard())return;try{await hrm.connect();}catch(e){bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät ausgewählt.':'Brustgurt: '+(e&&e.message||e);}menu(title,sub);};
@@ -3530,7 +3332,7 @@ function sample(s,o){
 }
 const lookT=new THREE.Vector3(),lookC=new THREE.Vector3(0,60,0),ctr=new THREE.Vector3();
 let camInit=false,BRK=0,yawC=0;
-const OR=ROUTE?{cx:MCX,cz:MCZ,r:1000,h:420,ly:55,cr:260}:{cx:0,cz:0,r:540,h:170,ly:58,cr:120};
+const OR={cx:MCX,cz:MCZ,r:1000,h:420,ly:55,cr:260};
 const RAIN_N=900,rainG=new THREE.BufferGeometry(),rainP=new Float32Array(RAIN_N*6),rainS=new Float32Array(RAIN_N*3);
 for(let k=0;k<RAIN_N;k++){rainS[k*3]=(Math.random()-0.5)*26;rainS[k*3+1]=Math.random()*14;rainS[k*3+2]=(Math.random()-0.5)*26;}
 rainG.setAttribute('position',new THREE.BufferAttribute(rainP,3));
@@ -3792,7 +3594,7 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
   for(let i=0;i<TILES.length;i++){const T=TILES[i],dx=T.x-cp.x,dz=T.z-cp.z,d2=dx*dx+dz*dz;T.m.visible=T.pf?d2<T.pf*T.pf:d2<far2;if(T.sh)T.m.castShadow=d2<sh2;}
 }
 {   // Kleinobjekte aus OpenStreetMap: Zaeune, Mauern, Hecken, Leitplanken, Laternen, Baenke, Wegweiser, Masten, Stromleitungen
-  if(OBJ_RAW&&ROUTE&&!CUS){
+  if(OBJ_RAW&&!CUS){
     const O=OBJ_RAW,P=[],Cc=[],Nn=[];
     const ca=new THREE.Color(),lp=[];
     // Quader (Mitte, Groesse, Drehung um Y, Farbe) in einen gemeinsamen Puffer
@@ -4515,7 +4317,7 @@ function updateVans(dt){   // fahrende Autos: kommen entgegen, bremsen rechtzeit
 }
 await BOOT('Autos und Fahrer werden platziert',95);
 // ================= Gruppenfahrt: farbige Punkte der Mitfahrer =================
-const GRP=makeGroup(),GRP_ROUTE=GPX_ID?'gpx_'+GPX_ID:(RKEY||'tour2');
+const GRP=makeGroup(),GRP_ROUTE=RKEY||'tour2';
 let GRP_CODE='';try{GRP_CODE=localStorage.getItem('miworu_group')||'';}catch(e){}
 const DOTK=(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&Math.max(innerWidth,innerHeight)<=1400)?2.4:1;   // iPad/Tablet: Mitfahrer-Punkt groesser
 const DOT_RANGE=500;   // ab dieser Entfernung (m) verschwindet der Punkt im Sichtfeld (nur noch in Minikarte und Profil)
@@ -4555,7 +4357,7 @@ function updateGroup(dt){
   });
 }
 {   // Luftbilder laden und in den Spielfarben verwenden
-  if(DOP_RAW&&ROUTE&&!CUS&&DOPHOOK.length){
+  if(DOP_RAW&&!CUS&&DOPHOOK.length){
     const M=DOP_RAW,res=M.res||1,ids=M.tiles.map(t=>{const k=Object.keys(DOP_I).find(q=>q.split('/').pop()===t.f);return k?DOP_I[k]:null;});
     const E0=Math.min(...M.tiles.map(t=>t.e0)),E1=Math.max(...M.tiles.map(t=>t.e0+t.w*res)),N1=Math.max(...M.tiles.map(t=>t.n1)),N0=Math.min(...M.tiles.map(t=>t.n1-t.h*res));
     const W=Math.ceil((E1-E0)/res),H=Math.ceil((N1-N0)/res),cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d',{willReadFrequently:true});
@@ -4653,7 +4455,7 @@ function loop(now){
   TW2={kmh:q2('.t-kmh b'),w:q2('.t-w b'),gr:q2('.t-st b'),alt:q2('.t-h b'),t:q2('.t-zt b'),d:q2('.t-s em'),bar:q2('.t-s .vbar u'),eb:q2('.ic-eb'),tr:q2('.ic-tr'),ck:q2('.ic-ck'),gg:q2('.t-g b'),dm:q2('.vm'),dm2:q2('.vm2'),dw:q2('.vwd')};
   setInterval(()=>{TW2.dm.style.opacity=Math.min(0.5,CKBD*0.6).toFixed(2);TW2.dm2.style.opacity=Math.min(0.4,Math.max(0,(CKBD-0.55)*1.5)).toFixed(2);TW2.dw.style.opacity=Math.min(0.55,CKWET*0.6).toFixed(2);},500);
 }
-window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:ROUTE,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,iTrail:iTrail,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
+window.__dbg={get REC(){return REC;},showSummary:showSummary,get LIFTS(){return LIFTS;},get WL(){return WL;},updateWildlife:updateWildlife,wlSpawnAt:wlSpawnAt,forestD:forestD,splash:splashDrops,PUDH:PUDH,AUDIO:AUDIO,renderer:renderer,scene:scene,SHK:SHK,BUMPS:BUMPS,gnd:gnd,HS:HS,PX:PX,PZ:PZ,HW:HW,KV:KV,ROUTE:true,SURF:SURF,cam:camera,joggers:joggers,groundY:groundY,TABS:TABS,tabH:tabH,get st(){return st;},set pos(v){st.pos=v;camInit=false;},N:N,TOTAL:TOTAL,SEC:SEC,PY:PY,GR:GR,forestD:forestD,lu:(k,x,z)=>LU?lu(LU[k],x,z):-1};
 if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+' km','');else menu('Start');
 if(location.hash==='#go'&&!PAYWALL)start();
 if(PAYWALL)showUnlock(PAYWALL);
