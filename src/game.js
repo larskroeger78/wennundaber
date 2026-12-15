@@ -1767,7 +1767,7 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
           const e=put(V,r.x,r.z,r.y-gndM(r.x,r.z)-0.01,rnd()*6.283,Math.min(2.2,r.w*2*0.95)/dim,UC.setRGB(b*0.95,b*0.9,b*0.85));e.s=-1;e.x=r.x;e.z=r.z;});
         sm.instanceMatrix.needsUpdate=true;
       }
-      let nR=0,nG=0,nS=0;
+      let nR=0,nG=0,nS=0,nE=0;
       for(let i=0;i<N;i++){
         if(SURF[i]===0)continue;
         const s=i*SEG,dn=Math.max(0,-GR[i]),stp=STEEP[i],h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
@@ -1780,6 +1780,15 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
           const V=VG[(rnd()*VG.length)|0],o=(rnd()-0.5)*HW[i]*0.5,x=PX[i]+rx*o,z=PZ[i]+rz*o,sc=0.72+rnd()*0.3,b=0.8+rnd()*0.16;
           const e=put(V,x,z,-0.045,rnd()*6.283,sc,UC.setRGB(b*0.95,b*0.88,b*0.8));e.s=s;
           nG=s+(SURF[i]===1?12+rnd()*7:9+rnd()*6);
+        }
+        if(SURF[i]===1&&s>=nE&&VS.length){   // Schotterweg: dickere Brocken, die halb eingegraben aus dem Schotter ragen (auch auf Flachstuecken)
+          for(let q=0,n=1+(rnd()<0.45?1:0);q<n;q++){
+            const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=0.28+Math.pow(rnd(),1.6)*0.5,sc=tw/dim;
+            const o=(rnd()*2-1)*HW[i]*0.9,x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG,b=0.74+rnd()*0.2;
+            const e=put(V,x,z,-0.2*tw,rnd()*6.283,sc,UC.setRGB(b*0.95,b*0.9,b*0.85));e.s=s;
+            if(tw>0.34)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:0.1+tw*0.55,q:1});
+          }
+          nE=s+7+rnd()*9;
         }
         if(SURF[i]>=1&&dn>=3.5&&s>=nS&&VS.length){
           const n=1+(rnd()<0.4?1:0);
