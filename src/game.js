@@ -1888,7 +1888,7 @@ function arch(i,img){
   const g=new THREE.Group();g.position.set(PX[i],PY[i],PZ[i]);g.rotation.y=HS[i];
   const w=HW[i]+0.9,mat=new THREE.MeshStandardMaterial({color:C(0x222428),roughness:0.6});
   [-1,1].forEach(s=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,4.4,8),mat);p.position.set(s*w,2.2,0);p.castShadow=true;g.add(p);});
-  // Schild im App-Look (dunkle Tafel, DM Sans in Versalien, gruener Akzent), beidseitig lesbar
+  // Schild im App-Look (dunkle Tafel, gruener Akzent), beidseitig lesbar
   const bw=w*2+0.2,bh=bw*0.2;
   const cv=document.createElement('canvas');cv.width=2048;cv.height=Math.round(2048*0.2);
   {const c=cv.getContext('2d'),W=cv.width,H=cv.height,txt=img==='schild-start'?'SEND IT':'YOU MADE IT';
