@@ -1349,6 +1349,31 @@ const FGL=await (async()=>{
     return Object.keys(M).length?M:null;
   }catch(e){console.warn('Tannen-Modelle nicht geladen',e);return null;}
 })();
+// Realistische Untergruende (Scans, CC-BY 4.0): Wurzelboden "Roots_path" von Maxim.O, Schotter/Felsmodule "Rock Gravel Ground Modules Scan" von Per's Scan Collection; hier verkleinert, Raender weich ausgeblendet
+const UGL=await (async()=>{
+  if(!ROUTE)return null;
+  try{
+    const gl=await new GLTFLoader().loadAsync(ASSETS+'models/untergrund.glb');
+    const R={root:[],gp:[],gs:[]},MS={};
+    gl.scene.children.forEach(n=>{
+      const mt=/^(root|gp|gs)(\d+)$/.exec(n.name);if(!mt)return;
+      const o=n.isMesh?n:n.children.find(c=>c.isMesh);if(!o)return;
+      o.geometry.computeBoundingBox();
+      if(!MS[mt[1]]){
+        const src=o.material,m=new THREE.MeshStandardMaterial({map:src.map,normalMap:src.normalMap,roughness:0.96,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+        if(m.map)m.map.anisotropy=IOSX?1:2;
+        seaPatch(m,'fir',true);const base=m.onBeforeCompile;
+        m.onBeforeCompile=sh=>{base(sh);   // Rand: Raster-Ausblendung statt Transparenz (keine Sortierprobleme)
+          sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float _fade;varying float vUgF;').replace('#include <begin_vertex>','#include <begin_vertex>\nvUgF=_fade;');
+          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vUgF;').replace('#include <color_fragment>','if(vUgF>0.3&&fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)<(vUgF-0.3)/0.7)discard;\n#include <color_fragment>');};
+        m.customProgramCacheKey=()=>'ugm';
+        MS[mt[1]]=m;
+      }
+      R[mt[1]].push({g:o.geometry,m:MS[mt[1]],k:+mt[2]});
+    });
+    return R;
+  }catch(e){console.warn('Untergrund-Modelle nicht geladen',e);return null;}
+})();
 const firGeo=(function(){   // dichte Tanne: 8 ueberlappende, unten ausgefranste Aststockwerke plus geschlossener Kern, keine Luecken zwischen den Stockwerken
   const pos=[],nrm=[],uv=[],S=12,T=7,jt=(k,i)=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return 0.7+0.3*(v-Math.floor(v));};   // feiner unterteilt und unregelmaessig ausgefranst: keine grossen, geraden Dreiecke mehr
   const tri=(P,U,N)=>{for(let q=0;q<3;q++){pos.push(P[q][0],P[q][1],P[q][2]);uv.push(U[q][0],U[q][1]);const l=Math.hypot(N[q][0],N[q][1],N[q][2]);nrm.push(N[q][0]/l,N[q][1]/l,N[q][2]/l);}};
@@ -1716,6 +1741,51 @@ if(SPEC==='fir'&&FGL){const nl=trees.filter(t=>t.nr).sort((a,b)=>a.nd-b.nd);for(
     const sm=new THREE.InstancedMesh(stoneG,rockMat(),Math.max(1,stones.length));sm.count=stones.length;
     stones.forEach((r,i)=>{if(r.k){DUM.rotation.order='YXZ';DUM.rotation.set(r.k.p,r.k.y,r.k.r);}else{DUM.rotation.order='XYZ';DUM.rotation.set((rnd()-0.5)*0.5,rnd()*6.283,(rnd()-0.5)*0.5);}DUM.position.set(r.x,r.y,r.z);DUM.scale.set(r.w,r.hh,r.zl||r.w*(0.6+rnd()*0.6));DUM.updateMatrix();sm.setMatrixAt(i,DUM.matrix);const q=(r.t*977)%1,c=0.12+Math.pow(r.t,1.3)*0.34;DUM.rotation.order='XYZ';sm.setColorAt(i,q<0.3?TC.setRGB(c*0.97,c*0.98,c*1.04):q<0.55?TC.setRGB(c*1.03,c*1.0,c*0.96):TC.setRGB(c,c,c));});   // Steine grau, jeder in einem anderen Grauton
     sm.castShadow=true;sm.receiveShadow=true;sm.frustumCulled=false;scene.add(sm);
+    if(UGL){   // Realistische Untergruende: Wurzelboden auf Trails, Schotter auf Forstwegen und steilen Abfahrten, Felsbrocken daneben (nur in Fahrnaehe sichtbar)
+      const UP=new THREE.Vector3(0,1,0),QN=new THREE.Quaternion(),QY=new THREE.Quaternion(),NV=new THREE.Vector3(),ONE=new THREE.Vector3(),UC=new THREE.Color();
+      const vars=[];const mk=(list,max)=>list.slice(0,max).map(v=>{const o={g:v.g,m:v.m,k:v.k,pl:[]};vars.push(o);return o;});
+      const VR=mk(UGL.root.filter(v=>v.k!==0),IOSX?2:3),VG=mk(UGL.gp,IOSX?3:5),VS=mk(UGL.gs,IOSX?5:8);
+      const put=(V,x,z,yoff,yaw,sc,col)=>{
+        const y0=gndM(x,z),gx=gndM(x+0.5,z)-y0,gz=gndM(x,z+0.5)-y0;NV.set(-gx/0.5,1,-gz/0.5).normalize();
+        QN.setFromUnitVectors(UP,NV);QY.setFromAxisAngle(UP,yaw);QN.multiply(QY);
+        const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y0+yoff,z),QN.clone(),ONE.set(sc,sc,sc));
+        V.pl.push({s:0,m:m,c:col.clone()});return V.pl[V.pl.length-1];
+      };
+      let nR=0,nG=0,nS=0;
+      for(let i=0;i<N;i++){
+        if(SURF[i]===0)continue;
+        const s=i*SEG,dn=Math.max(0,-GR[i]),stp=STEEP[i],h=HS[i],rx=-Math.cos(h),rz=Math.sin(h);
+        if(SURF[i]===2&&!(RT&&RT.isl)&&s>=nR&&VR.length){
+          const V=VR[(rnd()*VR.length)|0],o=(rnd()-0.5)*HW[i]*0.7,x=PX[i]+rx*o,z=PZ[i]+rz*o,sc=0.6+rnd()*0.25,b=0.82+rnd()*0.2;
+          const e=put(V,x,z,0.01,h+(rnd()<0.5?0:Math.PI)+(rnd()-0.5)*0.5,sc,UC.setRGB(b,b,b));e.s=s;
+          nR=s+(11+rnd()*8)/Math.min(1.5,W_ROOT)-Math.min(5,dn*0.4);
+        }
+        if((SURF[i]===1||(SURF[i]===2&&(dn>=6||stp>0.6)))&&s>=nG&&VG.length){
+          const V=VG[(rnd()*VG.length)|0],o=(rnd()-0.5)*HW[i]*0.5,x=PX[i]+rx*o,z=PZ[i]+rz*o,sc=0.72+rnd()*0.3,b=0.8+rnd()*0.16;
+          const e=put(V,x,z,-0.045,rnd()*6.283,sc,UC.setRGB(b*0.95,b*0.88,b*0.8));e.s=s;
+          nG=s+(SURF[i]===1?12+rnd()*7:9+rnd()*6);
+        }
+        if(SURF[i]>=1&&dn>=3.5&&s>=nS&&VS.length){
+          const n=1+(rnd()<0.4?1:0);
+          for(let q=0;q<n;q++){
+            const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),tw=(0.32+rnd()*0.5)*(1+0.5*stp),sc=tw/dim;
+            const o=(rnd()<0.5?-1:1)*HW[i]*(0.45+rnd()*0.9),x=PX[i]+rx*o+Math.sin(h)*(rnd()-0.5)*SEG,z=PZ[i]+rz*o+Math.cos(h)*(rnd()-0.5)*SEG,b=0.75+rnd()*0.2;
+            const e=put(V,x,z,-0.03*sc/0.5,rnd()*6.283,sc,UC.setRGB(b*0.95,b*0.9,b*0.85));e.s=s;
+            if(tw>0.5)BUMPS.push({s:s,o0:o-tw*0.5-0.2,o1:o+tw*0.5+0.2,a:0.12+tw*0.6});
+          }
+          nS=s+(5+rnd()*7)/Math.min(1.6,W_STONE+0.5);
+        }
+      }
+      const IM=vars.map(v=>{const im=new THREE.InstancedMesh(v.g,v.m,Math.max(1,Math.min(v.pl.length,IOSX?14:26)));im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;im.setColorAt(0,UC.setRGB(1,1,1));scene.add(im);return im;});
+      const upd=()=>{
+        let p=0;try{p=st.pos||0;}catch(e){return;}
+        const s0=p-40,s1=p+(IOSX?85:125);
+        vars.forEach((v,k)=>{const im=IM[k],cap=im.instanceMatrix.count;let c=0;
+          for(let q=0;q<v.pl.length&&c<cap;q++){const e=v.pl[q];if(e.s<s0||e.s>s1)continue;im.setMatrixAt(c,e.m);im.setColorAt(c,e.c);c++;}
+          im.count=c;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;});
+      };
+      upd();setInterval(upd,350);
+    }
     {   // Feingut auf und neben dem Weg: kleine Steine, Tannennadeln, Zweige, Zapfen (ueberall, wo der Untergrund Erde/Waldweg ist)
       const pebs=[],ndl=[],twg=[],cns=[],conifer=(SPEC==='fir'||CAN);
       for(let i=(ROUTE?0:iTrail);i<N;i++){
