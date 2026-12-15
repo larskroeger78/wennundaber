@@ -509,3 +509,35 @@ body:not(.riding) #vit,body:not(.riding) #vit2{display:none!important}
 .nl-o .nl-pi:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-30%,-50%);border-left:min(.9vh,.6vw) solid #8cf33c;border-top:min(.55vh,.38vw) solid transparent;border-bottom:min(.55vh,.38vw) solid transparent}
 .nl-o .nl-pi:hover{background:#8cf33c;transform:scale(1.25)}.nl-o .nl-pi:hover:after{border-left-color:#0b0d0f}
 .nl-o .nl-pi:before{content:"";position:absolute;inset:-7px}   /* grosse Trefferflaeche fuer den Rollover */
+/* Play-Symbol haengt links vor dem Namen, der Text wird nicht eingerueckt */
+.nl-o{position:relative}
+.nl-o .nl-pi{position:absolute;right:100%;top:50%;margin:0 .5vw 0 0;transform:translateY(-50%)}
+.nl-o .nl-pi:hover{transform:translateY(-50%) scale(1.25)}
+/* Streckeninfo (Rollover) in Gruen, ebenso die Zeile unter der Maus */
+.nl-info,.nl-info *{color:#8cf33c!important}
+.nl-list .nl-o:hover b,.nl-list .nl-o:hover{color:#8cf33c}
+
+/* Tacho neu strukturiert: Geraete-Symbole (E-Bike, Trainer, Click) + Zeit / Tempo / Watt + Gang / Steigung + Hoehe / Strecke */
+.tw .t-ic{flex:1.1;flex-direction:row;align-items:center;justify-content:space-around;padding:calc(2 * var(--u));background:#14191e}
+.tw .t-ic .ic{display:inline-flex;width:calc(11 * var(--u));height:calc(11 * var(--u));color:#3c444b;transition:color .2s,filter .2s}
+.tw .t-ic .ic svg{width:100%;height:100%}
+.tw .t-ic .ic-eb{cursor:pointer}
+.tw .t-ic .ic.on{color:#8cf33c;filter:drop-shadow(0 0 calc(2 * var(--u)) rgba(140,243,60,.6))}
+.tw .t-ic .ic-eb.on{color:#3be0c8;filter:drop-shadow(0 0 calc(2 * var(--u)) rgba(59,224,200,.6))}
+.tw .t-ic .ic.lost{color:#e8a23a}
+.tw .r2 .t-zt{flex:1}
+.tw .t-g{background:#241a33}.tw .t-g>span,.tw .t-g .vn2{color:#c9a2ff}
+.tw .t-g .vn2 b{font-size:calc(14 * var(--u))}
+.tw .r4 .t-h{flex-direction:column;align-items:stretch}.tw .r4 .t-h .vn2{margin-left:0}.tw .r4 .t-h .vn2 b{font-size:calc(14 * var(--u))}
+.tw .r4{flex:.9}
+.tw .r2{flex:.62}.tw .t-kmh{flex:1.25}.tw .r3{flex:.85}.tw .r4{flex:.85}.tw .t-s{flex:.62}
+.tw .t-zt>b{font-size:calc(8.4 * var(--u))}
+.tw .t-ic .ic{width:calc(9.5 * var(--u));height:calc(9.5 * var(--u))}
+.tw .vtl{min-height:0}
+.tw .t-kmh .vn1 b{font-size:calc(22 * var(--u))}
+#vit2{height:292px;aspect-ratio:4/6.5}
+@media (max-width:760px){#vit2{width:132px;height:214px}}
+.tw .t-zt>b{font-size:calc(7.6 * var(--u))}
+/* ohne Zwift Click: kein Gang und kein Click-Symbol, Watt nimmt die ganze Zeile */
+.tw.noclk .t-g,.tw.noclk .ic-ck{display:none}
+.tw.noclk .t-w .vn2 b{font-size:calc(18 * var(--u))}
