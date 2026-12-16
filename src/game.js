@@ -2453,7 +2453,7 @@ const CK_STAND=[1,3,0,900,30];
 // Neuer Lenker: leichtes Filmkorn ueber dem Lenker und ein sich drehender Stollenreifen (Draufsicht), beides deckungsgleich mit dem Lenkerbild
 const CKT=document.createElement('div'),CKG=document.createElement('div'),CKM=document.createElement('div'),CKS=document.createElement('div'),CKD=document.createElement('div'),CKP=document.createElement('div'),CKW=document.createElement('div');
 CKW.className='ckfx';CKW.id='ckwrap';CKW.style.display='none';document.getElementById('cockpit').after(CKW);
-const LK3=new URLSearchParams(location.search).get('lenker')==='3';   // Test: echte Lenker-Fotos (links/geradeaus/rechts) statt gedrehtem Einzelbild
+const LK3=new URLSearchParams(location.search).get('lenker')!=='0';   // echte Lenker-Fotos (13 Stellungen) statt gedrehtem Einzelbild; ?lenker=0 = altes Verhalten
 let LKMK='';const LKF={};   // Lenkerstellungen: l6..l1 (links), r1..r6 (rechts); c = Mitte; Zwischenbilder aus den Fotos errechnet
 if(LK3){document.getElementById('cockpit').src='/assets/ui/cockpit3_c.webp';
   for(const n of ['l6','l5','l4','l3','l2','l1','r1','r2','r3','r4','r5','r6']){const e=document.createElement('img');e.id='lk'+n;e.className='c2 lk3';e.src='/assets/ui/cockpit3_'+n+'.webp';e.draggable=false;e.style.display='none';try{e.decode().catch(()=>{});}catch(_){}document.getElementById('cockpit').after(e);LKF[n]=e;}}
