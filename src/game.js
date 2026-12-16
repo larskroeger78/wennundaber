@@ -3437,8 +3437,9 @@ function render(dt,now){
       if(LK3){const t=clamp(deg/7,-1,1),at=Math.abs(t)*6,i=Math.min(5,Math.floor(at)),f=at-i,sd=t<0?'l':'r';   // Position 0..4 zwischen Mitte und Foto, benachbarte Bilder weich ueberblendet
         for(const k in LKF){const e=LKF[k];e.style.display='none';}
         const lo=i===0?null:LKF[sd+i],hi=LKF[sd+(i+1)];
-        if(lo){lo.style.opacity='1';}cockpitEl.style.opacity=i===0?'1':'0';
-        hi.style.opacity=sstep(0.46,0.54,f).toFixed(3);   // nur kurz im Grenzbereich ueberblenden, sonst Doppelbild
+        const hOp=sstep(0.46,0.54,f);if(lo){lo.style.opacity=hOp>=0.999?'0':'1';}cockpitEl.style.opacity=i===0&&hOp<0.999?'1':'0';   // ist das naechste Bild voll sichtbar (z.B. voller Einschlag), darunter nichts mehr zeigen -> kein Doppelbild
+        
+        hi.style.opacity=hOp.toFixed(3);   // nur kurz im Grenzbereich ueberblenden, sonst Doppelbild
         for(const e of [lo,hi]){if(!e)continue;e.style.transform=cockpitEl.style.transform;e.style.transformOrigin=cockpitEl.style.transformOrigin;e.style.display='block';}
         FORK.style.display='none';
         const nm=at<0.5?'c':sd+Math.min(6,Math.round(at));   // Masken (Reifen, Matsch, Nässe, Glanz) folgen dem gerade gezeigten Bild
