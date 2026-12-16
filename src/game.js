@@ -1079,7 +1079,7 @@ if(FERN_RAW&&RT.alp){(function(){
 
 // ================= Wege =================
 function ribbon(i0,i1,wScale,mat,vLen,lift){
-  const cnt=i1-i0+1,C5=5,pos=new Float32Array(cnt*C5*3),uv=new Float32Array(cnt*C5*2),cl=new Float32Array(cnt*C5*3),art=new Float32Array(cnt*C5),idx=[];
+  const cnt=i1-i0+1,C5=5,pos=new Float32Array(cnt*C5*3),uv=new Float32Array(cnt*C5*2),cl=new Float32Array(cnt*C5*4),art=new Float32Array(cnt*C5),idx=[];
   for(let k=0;k<cnt;k++){
     const i=i0+k,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),w=HW[i]*wScale;
     const sh=1-0.55*STEEP[i];
@@ -1089,18 +1089,19 @@ function ribbon(i0,i1,wScale,mat,vLen,lift){
       pos[o*3]=x;pos[o*3+2]=z;pos[o*3+1]=PY[i]+lift;
       if(useDem){const gg=gnd(x,z)+lift+0.08;pos[o*3+1]=Math.min(PY[i]+lift+0.6,Math.max(PY[i]+lift-0.6,gg));}
       uv[o*2]=(t+1)/2;uv[o*2+1]=i*SEG/vLen;
-      cl[o*3]=sh;cl[o*3+1]=sh*0.93;cl[o*3+2]=sh*0.86;
+      {let al=1;if(i0>0&&k<4)al=Math.min(al,(k+0.5)/4);if(i1<N&&cnt-1-k<4)al=Math.min(al,(cnt-1-k+0.5)/4);al=al*al*(3-2*al);   // Uebergang zwischen Untergruenden: Enden blenden ueber die Ueberlappung weich ein/aus
+        if(mat===asphaltMat){cl[o*4]=cl[o*4+1]=cl[o*4+2]=1;}else{cl[o*4]=sh;cl[o*4+1]=sh*0.93;cl[o*4+2]=sh*0.86;}cl[o*4+3]=al;}
       art[o]=(mat===trailMat&&!RT.isl)?woodF(i)*Math.max(0,Math.min(1,0.3+0.9*STEEP[i]+0.45*Math.sin(sd*0.043+1.3)*Math.sin(sd*0.0171+0.4)))*Math.min(1,Math.min(c,C5-1-c)*0.9+0.15):0;   // Wurzelnetz im Wegbelag: steile Abschnitte dicht, flache lockerer, am Wegrand ausgeblendet
     }
     if(k<cnt-1)for(let c=0;c<C5-1;c++){const a=k*C5+c,b=a+1,d=a+C5,e=d+1;idx.push(a,b,d,b,e,d);}
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('color',new THREE.BufferAttribute(cl,3));if(mat===trailMat)g.setAttribute('aRt',new THREE.BufferAttribute(art,1));
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('color',new THREE.BufferAttribute(cl,4));if(mat===trailMat)g.setAttribute('aRt',new THREE.BufferAttribute(art,1));
   g.setIndex(idx);g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m;
 }
-const asphaltMat=new THREE.MeshStandardMaterial({map:texAsphalt,roughness:0.85,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});seaPatch(asphaltMat,'asp',false);
+const asphaltMat=new THREE.MeshStandardMaterial({map:texAsphalt,vertexColors:true,transparent:true,depthWrite:false,roughness:0.85,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});seaPatch(asphaltMat,'asp',false);
 applyPhoto(asphaltMat,'asphalt_02',1,2,{arm:true,color:new THREE.Color(1.1,1.1,1.1)});
 const trailMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});seaPatch(trailMat,'trl',false);wetReg(trailMat);
 if(RT&&RT.isl){   // Island: kein Foto, sondern ungleichmaessiger grauer Basaltkies; Spur wirkt wie ein ausgetretener Pfad, nicht wie eine Strasse
@@ -3076,31 +3077,13 @@ function menu(title,sub){
       return {list:'<div class="nl-list" style="--rows:'+(trainer.connected?3:4)+'">'+tr+ck+hr+'</div>',note};};
     const connBind=()=>{const ble=(btn,dev,nm)=>{if(!btn)return;btn.onclick=async()=>{bleMsg='';if(bleGuard())return;try{await dev.connect();}catch(e){if(dev===click)click.dbg('Koppeln fehlgeschlagen: '+(e&&e.name||'')+' '+(e&&e.message||e));bleMsg=(e&&e.name==='NotFoundError')?'Kein Gerät ausgewählt.':nm+': '+(e&&e.message||e);}R();};};
       ble(document.getElementById('trn2'),trainer,'Trainer');{const t3=document.getElementById('trn3');if(t3){const t2=document.getElementById('trn2');t3.onclick=()=>{trainer.all=true;t2.click();};}}ble(document.getElementById('clk2'),click,'Click');ble(document.getElementById('hrb2'),hrm,'Heart rate strap');};
-    if(SAVED&&!WIZ.resumeDone){   // offene Fahrt erkannt: erst fragen, ob weitergefahren oder neu gestartet wird (mit Hoehenprofil, Position waehlbar, Lupe)
+    if(SAVED&&!WIZ.resumeDone){   // offene Fahrt erkannt: erst fragen, ob weitergefahren oder neu gestartet wird (ohne Hoehenprofil)
       const R2=()=>wizard(),km=m=>(m/1000).toFixed(1).replace('.',','),RN=String(RT.label).replace(/<[^>]*>/g,'').trim();
       PICK=SAVED.pos;
       ov.innerHTML='<div class="nl nl-resume"><div class="nl-logo"><b>MI</b><b>WO</b><b>RU</b><i>SURFIN<br>TRAILS</i></div><div class="nl-main"><div class="nl-line"></div>'+
         '<div class="nl-up"><div class="nl-row"><div class="nl-q">Weiterfahren oder neu starten?</div><div class="nl-a"><div class="nl-list" style="--rows:2"><button class="nl-o sel" id="rsgo"><b>Weiterfahren</b><small id="rskm">in '+RN+' · bei '+km(PICK)+' km</small></button><button class="nl-o" id="rsnew"><b>Neu starten</b><small>von vorn beginnen</small></button></div></div></div></div>'+
-        '<div class="nl-s" style="margin-top:2.4vh">Hey, unsere Systeme erkennen noch einen offenen Ride. Willst du weiterfahren oder neu durchstarten? Zieh im Profil, um an einer anderen Stelle weiterzufahren.</div>'+
-        '<div class="rs-prof"><canvas id="rsprof"></canvas></div></div></div>';
-      const cv=document.getElementById('rsprof'),box=cv.parentNode,dpr=Math.min(2,window.devicePixelRatio||1);
-      const W=Math.round(box.clientWidth||900),H=Math.round(box.clientHeight)||140;
-      cv.width=W*dpr;cv.height=H*dpr;
-      let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}
-      const hy=(m,h,pad)=>{const v=PY[Math.max(0,Math.min(N,Math.round(m/SEG)))];return h-pad-(v-mn)/Math.max(1,mx-mn)*(h-2*pad);};
-      const draw=(c,w,h,a,b,mark,saved)=>{const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
-        g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=2)g.lineTo(x,hy(a+(x/w)*(b-a),h,6));g.lineTo(w,h);g.closePath();
-        const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(140,243,60,.38)');gr.addColorStop(1,'rgba(140,243,60,.04)');g.fillStyle=gr;g.fill();
-        g.beginPath();for(let x=0;x<=w;x+=2){const y=hy(a+(x/w)*(b-a),h,6);x?g.lineTo(x,y):g.moveTo(x,y);}g.strokeStyle='#8cf33c';g.lineWidth=2;g.stroke();
-        if(saved!=null&&saved>=a&&saved<=b){const x=(saved-a)/(b-a)*w;g.strokeStyle='rgba(255,255,255,.35)';g.setLineDash([4,4]);g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();g.setLineDash([]);}
-        const mxp=(mark-a)/(b-a)*w;g.strokeStyle='#29d3e6';g.lineWidth=2;g.beginPath();g.moveTo(mxp,0);g.lineTo(mxp,h);g.stroke();
-        g.fillStyle='#29d3e6';g.beginPath();g.arc(mxp,hy(mark,h,6),5,0,6.3);g.fill();};
-      const upd=()=>{draw(cv,W,H,0,TOTAL,PICK,SAVED.pos);
-        document.getElementById('rskm').textContent='in '+RN+' · bei '+km(PICK)+' km';};
-      let dr=false;const pick=e=>{const r=cv.getBoundingClientRect();PICK=Math.max(0,Math.min(TOTAL-10,(e.clientX-r.left)/r.width*TOTAL));upd();};
-      cv.onpointerdown=e=>{dr=true;try{cv.setPointerCapture(e.pointerId);}catch(_){}pick(e);e.preventDefault();};cv.onpointermove=e=>{if(dr)pick(e);};cv.onpointerup=cv.onpointercancel=()=>{dr=false;};
-      upd();
-      document.getElementById('rsgo').onclick=()=>{WIZ.resumeDone=true;R2();};
+        '<div class="nl-s" style="margin-top:2.4vh">Hey, unsere Systeme erkennen noch einen offenen Ride. Willst du weiterfahren oder neu durchstarten?</div></div></div>';
+      document.getElementById('rsgo').onclick=()=>{WIZ.resumeDone=true;WIZ.init=true;WIZ.step=999;WIZ.ret=false;R2();};   // direkt zur letzten Tafel (Geraete verbinden, Start), nicht durch die Einrichtung
       document.getElementById('rsnew').onclick=()=>{PICK=null;clearProg();WIZ.resumeDone=true;R2();};
       return;}
     if(!WIZ.init){WIZ.init=true;if(WIZ.done){WIZ.step=1;WIZ.ret=true;}else{WIZ.step=0;WIZ.ret=false;}}
@@ -3148,7 +3131,7 @@ function menu(title,sub){
         const c=document.getElementById('wzc');if(c)c.onclick=()=>{window.__classic=true;menu(title,sub);};
         const sv=document.getElementById('wzstv');if(sv)sv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;sv.textContent=r==='shared'?'Geteilt':'Datei gespeichert';};
         document.getElementById('wzgo').onclick=()=>{if(needName())return;wizSave({done:true});WIZ.init=false;(SAVED?startSaved:start)();};};}
-    else if(id==='mode'){q='Allein oder mit Crew';const grp=WIZ.grp||!!GRP_CODE;
+    else if(id==='mode'){q='Fährst du alleine oder mit deiner Crew?';const grp=WIZ.grp||!!GRP_CODE;
       s=grp?'Alle aus deiner Crew geben denselben Crewnamen ein und wählen dieselbe Strecke.':'';
       body=T([['solo','','Allein'],['grp','','Crew']],grp?'grp':'solo')+(grp?'<input id="wzg" class="nl-in" style="font-size:min(5vh,3.2vw);margin-top:1.6vh" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Crewname" aria-label="Crewname" value="'+GRP_CODE+'"><div class="nl-err" id="wzm"></div>':'');
       bind=()=>{document.querySelectorAll('.nl-o').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-k');
