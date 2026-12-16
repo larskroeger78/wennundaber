@@ -3065,7 +3065,7 @@ function menu(title,sub){
     const VIDR={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};
     const RGN={tour2:'Ruhrgebiet',dortmund:'Ruhrgebiet',buellberg:'Ruhrgebiet',wuppertal2:'Bergisches Land',hagen:'Sauerland',hagen2:'Sauerland',iserlohn:'Sauerland',iserlohn2:'Sauerland',hemer:'Sauerland',ibenstein:'Niedersachsen',deikamm:'Niedersachsen',alpen:'Alpen',iceland:'Island'};
     const CHR=k=>['tour2','dortmund','hagen','hagen2'].indexOf(k)>=0?'Wurzeln':k==='hemer'?'Steine':'Gemischt';
-    const steps=['name','route','amb','hub'].concat(BK?['tod']:[],['diff','dev','mode','go']),L=steps.length-1;
+    const steps=['name','route','amb','hub'].concat(BK?['tod']:[],['diff','mode','dev']),L=steps.length-1;   // Geraete verbinden ist die letzte Tafel (mit Start); die frueher doppelte Abschluss-Tafel 'Bereit' entfaellt
     const connHtml=()=>{const nC=click.devs.filter(x=>!x.lost).length;   // Kopplungsstatus aller Geraete gesammelt (Schritt "Geraete" und Abschluss)
       const it=(id,on,a,b)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"><b>'+a+'</b>'+(b?'<small>'+b+'</small>':'')+'</button>';
       const tr=trainer.connected?it('trn2',1,'Trainer verbunden',trainer.name):it('trn2',0,'Trainer koppeln','')+it('trn3',0,'Dein Trainer wird nicht angezeigt?','alle Bluetooth-Geräte anzeigen');
@@ -3142,7 +3142,12 @@ function menu(title,sub){
       const P=n=>' <span class="nl-pc">'+n+'</span>';
       body='<div class="nl-two2"><div id="dfl">'+T([[1,'','Leicht'+P('40 %')],[2,'','Normal'+P('100 %')],[3,'','Hardcore'+P('120 %')],[4,'','Eskalation'+P('135 %')]],diff)+'</div><div id="dfr">'+T([[0,'','Mountainbike','MTB-Übersetzung, voller Widerstand'],[1,'','Rennrad kompakt','50 34 mit 11 28, wie MTB 10 51, 52 Prozent Widerstand'],[2,'','Rennrad Berg','53 39 mit 11 25, wie MTB 10 51, 40 Prozent Widerstand']],RAT)+'</div><div id="dfe">'+T([[0,'','Bio-Bike','ohne Motor'],[1,'','E-Bike','Motor hilft bis 26 km/h']],EBIKE?1:0)+'</div></div>';
       bind=()=>{const grp=(id,fn)=>document.querySelectorAll('#'+id+' .nl-o').forEach(b=>b.onclick=()=>{fn(+b.getAttribute('data-k'));document.querySelectorAll('#'+id+' .nl-o').forEach(x=>x.classList.toggle('sel',x===b));});grp('dfl',setDiff);grp('dfr',setRat);grp('dfe',k=>{if((k===1)!==EBIKE)toggleEbike();});};}
-    else if(id==='dev'){q='Verbinde deine Geräte';const cx=connHtml();body=cx.list;s=cx.note;bind=connBind;}
+    else if(id==='dev'){q='Verbinde deine Geräte';const cx=connHtml();body=cx.list;s=cx.note;
+      bind=()=>{
+        connBind();
+        const c=document.getElementById('wzc');if(c)c.onclick=()=>{window.__classic=true;menu(title,sub);};
+        const sv=document.getElementById('wzstv');if(sv)sv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;sv.textContent=r==='shared'?'Geteilt':'Datei gespeichert';};
+        document.getElementById('wzgo').onclick=()=>{if(needName())return;wizSave({done:true});WIZ.init=false;(SAVED?startSaved:start)();};};}
     else if(id==='mode'){q='Allein oder mit Crew';const grp=WIZ.grp||!!GRP_CODE;
       s=grp?'Alle aus deiner Crew geben denselben Crewnamen ein und wählen dieselbe Strecke.':'';
       body=T([['solo','','Allein'],['grp','','Crew']],grp?'grp':'solo')+(grp?'<input id="wzg" class="nl-in" style="font-size:min(5vh,3.2vw);margin-top:1.6vh" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Crewname" aria-label="Crewname" value="'+GRP_CODE+'"><div class="nl-err" id="wzm"></div>':'');
@@ -3158,7 +3163,7 @@ function menu(title,sub){
         const c=document.getElementById('wzc');if(c)c.onclick=()=>{window.__classic=true;menu(title,sub);};
         const sv=document.getElementById('wzstv');if(sv)sv.onclick=async()=>{const r=await shareTCX(REC,{name:'MIWORU'});if(r==='abort')return;sv.textContent=r==='shared'?'Geteilt':'Datei gespeichert';};
         document.getElementById('wzgo').onclick=()=>{if(needName())return;wizSave({done:true});WIZ.init=false;(SAVED?startSaved:start)();};};}
-    const isGo=id==='go';
+    const isGo=id==='dev';
     const segs=steps.map((x,i)=>'<i class="'+(i<WIZ.step?'on':i===WIZ.step?'cur':'')+'"></i>').join('');
     const extras=isGo?'<div class="nl-ex">'+(st&&st.done&&REC.length>1?'<button id="wzstv">Fahrt als Strava-Datei speichern</button>':'')+'<button id="wzc">Weitere Einstellungen: Grafik, Ton, Hilfe</button></div>':'';
     const copy=isGo?'<div class="nl-copy">© 2026 Lars Kröger. Alle Rechte vorbehalten. © OpenStreetMap-Mitwirkende · © Geobasis NRW · Datenquelle: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener">Rechtliches</a></div>':'';
@@ -4348,8 +4353,9 @@ if(SAVED)menu('Weiterfahren bei '+(SAVED.pos/1000).toFixed(2).replace('.',',')+'
 if(location.hash==='#go'&&!PAYWALL)start();
 if(PAYWALL)showUnlock(PAYWALL);
 {   // Aufwaermen: alles einmal zeichnen (Geometrien, Texturen, Shader hochladen), solange der Ladebildschirm steht - sonst werden Baeume, Boden und Texturen waehrend der Fahrt nach und nach nachgeladen und blenden sichtbar ein
-  try{if(!IOSX){await BOOT('Bild wird aufgebaut',98);
+  try{if(!IOSX&&!window.matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)>=600&&!(navigator.deviceMemory&&navigator.deviceMemory<8)){await BOOT('Bild wird aufgebaut',98);   // nur grosse Rechner: auf Handys/Tablets wuerde das Vorzeichnen den Speicher sprengen
     const sv=[];scene.traverse(o=>{if(o.isLight)return;sv.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false;});
+    {const cp=camera.position;TILES.forEach(T=>{const dx=T.x-cp.x,dz=T.z-cp.z;T.m.visible=dx*dx+dz*dz<700*700;});}   // Baum-/Buschkacheln nur im Umkreis, nicht die ganze Strecke
     try{renderer.render(scene,camera);}finally{sv.forEach(a=>{a[0].visible=a[1];a[0].frustumCulled=a[2];});}
     updateTiles(camera.position);}}catch(e){}
 }
