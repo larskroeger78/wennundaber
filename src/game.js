@@ -2453,6 +2453,10 @@ const CK_STAND=[1,3,0,900,30];
 // Neuer Lenker: leichtes Filmkorn ueber dem Lenker und ein sich drehender Stollenreifen (Draufsicht), beides deckungsgleich mit dem Lenkerbild
 const CKT=document.createElement('div'),CKG=document.createElement('div'),CKM=document.createElement('div'),CKS=document.createElement('div'),CKD=document.createElement('div'),CKP=document.createElement('div'),CKW=document.createElement('div');
 CKW.className='ckfx';CKW.id='ckwrap';CKW.style.display='none';document.getElementById('cockpit').after(CKW);
+const LK3=new URLSearchParams(location.search).get('lenker')==='3';   // Test: echte Lenker-Fotos (links/geradeaus/rechts) statt gedrehtem Einzelbild
+let LKL=null,LKR=null;
+if(LK3){document.getElementById('cockpit').src='/assets/ui/cockpit3_c.webp';
+  for(const n of ['l','r']){const e=document.createElement('img');e.id='lk'+n;e.className='c2 lk3';e.src='/assets/ui/cockpit3_'+n+'.webp';e.draggable=false;e.style.display='none';document.getElementById('cockpit').after(e);if(n==='l')LKL=e;else LKR=e;}}
 const CKB=document.createElement('div');CKB.id='ckbike';
 const CKB2=document.createElement('div');CKB2.id='ckbike2';
 const CKH=document.createElement('div');CKH.id='ckgloves';   // nasse Handschuhe: Handruecken werden dunkler
@@ -2534,7 +2538,7 @@ function updateCockFx(now,deg){
     const fxv=quality>1?'block':'none';if(fxv!==CKENV.fxv){CKENV.fxv=fxv;CKS.style.display=fxv;CKG.style.display='none';}}   // Filmkorn (flimmerte fein ueber dem Rahmen) dauerhaft aus
   if(now-CKGT>70){CKGT=now;CKGI=(CKGI+1)%4;CKG.style.backgroundImage=GRAINS[CKGI];CKG.style.backgroundPosition=((Math.random()*128)|0)+'px '+((Math.random()*128)|0)+'px';}
 }
-function applyCockpit(){const el=document.getElementById('cockpit');el.src='/assets/ui/cockpit2.png';el.classList.add('c2');}
+function applyCockpit(){const el=document.getElementById('cockpit');el.src=LK3?'/assets/ui/cockpit3_c.webp':'/assets/ui/cockpit2.png';el.classList.add('c2');}
 applyCockpit();
 const cockpitEl=document.getElementById('cockpit'),glowEl=document.getElementById('glow'),_cd=new THREE.Vector3(),_sv=new THREE.Vector3();
 function reset(){VIT.hr=0;VIT.kcal=0;SHK.y=SHK.vy=SHK.r=SHK.vr=0;SHK.i=0;SHK.fi=0;SHK.w=SHK.wv=0;SHK.air=null;st={pos:0,v:0,x:0.4,power:0,t:0,crank:0.6,wheel:0,lean:0,bar:0,pitch:0,done:false};REC.reset();vanWait=12;VANS&&VANS.forEach(v=>{if(!v.parked){v.active=false;v.g.visible=false;}});}
@@ -3393,7 +3397,7 @@ function render(dt,now){
   poseLegs(st.crank);
   const fp=running||st.done;
   bike.visible=!fp;
-  cockpitEl.style.display=fp?'block':'none';if(!fp)FORK.style.display='none';document.body.classList.toggle('fpv',fp);
+  cockpitEl.style.display=fp?'block':'none';if(!fp){FORK.style.display='none';if(LK3){LKL.style.display='none';LKR.style.display='none';}}document.body.classList.toggle('fpv',fp);
   if(fp){
     {const tg=clamp((-CKENV.gr-2)/5,0,1)*clamp(((running?st.v:0)-4)/4,0,1);STD+=(tg-STD)*(1-Math.exp(-dt*1.6));}
     const ey=by+1.3+STD*0.22,k=1-Math.exp(-dt*9);
@@ -3422,14 +3426,17 @@ function render(dt,now){
     camera.rotateZ(-st.lean*0.55+SHK.r*0.5+Math.sin(st.crank)*0.006*Math.min(1,st.power/150));             // Neigung in Kurven + Ruppeln
     camera.rotateX((running?Math.atan(tabD(st.pos))*0.7:0)-BRK*0.03+SHK.y*0.9+(SHK.air?0.035*Math.cos(Math.PI*airU()):0));
     const deg=clamp(st.bar,-17,17);                     // Lenker dreht mit
-    cockpitEl.style.transform='translate(-50%,'+(18.5+Math.abs(deg)*0.062-(SHK.y+airH()*0.6)*70-(SHK.buzz||0)*0.12).toFixed(2)+'%) rotate('+clamp(deg+SHK.r*25+SHK.w+Math.sin(st.crank)*0.7*Math.min(1,st.power/150),-22,22).toFixed(2)+'deg)';
+    cockpitEl.style.transform='translate(-50%,'+((18.5+(LK3?0:Math.abs(deg))*0.062-(SHK.y+airH()*0.6)*70-(SHK.buzz||0)*0.12)*(LK3?0.52:1)).toFixed(2)+'%) rotate('+clamp((LK3?0:deg)+SHK.r*25+SHK.w+Math.sin(st.crank)*0.7*Math.min(1,st.power/150),-22,22).toFixed(2)+'deg)';
     {   // Eindruck 'im Stehen, von oben aufs Rad schauen': Lenkerbild nach vorn gekippt, Blick etwas nach unten
       const K=CK_STAND;
-      cockpitEl.style.transform+=' translateY('+(STD*5).toFixed(2)+'%) scaleY('+(K[0]*(1-0.12*STD)).toFixed(3)+')';
-      {const fc=forkComp(Math.min(0.05,Math.max(0.001,(now-(CKENV.t||now))/1000)));CKENV.t=now;FORK.style.display='block';FORK.style.transform=cockpitEl.style.transform;cockpitEl.style.transform+=' translateY('+(fc*7).toFixed(2)+'%)';}
-      cockpitEl.style.transformOrigin='50% '+K[4]+'%';CKW.style.transformOrigin='50% '+K[4]+'%';
+      cockpitEl.style.transform+=' translateY('+(STD*5*(LK3?0.52:1)).toFixed(2)+'%) scaleY('+(K[0]*(1-0.12*STD)).toFixed(3)+')';
+      {const fc=forkComp(Math.min(0.05,Math.max(0.001,(now-(CKENV.t||now))/1000)));CKENV.t=now;FORK.style.display='block';FORK.style.transform=cockpitEl.style.transform;cockpitEl.style.transform+=' translateY('+(fc*7*(LK3?0.52:1)).toFixed(2)+'%)';}
+      cockpitEl.style.transformOrigin='50% '+(LK3?((336+K[4]*3.64)/7).toFixed(2):K[4])+'%';CKW.style.transformOrigin='50% '+K[4]+'%';
       camera.rotateX(-(K[1]+STD*4)*Math.PI/180);
-      updateCockFx(now,deg);}
+      updateCockFx(now,deg);
+      if(LK3){const t=clamp(deg/5,-1,1),at=Math.abs(t),on=t>0?LKR:LKL,off=t>0?LKL:LKR;   // zwischen den Fotos ueberblenden
+        for(const e of [LKL,LKR]){e.style.transform=cockpitEl.style.transform;e.style.transformOrigin=cockpitEl.style.transformOrigin;e.style.display='block';}
+        on.style.opacity=sstep(0.5,0.8,at).toFixed(3);off.style.opacity='0';cockpitEl.style.opacity=(1-sstep(0.72,0.82,at)).toFixed(3);FORK.style.display='none';CKW.style.display='none';}}
   }
   sky.position.copy(camera.position);sky.material.uniforms.time.value=now*0.001;nightFrame();
   if(BK)applySun();

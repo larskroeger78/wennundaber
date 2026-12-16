@@ -492,3 +492,6 @@ body:has(#overlay[style*="flex"]) :is(#prof,#mini,.tw,#stats,#hint,#sec,#grp,#of
 .nl-set .nl-smf .nl-next{font-size:min(4.2vh,2.6vw);color:var(--g)}
 .nl-set .nl-smf .nl-back{font-size:min(4.2vh,2.6vw);color:#fff}
 .nl-set .nl-smf button:hover{color:#d5f5b0}
+
+.lk3{position:absolute;left:50%;bottom:-0.6vw;width:118vw;max-width:none;pointer-events:none;user-select:none;will-change:transform,opacity;filter:saturate(1.2)}
+body.night .lk3{filter:brightness(.55) saturate(.85)}
