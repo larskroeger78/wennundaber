@@ -1478,6 +1478,11 @@ if(SPEC==='fir'||MIXF)trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=
       const tb=0.62+rnd()*0.16;m.setColorAt(i,TC.setRGB(tb*(0.98+rnd()*0.1),tb*0.93,tb*(0.95+rnd()*0.1)));},false,null);});
     tiled(nearT,firN.coreG,firN.coreMat,(t,i,m,cx,cz)=>{DUM.rotation.set(0,t.rot,0);const ce=Math.max(4,Math.min(t.ch,t.H-7.5));DUM.position.set(t.x-cx,t.y+t.H-ce,t.z-cz);DUM.scale.set(t.cw/4.2,ce/12,t.cw/4.2);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);},false,null);
   }
+  for(const b of bushes){   // am Hang nicht schweben: Busch auf die tiefste Bodenhoehe in seinem Umkreis setzen (max. bis zur halben Buschhoehe versenkt)
+    const g0=b.y+0.1,rr=b.w*0.65;let mn=g0;
+    for(let q=0;q<8;q++){const a=q*0.7854;mn=Math.min(mn,gnd(b.x+Math.cos(a)*rr,b.z+Math.sin(a)*rr));}
+    b.y=Math.max(mn-0.15,g0-0.1-b.h*0.5);
+  }
   tiled(bushes,foliageGeo,leafMat,(b,i,m,cx,cz)=>{
     DUM.rotation.set(0,rnd()*6.283,0);DUM.position.set(b.x-cx,b.y,b.z-cz);DUM.scale.set(b.w,b.h,b.w);DUM.updateMatrix();m.setMatrixAt(i,DUM.matrix);
     const bb=0.75+rnd()*0.4;m.setColorAt(i,TC.setRGB(bb,bb*1.05,bb*0.7));
