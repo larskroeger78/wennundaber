@@ -97,13 +97,7 @@ export class Trainer {
         await this._write([0x07]);          // Start/Resume
         this.canControl = true;
         this.minGrade = null; this.maxGrade = null;
-        try {   // Unterstuetzter Steigungsbereich (optional): zeigt, ob der Trainer Gefaelle (negative Steigung) kann
-          const ir = await (await s.getCharacteristic(U16(0x2ad5))).readValue();
-          const mn = ir.getInt16(0, true) / 10, mx = ir.getInt16(2, true) / 10;
-          if (isFinite(mn) && isFinite(mx) && mx > mn) { this.minGrade = mn; this.maxGrade = mx; }
-          console.info('Trainer Steigungsbereich:', mn, '..', mx, '%');
-          DIAG.add('Steigungsbereich des Trainers: ' + mn + ' .. ' + mx + ' %');
-        } catch (e) { DIAG.add('Steigungsbereich nicht lesbar: ' + (e && e.message || e)); /* Trainer meldet keinen Bereich */ }
+        this._irSrv = s;   // Steigungsbereich wird erst NACH dem Verbinden im Hintergrund gelesen (siehe _readIncl)
         DIAG.add('Widerstand steuerbar: ja (Request Control gesendet)');
       } catch (e) { this.canControl = false; DIAG.add('FTMS-Steuerung FEHLER, Widerstand nicht steuerbar: ' + (e && e.name || '') + ' ' + (e && e.message || e)); }
       ok = true;
@@ -121,6 +115,21 @@ export class Trainer {
     }
     this.connected = true; this.status = this.canControl ? 'Leistung + Widerstand' : 'nur Leistung (Widerstand nicht steuerbar)';
     this.onChange();
+    if (ok && this.canControl && this._irSrv) this._readIncl(this._irSrv, dev.id);
+  }
+  // Optional: unterstuetzter Steigungsbereich. Manche Trainer (z.B. Van Rysel) beantworten das Lesen erst nach ~30 s oder gar nicht und
+  // blockieren dabei die Verbindung -> deshalb nie im Verbindungsaufbau warten; nach einem Haenger/Fehler beim naechsten Mal ueberspringen.
+  async _readIncl(s, id) {
+    const key = 'miworu_ir_' + id; let st = null; try { st = localStorage.getItem(key); } catch (_) {}
+    if (st === 'bad' || st === 'try') { DIAG.add('Steigungsbereich uebersprungen (beim letzten Mal nicht lesbar)'); try { localStorage.setItem(key, 'bad'); } catch (_) {} return; }
+    try { localStorage.setItem(key, 'try'); } catch (_) {}
+    try {
+      const ir = await (await s.getCharacteristic(U16(0x2ad5))).readValue();
+      const mn = ir.getInt16(0, true) / 10, mx = ir.getInt16(2, true) / 10;
+      if (isFinite(mn) && isFinite(mx) && mx > mn) { this.minGrade = mn; this.maxGrade = mx; }
+      DIAG.add('Steigungsbereich des Trainers: ' + mn + ' .. ' + mx + ' %');
+      try { localStorage.setItem(key, 'ok'); } catch (_) {}
+    } catch (e) { DIAG.add('Steigungsbereich nicht lesbar: ' + (e && e.message || e)); try { localStorage.setItem(key, 'bad'); } catch (_) {} }
   }
   _write(bytes) {
     const buf = new Uint8Array(bytes);
