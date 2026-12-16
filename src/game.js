@@ -3444,6 +3444,8 @@ function render(dt,now){
         const nm=at<0.5?'c':sd+Math.min(6,Math.round(at));   // Masken (Reifen, Matsch, Nässe, Glanz) folgen dem gerade gezeigten Bild
         if(nm!==LKMK){LKMK=nm;const ur=(x)=>'url('+x+')';
           for(const d of [CKT,CKP,CKM]){d.style.webkitMask=d.style.mask=ur('/assets/ui/cockpit3_tm_'+nm+'.png')+' 0 0/100% 100% no-repeat';}
+          CKB.style.backgroundImage=ur('/assets/ui/cockpit3_dA_'+nm+'.webp');CKB2.style.backgroundImage=ur('/assets/ui/cockpit3_dB_'+nm+'.webp');   // Dreck ist im Bild verankert und wandert mit den Teilen
+          for(const d of [CKB,CKB2]){d.style.backgroundSize='100% 100%';d.style.backgroundRepeat='no-repeat';d.style.backgroundPosition='0 0';}
           for(const d of [CKB,CKB2,CKH,CKS,CKG,CKD]){d.style.webkitMask=d.style.mask=ur('/assets/ui/cockpit3_'+nm+'.webp')+' 0 0/100% 100% no-repeat';}}
         CKW.style.aspectRatio='1500/700';}}
   }
