@@ -2454,9 +2454,9 @@ const CK_STAND=[1,3,0,900,30];
 const CKT=document.createElement('div'),CKG=document.createElement('div'),CKM=document.createElement('div'),CKS=document.createElement('div'),CKD=document.createElement('div'),CKP=document.createElement('div'),CKW=document.createElement('div');
 CKW.className='ckfx';CKW.id='ckwrap';CKW.style.display='none';document.getElementById('cockpit').after(CKW);
 const LK3=new URLSearchParams(location.search).get('lenker')==='3';   // Test: echte Lenker-Fotos (links/geradeaus/rechts) statt gedrehtem Einzelbild
-let LKMK='';const LKF={};   // Lenkerstellungen: l4..l1 (links), r1..r4 (rechts); c = Mitte; Zwischenbilder aus den Fotos errechnet
+let LKMK='';const LKF={};   // Lenkerstellungen: l6..l1 (links), r1..r6 (rechts); c = Mitte; Zwischenbilder aus den Fotos errechnet
 if(LK3){document.getElementById('cockpit').src='/assets/ui/cockpit3_c.webp';
-  for(const n of ['l4','l3','l2','l1','r1','r2','r3','r4']){const e=document.createElement('img');e.id='lk'+n;e.className='c2 lk3';e.src='/assets/ui/cockpit3_'+n+'.webp';e.draggable=false;e.style.display='none';try{e.decode().catch(()=>{});}catch(_){}document.getElementById('cockpit').after(e);LKF[n]=e;}}
+  for(const n of ['l6','l5','l4','l3','l2','l1','r1','r2','r3','r4','r5','r6']){const e=document.createElement('img');e.id='lk'+n;e.className='c2 lk3';e.src='/assets/ui/cockpit3_'+n+'.webp';e.draggable=false;e.style.display='none';try{e.decode().catch(()=>{});}catch(_){}document.getElementById('cockpit').after(e);LKF[n]=e;}}
 const CKB=document.createElement('div');CKB.id='ckbike';
 const CKB2=document.createElement('div');CKB2.id='ckbike2';
 const CKH=document.createElement('div');CKH.id='ckgloves';   // nasse Handschuhe: Handruecken werden dunkler
@@ -3434,14 +3434,14 @@ function render(dt,now){
       cockpitEl.style.transformOrigin='50% '+(LK3?((336+K[4]*3.64)/7).toFixed(2):K[4])+'%';CKW.style.transformOrigin=cockpitEl.style.transformOrigin;
       camera.rotateX(-(K[1]+STD*4)*Math.PI/180);
       updateCockFx(now,deg);
-      if(LK3){const t=clamp(deg/7,-1,1),at=Math.abs(t)*4,i=Math.min(3,Math.floor(at)),f=at-i,sd=t<0?'l':'r';   // Position 0..4 zwischen Mitte und Foto, benachbarte Bilder weich ueberblendet
+      if(LK3){const t=clamp(deg/7,-1,1),at=Math.abs(t)*6,i=Math.min(5,Math.floor(at)),f=at-i,sd=t<0?'l':'r';   // Position 0..4 zwischen Mitte und Foto, benachbarte Bilder weich ueberblendet
         for(const k in LKF){const e=LKF[k];e.style.display='none';}
         const lo=i===0?null:LKF[sd+i],hi=LKF[sd+(i+1)];
         if(lo){lo.style.opacity='1';}cockpitEl.style.opacity=i===0?'1':'0';
-        hi.style.opacity=(i===0?sstep(0,1,f):f).toFixed(3);
+        hi.style.opacity=sstep(0.46,0.54,f).toFixed(3);   // nur kurz im Grenzbereich ueberblenden, sonst Doppelbild
         for(const e of [lo,hi]){if(!e)continue;e.style.transform=cockpitEl.style.transform;e.style.transformOrigin=cockpitEl.style.transformOrigin;e.style.display='block';}
         FORK.style.display='none';
-        const nm=at<0.5?'c':sd+Math.min(4,Math.round(at));   // Masken (Reifen, Matsch, Nässe, Glanz) folgen dem gerade gezeigten Bild
+        const nm=at<0.5?'c':sd+Math.min(6,Math.round(at));   // Masken (Reifen, Matsch, Nässe, Glanz) folgen dem gerade gezeigten Bild
         if(nm!==LKMK){LKMK=nm;const ur=(x)=>'url('+x+')';
           for(const d of [CKT,CKP,CKM]){d.style.webkitMask=d.style.mask=ur('/assets/ui/cockpit3_tm_'+nm+'.png')+' 0 0/100% 100% no-repeat';}
           for(const d of [CKB,CKB2,CKH,CKS,CKG,CKD]){d.style.webkitMask=d.style.mask=ur('/assets/ui/cockpit3_'+nm+'.webp')+' 0 0/100% 100% no-repeat';}}
