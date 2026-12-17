@@ -94,6 +94,7 @@ export class Trainer {
         this.ctrl.addEventListener('characteristicvaluechanged', e => DIAG.add('Control-Point-Antwort: ' + hex(e.target.value) + '  (80 <Befehl> 01 = ok, 02 = nicht unterstuetzt, 03 = ungueltig, 04 = fehlgeschlagen, 05 = keine Kontrolle)'));
         await this.ctrl.startNotifications().catch(e => DIAG.add('Control-Point startNotifications FEHLER: ' + (e && e.message || e)));
         await this._write([0x00]);          // Request Control
+        try { await this._write([0x01]); } catch (e) { DIAG.add('Reset nicht moeglich (ignoriert): ' + (e && e.message || e)); }   // Reset: holt den Trainer aus einem haengenden ERG-Modus (feste Zielleistung einer anderen App)
         await this._write([0x07]);          // Start/Resume
         this.canControl = true;
         this.minGrade = null; this.maxGrade = null;
