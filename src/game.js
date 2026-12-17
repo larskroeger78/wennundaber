@@ -26,6 +26,7 @@ import ISE2 from './routes/iserlohn2.json';
 import HEM from './routes/hemer.json';
 import HAG from './routes/hagen.json';
 import DOR from './routes/dortmund.json';
+import WIT from './routes/witberg.json';
 import ALP from './routes/alpen.json';
 import ICE from './routes/iceland.json';
 import IBE from './routes/ibenstein.json';
@@ -33,11 +34,11 @@ import DEI from './routes/deikamm.json';
 import { LOCKED, hasPass, checkPass, redeem, payConfig, loadPayPal, payCreate, payCapture } from './unlock.js';
 const SURF_FILES=import.meta.glob('./routes/*.surf.json');   // Streckendaten werden pro Strecke nachgeladen (nicht mehr alle im Startpaket)
 // Strecken: Standard ist MIWORU, andere per ?route=
-const ROUTES={tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW.nhn0,place:'Bergkamen',dem:'miworu'},wuppertal2:{data:WUP2,label:'Whopperthal',surf:'wuppertal2',btn:'Whopperthal',nhn0:WUP2.nhn0,place:'Whopperthal',dem:'wuppertal'},hagen:{data:HAG,label:'Hagmoor',surf:'hagen',btn:'Hagmoor',nhn0:HAG.nhn0,place:'Hagmoor',dem:'hagen'},iserlohn:{data:ISE,label:'Isehorst',surf:'iserlohn',btn:'Isehorst',nhn0:ISE.nhn0,place:'Isehorst',dem:'iserlohn'},ibenstein:{data:IBE,label:'Bad Ibenstein',surf:'ibenstein',btn:'Bad Ibenstein',nhn0:IBE.nhn0,place:'Bad Ibenstein',dem:'ibenstein'},deikamm:{data:DEI,label:'Deikamm',surf:'deikamm',btn:'Deikamm',nhn0:DEI.nhn0,place:'Deikamm',dem:'deikamm'},hemer:{data:HEM,cut:[[6391,6489]],label:'Hemstein',surf:'hemer',btn:'Hemstein',nhn0:HEM.nhn0,place:'Hemstein',dem:'hemer'},buellberg:{merge:true,data:BUE,label:'Bölkamp',surf:'buellberg',btn:'Bölkamp',nhn0:BUE.nhn0,place:'Bölkamp',dem:'buellberg'},dortmund:{data:DOR,label:'Dorbach',surf:'dortmund',btn:'Dorbach',nhn0:DOR.nhn0,place:'Dorbach',dem:'dortmund'},hagen2:{data:HAG2,label:'Hagfeld',surf:'hagen2',btn:'Hagfeld',nhn0:HAG2.nhn0,place:'Hagfeld',dem:'hagen2'},iserlohn2:{data:ISE2,label:'Isebrink',surf:'iserlohn2',btn:'Isebrink',nhn0:ISE2.nhn0,place:'Isebrink',dem:'iserlohn2'},alpen:{data:ALP,label:'Sölden',surf:'alpen',btn:'Sölden',nhn0:ALP.nhn0,place:'Sölden',dem:'alpen',alp:true},iceland:{data:ICE,label:'Iceland',surf:'iceland',btn:'Iceland',nhn0:ICE.nhn0,place:'Hengill',dem:'iceland',alp:true,isl:true}};
+const ROUTES={tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW.nhn0,place:'Bergkamen',dem:'miworu'},wuppertal2:{data:WUP2,label:'Whopperthal',surf:'wuppertal2',btn:'Whopperthal',nhn0:WUP2.nhn0,place:'Whopperthal',dem:'wuppertal'},hagen:{data:HAG,label:'Hagmoor',surf:'hagen',btn:'Hagmoor',nhn0:HAG.nhn0,place:'Hagmoor',dem:'hagen'},iserlohn:{data:ISE,label:'Isehorst',surf:'iserlohn',btn:'Isehorst',nhn0:ISE.nhn0,place:'Isehorst',dem:'iserlohn'},ibenstein:{data:IBE,label:'Bad Ibenstein',surf:'ibenstein',btn:'Bad Ibenstein',nhn0:IBE.nhn0,place:'Bad Ibenstein',dem:'ibenstein'},deikamm:{data:DEI,label:'Deikamm',surf:'deikamm',btn:'Deikamm',nhn0:DEI.nhn0,place:'Deikamm',dem:'deikamm'},hemer:{data:HEM,cut:[[6391,6489]],label:'Hemstein',surf:'hemer',btn:'Hemstein',nhn0:HEM.nhn0,place:'Hemstein',dem:'hemer'},buellberg:{merge:true,data:BUE,label:'Bölkamp',surf:'buellberg',btn:'Bölkamp',nhn0:BUE.nhn0,place:'Bölkamp',dem:'buellberg'},dortmund:{data:DOR,label:'Dorbach',surf:'dortmund',btn:'Dorbach',nhn0:DOR.nhn0,place:'Dorbach',dem:'dortmund'},witberg:{data:WIT,label:'Witberg',surf:'witberg',btn:'Witberg',nhn0:WIT.nhn0,place:'Witberg',dem:'witberg'},hagen2:{data:HAG2,label:'Hagfeld',surf:'hagen2',btn:'Hagfeld',nhn0:HAG2.nhn0,place:'Hagfeld',dem:'hagen2'},iserlohn2:{data:ISE2,label:'Isebrink',surf:'iserlohn2',btn:'Isebrink',nhn0:ISE2.nhn0,place:'Isebrink',dem:'iserlohn2'},alpen:{data:ALP,label:'Sölden',surf:'alpen',btn:'Sölden',nhn0:ALP.nhn0,place:'Sölden',dem:'alpen',alp:true},iceland:{data:ICE,label:'Iceland',surf:'iceland',btn:'Iceland',nhn0:ICE.nhn0,place:'Hengill',dem:'iceland',alp:true,isl:true}};
 let RKEY=new URLSearchParams(location.search).get('route');
 let PAYWALL=null;   // gewuenschte, noch gesperrte Strecke: es startet MIWORU und das Freischalt-Fenster oeffnet sich
 if(LOCKED.indexOf(RKEY)>=0&&!(await checkPass())){PAYWALL=RKEY;RKEY=null;}
-if(!RKEY&&!PAYWALL){const _pool=hasPass()?['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund']:['tour2'];RKEY=_pool[Math.floor(Math.random()*_pool.length)];}   // Startbild: ohne ?route= fliegt die Kamera ueber eine zufaellige Strecke (ohne Support-Zugang nur die freie)
+if(!RKEY&&!PAYWALL){const _pool=hasPass()?['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund','witberg']:['tour2'];RKEY=_pool[Math.floor(Math.random()*_pool.length)];}   // Startbild: ohne ?route= fliegt die Kamera ueber eine zufaellige Strecke (ohne Support-Zugang nur die freie)
 const RT=ROUTES[RKEY]||ROUTES.tour2;
 const MITT=RT.data;
 const WILD=(['tour2','dortmund','hagen','hagen2'].indexOf(RKEY)>=0||RKEY==null)?'root':RKEY==='hemer'?'stone':'mix';   // Charakter der Abfahrten: Wurzelstrecke (Halde, Dortmund, Hagen), Steinstrecke (Hemer), sonst gemischt
@@ -2359,7 +2360,7 @@ function applyWXOther(){   // Strecken ohne Sonnenstand-Modell: Himmel/Dunst gra
     else{scene.background=HDRTEX||HORIZON;scene.fog.color.copy(WXB.fog);sky.visible=!HDRTEX;sun.intensity=WXB.sun;hemi.intensity=WXB.hemi;sun.castShadow=quality>1&&!NIGHT;}}
   scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX];
 }
-const WXPOS={miworu:[51.62,7.62],hagen:[51.34,7.45],buellberg:[51.38,7.32],dortmund:[51.42,7.47],hemer:[51.36,7.79],iserlohn:[51.36,7.69],hagen2:[51.33,7.46],iserlohn2:[51.36,7.71],ibenstein:[52.17,8.04],deikamm:[52.26,9.47],wuppertal:[51.22,7.11]};
+const WXPOS={miworu:[51.62,7.62],hagen:[51.34,7.45],buellberg:[51.38,7.32],dortmund:[51.42,7.47],witberg:[51.44,7.34],hemer:[51.36,7.79],iserlohn:[51.36,7.69],hagen2:[51.33,7.46],iserlohn2:[51.36,7.71],ibenstein:[52.17,8.04],deikamm:[52.26,9.47],wuppertal:[51.22,7.11]};
 var WXFIX=(()=>{try{return localStorage.getItem('miworu_wxfix')==='1';}catch(_){return false;}})();
 var WXSTORM=(()=>{try{return localStorage.getItem('miworu_wxstorm')==='1';}catch(_){return false;}})(),WXLSTORM=false,STORMFX=false;   // Gewitter: Sturm, Starkregen, Blitze, Boeen mit fliegendem Laub (WXLSTORM: Live-Wetter meldet Gewitter)
 function STORM(){return !!(WXSTORM||WXLSTORM)&&WX===2;}   // "Schlecht": fester, leichter Nieselregen
@@ -2844,10 +2845,10 @@ let HM=90;
 const ov=document.getElementById('overlay');
 function mineHtml(wiz){   // Streckenliste (wiz: im Start-Assistenten, aktuelle Strecke = "gewaehlt", alle anderen "Waehlen"): feste Strecken + eigene GPX-Strecken (Zusatzstrecken)
   const cur=(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');
-  const base=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['alpen','Sölden'],['iceland','Iceland']];
-  const RS={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',983]};   // km und Hoehenmeter wie im Startbild (nach Aenderung einer Strecke neu auslesen)
+  const base=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['witberg','Witberg'],['alpen','Sölden'],['iceland','Iceland']];
+  const RS={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],witberg:['41,0',1000],alpen:['44,6',3700],iceland:['19,1',983]};   // km und Hoehenmeter wie im Startbild (nach Aenderung einer Strecke neu auslesen)
   const rs=k=>RS[k]?'<small>'+RS[k][0]+' km · '+RS[k][1]+' hm</small>':'';
-  const REG=[['Ruhrgebiet',['tour2','dortmund','buellberg']],['Sauerland & Bergisches Land',['wuppertal2','hagen','hagen2','iserlohn','iserlohn2','hemer']],['Niedersachsen',['ibenstein','deikamm']],['Alpen',['alpen']],['Island',['iceland']]];
+  const REG=[['Ruhrgebiet',['tour2','dortmund','buellberg','witberg']],['Sauerland & Bergisches Land',['wuppertal2','hagen','hagen2','iserlohn','iserlohn2','hemer']],['Niedersachsen',['ibenstein','deikamm']],['Alpen',['alpen']],['Island',['iceland']]];
   const VID={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};   // Trail-Videos: Schluessel = Route, Wert = Videodatei
   const nm={};base.forEach(b=>nm[b[0]]=b[1]);
   if(window.__regIdx===undefined){const ci=REG.findIndex(r=>r[1].indexOf(cur)>=0);window.__regIdx=ci>=0?ci:0;}
@@ -3053,7 +3054,7 @@ function menu(title,sub){
   if(!paused&&!window.__classic){wizard();return;}
   const km=(TOTAL/1000).toFixed(1).replace('.',',');
   const curK=(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');
-  const RLST=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['alpen','Sölden'],['iceland','Iceland']];
+  const RLST=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['witberg','Witberg'],['alpen','Sölden'],['iceland','Iceland']];
   const rnm=String(RT.label).replace(/<[^>]*>/g,'').trim();
   const oi=(id,lab,val,on,ex)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"'+(ex||'')+'><b>'+lab+'</b>'+(val?'<small>'+val+'</small>':'')+'</button>';
   const nC=click.devs.filter(x=>!x.lost).length;
@@ -3097,11 +3098,11 @@ function menu(title,sub){
   }
   function wizard(){
     const cur=(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');
-    const RORD=['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund','alpen','iceland'];
-    const RNM={tour2:'MIWORU',wuppertal2:'Whopperthal',hagen:'Hagmoor',hagen2:'Hagfeld',iserlohn:'Isehorst',iserlohn2:'Isebrink',ibenstein:'Bad Ibenstein',deikamm:'Deikamm',hemer:'Hemstein',buellberg:'Bölkamp',dortmund:'Dorbach',alpen:'Sölden',iceland:'Iceland',halde:'MIWORU'};
-    const RSTAT={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],alpen:['44,6',3700],iceland:['19,1',983]};
+    const RORD=['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund','witberg','alpen','iceland'];
+    const RNM={tour2:'MIWORU',wuppertal2:'Whopperthal',hagen:'Hagmoor',hagen2:'Hagfeld',iserlohn:'Isehorst',iserlohn2:'Isebrink',ibenstein:'Bad Ibenstein',deikamm:'Deikamm',hemer:'Hemstein',buellberg:'Bölkamp',dortmund:'Dorbach',witberg:'Witberg',alpen:'Sölden',iceland:'Iceland',halde:'MIWORU'};
+    const RSTAT={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],witberg:['41,0',1000],alpen:['44,6',3700],iceland:['19,1',983]};
     const VIDR={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};
-    const RGN={tour2:'Ruhrgebiet',dortmund:'Ruhrgebiet',buellberg:'Ruhrgebiet',wuppertal2:'Bergisches Land',hagen:'Sauerland',hagen2:'Sauerland',iserlohn:'Sauerland',iserlohn2:'Sauerland',hemer:'Sauerland',ibenstein:'Niedersachsen',deikamm:'Niedersachsen',alpen:'Alpen',iceland:'Island'};
+    const RGN={tour2:'Ruhrgebiet',dortmund:'Ruhrgebiet',witberg:'Ruhrgebiet',buellberg:'Ruhrgebiet',wuppertal2:'Bergisches Land',hagen:'Sauerland',hagen2:'Sauerland',iserlohn:'Sauerland',iserlohn2:'Sauerland',hemer:'Sauerland',ibenstein:'Niedersachsen',deikamm:'Niedersachsen',alpen:'Alpen',iceland:'Island'};
     const CHR=k=>['tour2','dortmund','hagen','hagen2'].indexOf(k)>=0?'Wurzeln':k==='hemer'?'Steine':'Gemischt';
     const steps=['name','route','amb','hub'].concat(BK?['tod']:[],['diff','mode','dev']),L=steps.length-1;   // Geraete verbinden ist die letzte Tafel (mit Start); die frueher doppelte Abschluss-Tafel 'Bereit' entfaellt
     const connHtml=()=>{const nC=click.devs.filter(x=>!x.lost).length;   // Kopplungsstatus aller Geraete gesammelt (Schritt "Geraete" und Abschluss)

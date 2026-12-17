@@ -37,7 +37,8 @@
     "miworu": "npm run terrain -- miworu && npm run osm -- miworu && npm run surfaces -- miworu && npm run objekte -- miworu",
     "buellberg": "npm run terrain -- buellberg && npm run osm -- buellberg && npm run surfaces -- buellberg",
     "dortmund": "npm run terrain -- dortmund && npm run osm -- dortmund && npm run surfaces -- dortmund",
-    "strecken": "npm run miworu && npm run hagen && npm run iserlohn && npm run hemer && npm run buellberg && npm run dortmund",
+    "witberg": "npm run terrain -- witberg && npm run osm -- witberg && npm run surfaces -- witberg",
+    "strecken": "npm run miworu && npm run hagen && npm run iserlohn && npm run hemer && npm run buellberg && npm run dortmund && npm run witberg",
     "strassen": "node scripts/fetch-strassen.mjs",
     "hemer-neu": "npm run hemer && npm run objekte -- hemer && npm run lod2 -- hemer && npm run dop -- hemer && npm run canopy -- hemer && npm run dgm1 -- hemer"
   },

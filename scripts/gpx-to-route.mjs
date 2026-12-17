@@ -6,7 +6,8 @@ import fs from 'node:fs';
 const [, , gpx, name, label, own] = process.argv;
 if (!gpx || !name) { console.log('Aufruf: node scripts/gpx-to-route.mjs datei.gpx name "Anzeigename"'); process.exit(1); }
 const t = fs.readFileSync(gpx, 'utf8');
-let ORIGIN = JSON.parse(fs.readFileSync(new URL('../src/routes/mittwochsrunde.json', import.meta.url), 'utf8')).origin;
+let ORIGIN = [51.62, 7.62];   // Standard-Ursprung (frueher aus mittwochsrunde.json); fuer neue Strecken immer 'eigen' verwenden
+try { ORIGIN = JSON.parse(fs.readFileSync(new URL('../src/routes/mittwochsrunde.json', import.meta.url), 'utf8')).origin; } catch (e) {}
 let NHN0 = null;
 if (own && own.startsWith('wie:')) {   // gleiches Kartengebiet wie eine vorhandene Strecke (Ursprung und Hoehen-Null uebernehmen), z. B. wie:iserlohn
   const R = JSON.parse(fs.readFileSync(new URL(`../src/routes/${own.slice(4)}.json`, import.meta.url), 'utf8'));
