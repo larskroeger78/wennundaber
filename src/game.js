@@ -368,7 +368,12 @@ function ground(m,x,z){
 const allHash=makeHash(0,N);
 const gnd=(x,z)=>ground(allHash,x,z);
 // Hoehe wie sie das 4-m-Bodennetz tatsaechlich zeigt (Streuobjekte sitzen darauf; in Spitzkehren weicht das feine Hoehenmodell sonst ab und Steine/Blaetter/Wurzeln schweben)
-const gndM=(x,z)=>{const gx=Math.floor((x-FG.ox)/4)*4+FG.ox,gz=Math.floor((z-FG.oz)/4)*4+FG.oz,u=(x-gx)/4,w=(z-gz)/4;return gnd(gx,gz)*(1-u)*(1-w)+gnd(gx+4,gz)*u*(1-w)+gnd(gx,gz+4)*(1-u)*w+gnd(gx+4,gz+4)*u*w;};
+const GMX=Math.floor((FG.nx-1)*FG.G/4)+1,GMZ=Math.floor((FG.nz-1)*FG.G/4)+1,GMC=new Float32Array(GMX*GMZ).fill(NaN);   // Zwischenspeicher: Hoehe der Netzknoten (gleich wie im Gelaendenetz)
+const gmv=(ix,iz)=>{if(ix<0||iz<0||ix>=GMX||iz>=GMZ)return gnd(FG.ox+ix*4,FG.oz+iz*4);const k=iz*GMX+ix;let v=GMC[k];if(v!==v){v=gnd(FG.ox+ix*4,FG.oz+iz*4);GMC[k]=v;}return v;};
+const gndM=(x,z)=>{const fx=(x-FG.ox)/4,fz=(z-FG.oz)/4,ix=Math.floor(fx),iz=Math.floor(fz),u=fx-ix,w=fz-iz;   // genau die Dreiecke des Netzes (Diagonale b-c2)
+  const h00=gmv(ix,iz),h10=gmv(ix+1,iz),h01=gmv(ix,iz+1);
+  if(u+w<=1)return h00+(h10-h00)*u+(h01-h00)*w;
+  const h11=gmv(ix+1,iz+1);return h11+(h01-h11)*(1-u)+(h10-h11)*(1-w);};
 
 const HS=new Float32Array(N+1),GR=new Float32Array(N+1),KV=new Float32Array(N+1);
 for(let i=0;i<N;i++){HS[i]=Math.atan2(PX[i+1]-PX[i],PZ[i+1]-PZ[i]);GR[i]=(PY[i+1]-PY[i])/SEG*100;}
@@ -1343,7 +1348,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     if(alpK<1){H*=alpK;cw*=0.65+0.35*alpK;ch=Math.max(H*0.25,Math.min(ch,H-Math.min(8.3,H*0.6)));}
     if(SPEC==='fir'&&nearest(allHash,x,z)&&nD<10)cw*=0.7;
     if(nearest(allHash,x,z)&&SURF[nI]===2&&nD<8){H=Math.max(H,9+rnd()*3);ch=Math.min(ch,H-(SPEC==='fir'?8.8:4.8));}
-    trees.push({x:x,y:gnd(x,z)-0.2,z:z,H:H,cw:cw,ch:ch,rad:(SPEC==='birch'?0.07+rnd()*0.07:SPEC==='fir'?0.16+rnd()*0.12:0.11+rnd()*0.14),rot:rnd()*6.283});
+    trees.push({x:x,y:gndM(x,z)-0.2,z:z,H:H,cw:cw,ch:ch,rad:(SPEC==='birch'?0.07+rnd()*0.07:SPEC==='fir'?0.16+rnd()*0.12:0.11+rnd()*0.14),rot:rnd()*6.283});
   }
   if(CAN){      // echte Baeume (DOM-DGM): Position, Hoehe, Kronenradius wie im Laserscan; Baumart aus Kronenform (+ Infrarot)
     const nv=[];if(CANK>=5)for(let i=4;i<CAN.length;i+=CANK)if(CAN[i]>0)nv.push(CAN[i]);nv.sort((a,b)=>a-b);
@@ -1351,12 +1356,12 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     for(let i=0;i<CAN.length;i+=CANK){
       const x=CAN[i]/10,z=CAN[i+1]/10,h=CAN[i+2]/10,r=CAN[i+3]/10,nir=CANK>=5?CAN[i+4]:0;
       if(!clearOf(x,z,h<6?0.6:0.3))continue;
-      if(h<5.5){if(rnd()<0.85)bushes.push({x:x,y:gnd(x,z)-0.1,z:z,w:Math.max(0.9,r*1.7),h:Math.max(0.7,h*0.75)});continue;}
+      if(h<5.5){if(rnd()<0.85)bushes.push({x:x,y:gndM(x,z)-0.1,z:z,w:Math.max(0.9,r*1.7),h:Math.max(0.7,h*0.75)});continue;}
       const ratio=h/Math.max(1,r),dark=nMed>0&&nir>0&&nir<nMed*0.8;
       const bright=nMed>0&&nir>nMed*1.12,fir=SPEC==='fir'?!(bright&&ratio<5.5):(h>9&&((ratio>6.5)||(dark&&ratio>3.6)));   // schmal und hoch (und im Infrarot dunkel) = Nadelbaum
-      if(fir){trees.push({sp:'f',x:x,y:gnd(x,z)-0.2,z:z,H:h,cw:Math.max(2,r*2.1),ch:Math.max(h*0.3,Math.min(h*(0.82+rnd()*0.08),h-4.3)),rad:0.16+rnd()*0.1,rot:rnd()*6.283});continue;}
+      if(fir){trees.push({sp:'f',x:x,y:gndM(x,z)-0.2,z:z,H:h,cw:Math.max(2,r*2.1),ch:Math.max(h*0.3,Math.min(h*(0.82+rnd()*0.08),h-4.3)),rad:0.16+rnd()*0.1,rot:rnd()*6.283});continue;}
       const ch=h*(0.5+rnd()*0.15);
-      trees.push({sp:'b',x:x,y:gnd(x,z)-0.2,z:z,H:h,cw:Math.max(1.6,r*1.55),ch:Math.min(ch,h-2.2),rad:0.07+rnd()*0.07,rot:rnd()*6.283});
+      trees.push({sp:'b',x:x,y:gndM(x,z)-0.2,z:z,H:h,cw:Math.max(1.6,r*1.55),ch:Math.min(ch,h-2.2),rad:0.07+rnd()*0.07,rot:rnd()*6.283});
     }
   }
   const thin=new Map(),tk=(x,z)=>Math.floor(x/6)+','+Math.floor(z/6);   // Laserscan-Baeume sind duenn gesaet: Luecken im OSM-Wald auffuellen
@@ -1369,7 +1374,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       if(CAN){const kx=Math.floor(x/6),kz=Math.floor(z/6);let near=false;if(thin.has(kx+','+kz))near=true;if(near||f<0.5)continue;}
       if(!clearOf(x,z,0))continue;
       addTree(x,z,0.85+rnd()*0.35);if(CAN)thin.set(tk(x,z),1);
-      if(rnd()<0.1){const bx=x+(rnd()-0.5)*4,bz=z+(rnd()-0.5)*4;if(clearOf(bx,bz,0.4))bushes.push({x:bx,y:gnd(bx,bz)-0.1,z:bz,w:0.9+rnd()*1.5,h:0.5+rnd()*1.0});}
+      if(rnd()<0.1){const bx=x+(rnd()-0.5)*4,bz=z+(rnd()-0.5)*4;if(clearOf(bx,bz,0.4))bushes.push({x:bx,y:gndM(bx,bz)-0.1,z:bz,w:0.9+rnd()*1.5,h:0.5+rnd()*1.0});}
     }
   }
   // Bergkamen: Unterwuchs entlang der Strecke (Farn, Brombeeren, Gras), im Wald dichter
@@ -1378,7 +1383,7 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     const nt=Math.round((fd*3.2+0.5)*open*(1+rnd()*0.6));
     for(let k=0;k<nt;k++){
       const o=(HW[i]+0.2+rnd()*(1.2+fd*3.2))*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5),z=PZ[i]+rz*o+(rnd()-0.5);
-      if(clearOf(x,z,0.1))tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.45+rnd()*0.55,h:0.25+rnd()*0.5+fd*0.25,dry:0.15+rnd()*0.55});   // Farn/Gras, im Herbst teils verbraunt
+      if(clearOf(x,z,0.1))tufts.push({x:x,y:gndM(x,z)-0.05,z:z,w:0.45+rnd()*0.55,h:0.25+rnd()*0.5+fd*0.25,dry:0.15+rnd()*0.55});   // Farn/Gras, im Herbst teils verbraunt
     }
     if(fd>0.45&&SURF[i]!==0&&rnd()<0.42){const ny=1+(rnd()<0.35?1:0);for(let q=0;q<ny;q++){   // Jungwuchs: kleine Baeume zwischen den grossen, in Gruppen und ungleichmaessig (Wald nicht wie gepflanzt)
       const o=(HW[i]+2.5+Math.pow(rnd(),1.4)*22)*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5)*3,z=PZ[i]+rz*o+(rnd()-0.5)*3;
@@ -1386,14 +1391,14 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
     if(fd<0.5&&i%4===0){for(let c=0;c<2;c++){   // offenes Gelaende: unregelmaessige Bewuchs-Inseln (Gras, Disteln, Strauch) mit Luecken statt gleichmaessigem Rasen
       const oc=(HW[i]+2+rnd()*38)*(rnd()<0.5?-1:1),cx=PX[i]+rx*oc,cz=PZ[i]+rz*oc;if(fbm(cx/9+7,cz/9+3)<0.46||!clearOf(cx,cz,0.5))continue;
       const nf=5+Math.floor(rnd()*11),rad=1.2+rnd()*2.8;
-      for(let k=0;k<nf;k++){const an=rnd()*6.283,rr=Math.sqrt(rnd())*rad,x=cx+Math.cos(an)*rr,z=cz+Math.sin(an)*rr;if(clearOf(x,z,0.1))tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.4+rnd()*0.9,h:0.2+rnd()*rnd()*1.1,dry:0.2+rnd()*0.7});}
-      if(rnd()<0.45&&clearOf(cx,cz,0.5))bushes.push({x:cx,y:gnd(cx,cz)-0.1,z:cz,w:0.8+rnd()*1.6,h:0.5+rnd()*1.2});}}
+      for(let k=0;k<nf;k++){const an=rnd()*6.283,rr=Math.sqrt(rnd())*rad,x=cx+Math.cos(an)*rr,z=cz+Math.sin(an)*rr;if(clearOf(x,z,0.1))tufts.push({x:x,y:gndM(x,z)-0.05,z:z,w:0.4+rnd()*0.9,h:0.2+rnd()*rnd()*1.1,dry:0.2+rnd()*0.7});}
+      if(rnd()<0.45&&clearOf(cx,cz,0.5))bushes.push({x:cx,y:gndM(cx,cz)-0.1,z:cz,w:0.8+rnd()*1.6,h:0.5+rnd()*1.2});}}
     if(fd>0.3&&i%3===0){for(let c=0;c<2;c++){const oc=(HW[i]+3+rnd()*24)*(rnd()<0.5?-1:1),cx=PX[i]+rx*oc,cz=PZ[i]+rz*oc,lt=lightF(cx,cz);   // Lichtfleck: Farn-/Grasteppich mit Brombeere, im Schatten nichts
       if(lt<0.35)continue;const nf=Math.round(5+lt*10*rnd());
-      for(let k=0;k<nf;k++){const a=rnd()*6.283,rr=Math.sqrt(rnd())*2.4,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;if(clearOf(x,z,0.1))tufts.push({x:x,y:gnd(x,z)-0.05,z:z,w:0.55+rnd()*0.8,h:0.35+rnd()*0.7,dry:0.1+rnd()*0.5});}
-      if(rnd()<0.5*lt){const x=cx+(rnd()-0.5)*2,z=cz+(rnd()-0.5)*2;if(clearOf(x,z,0.4))bushes.push({x:x,y:gnd(x,z)-0.1,z:z,w:0.9+rnd()*1.2,h:0.5+rnd()*0.8});}}}
+      for(let k=0;k<nf;k++){const a=rnd()*6.283,rr=Math.sqrt(rnd())*2.4,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;if(clearOf(x,z,0.1))tufts.push({x:x,y:gndM(x,z)-0.05,z:z,w:0.55+rnd()*0.8,h:0.35+rnd()*0.7,dry:0.1+rnd()*0.5});}
+      if(rnd()<0.5*lt){const x=cx+(rnd()-0.5)*2,z=cz+(rnd()-0.5)*2;if(clearOf(x,z,0.4))bushes.push({x:x,y:gndM(x,z)-0.1,z:z,w:0.9+rnd()*1.2,h:0.5+rnd()*0.8});}}}
     if(SURF[i]===0&&i%11===0&&[-9,9,-16,16].some(q=>inBuilding(PX[i]+rx*q,PZ[i]+rz*q))){const o=(HW[i]+2.7)*((i/11|0)%2?1:-1),x=PX[i]+rx*o,z=PZ[i]+rz*o;if(clearOf(x,z,0.6))addTree(x,z,0.8);}   // Strassenbaeume in bebauten Abschnitten
-    if(fd>0.3&&rnd()<0.1*open){const o=(HW[i]+1.4+rnd()*4.5)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;if(clearOf(x,z,0.4))bushes.push({x:x,y:gnd(x,z)-0.1,z:z,w:0.9+rnd()*1.4,h:0.6+rnd()*1.0});}   // Brombeere/Hasel
+    if(fd>0.3&&rnd()<0.1*open){const o=(HW[i]+1.4+rnd()*4.5)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;if(clearOf(x,z,0.4))bushes.push({x:x,y:gndM(x,z)-0.1,z:z,w:0.9+rnd()*1.4,h:0.6+rnd()*1.0});}   // Brombeere/Hasel
   }}
   // OSM-Einzelbaeume (natural=tree, tree_row) auf allen Strecken
   if(typeof OBJ_RAW!=='undefined'&&OBJ_RAW&&!CUS)OBJ_RAW.nodes.forEach(n=>{if(n[0]!=='tree')return;const x=n[1],z=n[2];if(clearOf(x,z,0.3))addTree(x,z,0.8+rnd()*0.35);});
@@ -1407,12 +1412,12 @@ const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
       }
       if(rnd()<0.4){
         const o=(HW[i]+1.3+rnd()*7)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o;
-        if(clearOf(x,z,0.4))bushes.push({x:x,y:gnd(x,z)-0.1,z:z,w:0.9+rnd()*1.4,h:0.5+rnd()*1.0});
+        if(clearOf(x,z,0.4))bushes.push({x:x,y:gndM(x,z)-0.1,z:z,w:0.9+rnd()*1.4,h:0.5+rnd()*1.0});
       }
       for(let k=0;k<10;k++){
         const o=(HW[i]+0.2+Math.pow(rnd(),1.6)*6)*(rnd()<0.5?-1:1),x=PX[i]+rx*o+(rnd()-0.5),z=PZ[i]+rz*o+(rnd()-0.5);
         if(!clearOf(x,z,0.1))continue;
-        tufts.push({x:x,y:gnd(x,z)-0.06,z:z,w:0.3+rnd()*0.5,h:0.14+rnd()*0.3+(k<2?0.25:0),dry:SURF[i]===2?0.1:rnd()*0.7});
+        tufts.push({x:x,y:gndM(x,z)-0.06,z:z,w:0.3+rnd()*0.5,h:0.14+rnd()*0.3+(k<2?0.25:0),dry:SURF[i]===2?0.1:rnd()*0.7});
       }
     }
   }
@@ -1486,7 +1491,7 @@ if(SPEC==='fir'||MIXF)trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=
   }
   for(const b of bushes){   // am Hang nicht schweben: Busch auf die tiefste Bodenhoehe in seinem Umkreis setzen (max. bis zur halben Buschhoehe versenkt)
     const g0=b.y+0.1,rr=b.w*0.65;let mn=g0;
-    for(let q=0;q<8;q++){const a=q*0.7854;mn=Math.min(mn,gnd(b.x+Math.cos(a)*rr,b.z+Math.sin(a)*rr));}
+    for(let q=0;q<8;q++){const a=q*0.7854;mn=Math.min(mn,gndM(b.x+Math.cos(a)*rr,b.z+Math.sin(a)*rr));}
     b.y=Math.max(mn-0.15,g0-0.1-b.h*0.5);
   }
   tiled(bushes,foliageGeo,leafMat,(b,i,m,cx,cz)=>{
@@ -2153,13 +2158,13 @@ if(OSM){
         HX.step.push({x:px+f.nx*0.32,y:gyH+0.06,z:pz+f.nz*0.32,ry:ry});
         HX.can.push({x:px+f.nx*0.55,y:gyH+2.42,z:pz+f.nz*0.55,ry:ry});
         const nb=1+((rnd()*2)|0);for(let k=0;k<nb;k++){const sd=(rnd()<0.5?-1:1)*(1.9+k*0.7),qx=px+f.tx*sd+f.nx*0.55,qz=pz+f.tz*sd+f.nz*0.55;if(inBuilding(qx,qz))continue;
-          HX.bin.push({x:qx,y:gnd(qx,qz)+0.5,z:qz,ry:ry+(rnd()-0.5)*0.4,c:[0x4a4d52,0x2f5f9a,0xe3c21a,0x6b4a2a][(rnd()*4)|0]});}
+          HX.bin.push({x:qx,y:gndM(qx,qz)+0.5,z:qz,ry:ry+(rnd()-0.5)*0.4,c:[0x4a4d52,0x2f5f9a,0xe3c21a,0x6b4a2a][(rnd()*4)|0]});}
         rnd();   // Briefkaesten (Kasten auf Pfosten vor dem Haus) entfernt; Zufallsfolge bleibt gleich
         if(rnd()<0.7){   // Vorgartenhecke parallel zur Fassade, Luecke vor der Tuer
           const hd=3.8+rnd()*0.8,halfL=Math.max(1.5,f.L*0.5-0.8);
           [[-1],[1]].forEach(([sg])=>{const a0=1.0,a1=halfL;if(a1-a0<1.2)return;const mid=(a0+a1)/2,len=a1-a0,qx=px+f.tx*sg*mid+f.nx*hd,qz=pz+f.tz*sg*mid+f.nz*hd;
             if(inBuilding(qx,qz))return;const nr=nearest(allHash,qx,qz);if(nr&&nD<(HW[nI]||2)+1.4)return;
-            HX.hedge.push({x:qx,y:gnd(qx,qz)+0.4,z:qz,ry:ry+Math.PI/2*0,len:len,tl:Math.atan2(f.tx,f.tz)});});}
+            HX.hedge.push({x:qx,y:gndM(qx,qz)+0.4,z:qz,ry:ry+Math.PI/2*0,len:len,tl:Math.atan2(f.tx,f.tz)});});}
       }
       if(pitched&&Hh.top.y>-1e8&&rnd()<0.65){const dx=cx-Hh.top.x,dz=cz-Hh.top.z,dl=Math.hypot(dx,dz)||1;HX.chim.push({x:Hh.top.x+dx/dl*1.3,y:Hh.top.y-0.15,z:Hh.top.z+dz/dl*1.3});}
     };
@@ -3533,7 +3538,7 @@ function updateTiles(cp){   // weit entfernte Kacheln nicht zeichnen, Schatten n
       F.forEach(f=>{const nx=f[0][0]*c+f[0][2]*s,nz=-f[0][0]*s+f[0][2]*c;
         [0,1,2,0,2,3].forEach(i=>{const v=f[1][i],lx=v[0]*sx,lz=v[2]*sz;P.push(cx+lx*c+lz*s,cy+v[1]*sy,cz-lx*s+lz*c);Nn.push(nx,f[0][1],nz);Cc.push(r,g,b);});});
     };
-    const G=(x,z)=>gnd(x,z);
+    const G=(x,z)=>gndM(x,z);
     const post=(x,z,h,w,hex)=>box(x,G(x,z)+h/2,z,w,h,w,0,hex);
     const beam=(x0,y0,z0,x1,y1,z1,w,hex)=>{   // beliebig geneigter Vierkantstab (Gittermast-Streben)
       let ax=x1-x0,ay=y1-y0,az=z1-z0;const L=Math.hypot(ax,ay,az)||1;ax/=L;ay/=L;az/=L;
