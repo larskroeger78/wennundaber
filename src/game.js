@@ -2294,13 +2294,24 @@ if(OSM){
       const mt=fm.material;mt.emissive=new THREE.Color(1,1,1);mt.emissiveMap=emi;mt.userData.dI=0;mt.userData.nI=1.7;mt.emissiveIntensity=NIGHT?1.7:0;NT.emi.push(mt);}}
   addMesh(wallP,plainTex);addMesh(roofG,roofTex);
   const wm=new THREE.MeshStandardMaterial({color:0x3d5a63,roughness:0.2,metalness:0.1,transparent:true,opacity:0.88,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const idx_push=(a,...v)=>{for(const q of v)a.push(q);};
+  const mkSoft=(rough)=>new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,roughness:rough,metalness:0,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide,envMapIntensity:0.3});
+  const bankMat=mkSoft(1),gravMat=mkSoft(0.95),watMat=mkSoft(0.25);
   OSM.areas.forEach(a=>{
     if(a.k!==4)return;const n=a.p.length/2;if(n<4)return;
     let lo=1e9,hiG=-1e9,area=0;for(let i=0;i<n;i++){const gg=gnd(a.p[i*2],a.p[i*2+1]);lo=Math.min(lo,gg);hiG=Math.max(hiG,gg);const j=(i+1)%n;area+=a.p[i*2]*a.p[j*2+1]-a.p[j*2]*a.p[i*2+1];}
     if(Math.abs(area)/2<120)return;
     if(hiG-lo>0.7)return;   // am Hang keine flache Wasserplatte (schwebt ueber dem Boden): dort nur der weich auslaufende Bodenton
-    const shp=new THREE.Shape();for(let i=0;i<n;i++){const x=a.p[i*2],y=-a.p[i*2+1];i?shp.lineTo(x,y):shp.moveTo(x,y);}
+    let sp=Array.from(a.p);   // Umriss abrunden (Chaikin): keine geraden, eckigen Kanten
+    for(let it=0;it<3;it++){const m=sp.length/2,q=[];for(let i=0;i<m;i++){const j=(i+1)%m,ax=sp[i*2],az=sp[i*2+1],bx=sp[j*2],bz=sp[j*2+1];q.push(0.75*ax+0.25*bx,0.75*az+0.25*bz,0.25*ax+0.75*bx,0.25*az+0.75*bz);}sp=q;}
+    const m2=sp.length/2,shp=new THREE.Shape();for(let i=0;i<m2;i++){const x=sp[i*2],y=-sp[i*2+1];i?shp.lineTo(x,y):shp.moveTo(x,y);}
     const g=new THREE.ShapeGeometry(shp);g.rotateX(-Math.PI/2);g.translate(0,lo+0.12,0);scene.add(new THREE.Mesh(g,wm));
+    {const ps=[],cs=[],ix=[],sg=area>0?-1:1;   // weicher, auslaufender Uferring (Schlamm/Kies) rund um das Wasser
+      for(let i=0;i<m2;i++){const a0=(i+m2-1)%m2,b0=(i+1)%m2,dx=sp[b0*2]-sp[a0*2],dz=sp[b0*2+1]-sp[a0*2+1],d=Math.hypot(dx,dz)||1,nx=sg*dz/d,nz=-sg*dx/d,x=sp[i*2],z=sp[i*2+1];
+        ps.push(x,lo+0.1,z,x+nx*3.2,lo+0.09,z+nz*3.2);cs.push(0.36,0.31,0.23,0.6,0.42,0.37,0.28,0);
+        if(i<m2-1){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2);}else{const k=i*2;ix.push(k,k+1,0,k+1,1,0);}}
+      const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(ps,3));rg.setAttribute('color',new THREE.Float32BufferAttribute(cs,4));rg.setIndex(ix);rg.computeVertexNormals();
+      const rm=new THREE.Mesh(rg,bankMat);rm.renderOrder=1;scene.add(rm);}
   });
   const bm=new THREE.MeshStandardMaterial({color:(RT&&RT.isl)?0x1d272b:0x3b4a40,roughness:0.55,metalness:0,envMapIntensity:0.3,transparent:true,opacity:(RT&&RT.isl)?0.8:0.62,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});   // Bach: dunkles, traubes Wasser statt blauem Streifen
   const bed=new THREE.MeshStandardMaterial({color:(RT&&RT.isl)?0x2c2926:0x4a4636,roughness:1,envMapIntensity:0.3,transparent:true,opacity:0.7,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide});   // feuchtes Bachbett / Ufer
@@ -2320,7 +2331,19 @@ if(OSM){
         pos.push(x+nx*w/2,gnd(x+nx*w/2,z+nz*w/2)+0.03+dy*0.4,z+nz*w/2,x-nx*w/2,gnd(x-nx*w/2,z-nz*w/2)+0.03+dy*0.4,z-nz*w/2);
         if(i<n-1&&!near(i)&&!near(i+1)){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);};
-    mk(1.1,0.1,bed);mk(0.5,0.14,bm);
+    {const nr=new Array(n).fill(false);for(let i=0;i<n;i++)nr[i]=near(i);   // Abstand (in Punkten) zum Weg: Bach laeuft vor dem Weg weich aus
+      const fd=new Float32Array(n).fill(99);for(let i=0;i<n;i++)if(nr[i])fd[i]=0;for(let i=1;i<n;i++)fd[i]=Math.min(fd[i],fd[i-1]+1);for(let i=n-2;i>=0;i--)fd[i]=Math.min(fd[i],fd[i+1]+1);
+      const lay=(wf,prof,mat,dy)=>{const ps=[],cs=[],ix=[],C=prof.length;
+        for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=PX2[b]-PX2[a],dz=PZ2[b]-PZ2[a],d=Math.hypot(dx,dz)||1,x0=PX2[i],z0=PZ2[i];
+          const wob=0.35*Math.sin(x0*0.37+z0*0.23)+0.25*Math.sin(x0*0.9-z0*1.1),w=Math.max(0.4,lw*wf*(0.75+0.45*(0.5+0.5*Math.sin(x0*0.21+z0*0.33)))),nx=-dz/d,nz=dx/d,x=x0+nx*wob,z=z0+nz*wob,fa=Math.min(1,fd[i]/5);
+          for(let c=0;c<C;c++){const o=prof[c].o,px=x+nx*w*o/2,pz=z+nz*w*o/2;ps.push(px,gnd(px,pz)+0.03+dy,pz);const q=prof[c];cs.push(q.r,q.g,q.b,q.a*fa);}
+          if(i<n-1&&!(nr[i]&&nr[i+1])){const k=i*C;for(let c=0;c<C-1;c++){idx_push(ix,k+c,k+c+1,k+C+c,k+c+1,k+C+c+1,k+C+c);}}}
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(ps,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cs,4));g.setIndex(ix);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.renderOrder=1;m.receiveShadow=true;scene.add(m);};
+      const isl=RT&&RT.isl,mud=isl?[0.12,0.11,0.1]:[0.33,0.28,0.2],grv=isl?[0.2,0.19,0.18]:[0.53,0.51,0.45],wat=isl?[0.1,0.13,0.14]:[0.33,0.5,0.54],hi=isl?[0.3,0.35,0.37]:[0.8,0.9,0.92];
+      lay(2.6,[{o:-1,a:0},{o:-0.6,a:0.35},{o:-0.2,a:0.55},{o:0.2,a:0.55},{o:0.6,a:0.35},{o:1,a:0}].map(q=>({o:q.o,r:mud[0],g:mud[1],b:mud[2],a:q.a})),bankMat,0.012);   // A: weicher Uferverlauf
+      lay(1.35,[{o:-1,a:0},{o:-0.55,a:0.75},{o:0,a:0.8},{o:0.55,a:0.75},{o:1,a:0}].map(q=>({o:q.o,r:grv[0],g:grv[1],b:grv[2],a:q.a})),gravMat,0.02);   // B: heller Kies im Bachbett
+      lay(0.5,[{o:-1,a:0},{o:-0.5,a:0.8},{o:0,a:0.88},{o:0.5,a:0.8},{o:1,a:0}].map(q=>({o:q.o,r:wat[0],g:wat[1],b:wat[2],a:q.a})),watMat,0.04);   // Wasserfaden
+      lay(0.16,[{o:-1,a:0},{o:0,a:0.55},{o:1,a:0}].map(q=>({o:q.o,r:hi[0],g:hi[1],b:hi[2],a:q.a})),watMat,0.05);}   // Glanzstreifen
   });
 }
 await BOOT('Physik startet',88);
