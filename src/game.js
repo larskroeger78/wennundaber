@@ -3211,6 +3211,11 @@ function menu(title,sub){
     a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='miworu-diagnose-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
     const b=document.getElementById('dgb');if(b)b.textContent='Protokoll gespeichert ✓ ('+DIAG.lines.length+' Zeilen)';
+    {   // zusaetzlich in die Zwischenablage (iPad/Bluefy: Datei oft schwer zu finden) -> in Mail/Nachrichten einfuegen
+      const done=()=>{const bb=document.getElementById('dgb');if(bb)bb.textContent+=' · kopiert ✓ (einfuegen mit lang tippen)';};
+      const fb=()=>{try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);const ok=document.execCommand('copy');ta.remove();if(ok)done();}catch(e){}};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,fb);else fb();
+    }
     {   // Kurzfassung (max. 2000 Zeichen) geht ueber die Problem-Meldung in die Tabelle: Verbindungsereignisse + letzte Fahrtzeilen
       const ev=DIAG.lines.filter(l=>l.indexOf(' s  F pos')<0&&l.indexOf('Steigung an Trainer')<0).slice(-14).join('\n'),fa=DIAG.lines.filter(l=>l.indexOf(' s  F pos')>=0).slice(-6).join('\n'),sn=DIAG.lines.filter(l=>l.indexOf('Steigung an Trainer')>=0).slice(-3).join('\n');
       const msg=('DIAGNOSE (F pos=Strecke m, v=km/h, W=Spiel/Trainer, c=Kadenz, tv=Trainer-Tempo, gr=Steigung %, s=Oberfl., G=Gang, d=Stufe, r=Uebers., eg=Widerstand gewollt %, snt=gesendet %, u=Rechenschritte/s, T/K=Trainer/Tastatur)\n'+head.slice(2,6).join('\n')+'\n'+ev+'\n'+sn+'\n'+fa).slice(0,2000);
