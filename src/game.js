@@ -33,7 +33,7 @@ import DEI from './routes/deikamm.json';
 import { LOCKED, hasPass, checkPass, redeem, payConfig, loadPayPal, payCreate, payCapture } from './unlock.js';
 const SURF_FILES=import.meta.glob('./routes/*.surf.json');   // Streckendaten werden pro Strecke nachgeladen (nicht mehr alle im Startpaket)
 // Strecken: Standard ist MIWORU, andere per ?route=
-const ROUTES={tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW.nhn0,place:'Bergkamen',dem:'miworu'},wuppertal2:{data:WUP2,label:'Whopperthal',surf:'wuppertal2',btn:'Whopperthal',nhn0:WUP2.nhn0,place:'Whopperthal',dem:'wuppertal'},hagen:{data:HAG,label:'Hagmoor',surf:'hagen',btn:'Hagmoor',nhn0:HAG.nhn0,place:'Hagmoor',dem:'hagen'},iserlohn:{data:ISE,label:'Isehorst',surf:'iserlohn',btn:'Isehorst',nhn0:ISE.nhn0,place:'Isehorst',dem:'iserlohn'},ibenstein:{data:IBE,label:'Bad Ibenstein',surf:'ibenstein',btn:'Bad Ibenstein',nhn0:IBE.nhn0,place:'Bad Ibenstein',dem:'ibenstein'},deikamm:{data:DEI,label:'Deikamm',surf:'deikamm',btn:'Deikamm',nhn0:DEI.nhn0,place:'Deikamm',dem:'deikamm'},hemer:{data:HEM,label:'Hemstein',surf:'hemer',btn:'Hemstein',nhn0:HEM.nhn0,place:'Hemstein',dem:'hemer'},buellberg:{merge:true,data:BUE,label:'Bölkamp',surf:'buellberg',btn:'Bölkamp',nhn0:BUE.nhn0,place:'Bölkamp',dem:'buellberg'},dortmund:{data:DOR,label:'Dorbach',surf:'dortmund',btn:'Dorbach',nhn0:DOR.nhn0,place:'Dorbach',dem:'dortmund'},hagen2:{data:HAG2,label:'Hagfeld',surf:'hagen2',btn:'Hagfeld',nhn0:HAG2.nhn0,place:'Hagfeld',dem:'hagen2'},iserlohn2:{data:ISE2,label:'Isebrink',surf:'iserlohn2',btn:'Isebrink',nhn0:ISE2.nhn0,place:'Isebrink',dem:'iserlohn2'},alpen:{data:ALP,label:'Sölden',surf:'alpen',btn:'Sölden',nhn0:ALP.nhn0,place:'Sölden',dem:'alpen',alp:true},iceland:{data:ICE,label:'Iceland',surf:'iceland',btn:'Iceland',nhn0:ICE.nhn0,place:'Hengill',dem:'iceland',alp:true,isl:true}};
+const ROUTES={tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW.nhn0,place:'Bergkamen',dem:'miworu'},wuppertal2:{data:WUP2,label:'Whopperthal',surf:'wuppertal2',btn:'Whopperthal',nhn0:WUP2.nhn0,place:'Whopperthal',dem:'wuppertal'},hagen:{data:HAG,label:'Hagmoor',surf:'hagen',btn:'Hagmoor',nhn0:HAG.nhn0,place:'Hagmoor',dem:'hagen'},iserlohn:{data:ISE,label:'Isehorst',surf:'iserlohn',btn:'Isehorst',nhn0:ISE.nhn0,place:'Isehorst',dem:'iserlohn'},ibenstein:{data:IBE,label:'Bad Ibenstein',surf:'ibenstein',btn:'Bad Ibenstein',nhn0:IBE.nhn0,place:'Bad Ibenstein',dem:'ibenstein'},deikamm:{data:DEI,label:'Deikamm',surf:'deikamm',btn:'Deikamm',nhn0:DEI.nhn0,place:'Deikamm',dem:'deikamm'},hemer:{data:HEM,cut:[[6391,6489]],label:'Hemstein',surf:'hemer',btn:'Hemstein',nhn0:HEM.nhn0,place:'Hemstein',dem:'hemer'},buellberg:{merge:true,data:BUE,label:'Bölkamp',surf:'buellberg',btn:'Bölkamp',nhn0:BUE.nhn0,place:'Bölkamp',dem:'buellberg'},dortmund:{data:DOR,label:'Dorbach',surf:'dortmund',btn:'Dorbach',nhn0:DOR.nhn0,place:'Dorbach',dem:'dortmund'},hagen2:{data:HAG2,label:'Hagfeld',surf:'hagen2',btn:'Hagfeld',nhn0:HAG2.nhn0,place:'Hagfeld',dem:'hagen2'},iserlohn2:{data:ISE2,label:'Isebrink',surf:'iserlohn2',btn:'Isebrink',nhn0:ISE2.nhn0,place:'Isebrink',dem:'iserlohn2'},alpen:{data:ALP,label:'Sölden',surf:'alpen',btn:'Sölden',nhn0:ALP.nhn0,place:'Sölden',dem:'alpen',alp:true},iceland:{data:ICE,label:'Iceland',surf:'iceland',btn:'Iceland',nhn0:ICE.nhn0,place:'Hengill',dem:'iceland',alp:true,isl:true}};
 let RKEY=new URLSearchParams(location.search).get('route');
 let PAYWALL=null;   // gewuenschte, noch gesperrte Strecke: es startet MIWORU und das Freischalt-Fenster oeffnet sich
 if(LOCKED.indexOf(RKEY)>=0&&!(await checkPass())){PAYWALL=RKEY;RKEY=null;}
@@ -114,7 +114,12 @@ const SEG=2,NHN0=(RT.nhn0!==undefined)?RT.nhn0:55.8;
 const raw=[];
 // Mittwochsrunde: GPX-Punkte (2 m Raster), x = Ost, z = -Nord, y = Höhe über Halden-Nullpunkt
 function buildRouteRaw(){
-  const P=MITT.pts;
+  let P=MITT.pts;
+  if(RT.cut){   // Stichstrecken (hin und zurueck auf derselben Linie) herausnehmen: Punktbereiche [von,bis] entfallen, Belag-Liste entsprechend
+    const keep=i=>!RT.cut.some(c=>i>=c[0]&&i<=c[1]);
+    if(Array.isArray(SURF_RAW)){const S2=SURF_RAW.filter((v,i)=>keep(i));SURF_RAW.length=0;for(const v of S2)SURF_RAW.push(v);}
+    P=P.filter((v,i)=>keep(i));
+  }
   for(let i=0;i<P.length;i++)raw.push({x:P[i][0],z:-P[i][1],y:Math.max(0,P[i][2]-NHN0),sec:1});
   const n=raw.length;
   for(let pass=0;pass<10;pass++){          // GPS-Zittern glätten
