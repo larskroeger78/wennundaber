@@ -520,7 +520,7 @@ const QE=()=>quality>1?3:1;   // Mittel und Hoch teilen die Aufloesung/Sichtweit
 function applyQ(){
   const dpr=window.devicePixelRatio||1;
   renderer.setPixelRatio([0,Math.min(dpr,0.7),Math.min(dpr,1.25),IOSX?Math.min(dpr,1.5):Math.max(Math.min(dpr,2),1.5)][QE()]*DRS);   // Niedrig bewusst weich, Hoch mit Supersampling
-  scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?(MOON?1.35:1.7):1)*((RT&&RT.alp)?0.32:1)*(1+SEA.win.value*0.7);                                  // Niedrig: naeher Dunst, spart Fernsicht
+  scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?(MOON?1.35:1.7):1)*((RT&&RT.alp)?0.32:(RT&&RT.mad)?1.5:1)*(1+SEA.win.value*0.7);                                  // Niedrig: naeher Dunst, spart Fernsicht
   sun.castShadow=quality>1&&!NIGHT&&WX!==2;if(NT.lamp)NT.lamp.castShadow=NIGHT&&quality>1;if(GRS)GRS.visible=quality>1;                                                       // Niedrig: keine Schatten, kein Gras
   const sz=[0,1024,2048,IOSX?2048:4096][QE()];
   if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
@@ -805,7 +805,7 @@ function applySun(force){
      scene.fog.color.setRGB(h3[0],h3[1],h3[2]);scene.background=scene.background&&scene.background.isColor?new THREE.Color(h3[0],h3[1],h3[2]):scene.background;
      sun.intensity*=1-0.62*oc;hemi.intensity*=1+0.16*oc;if(oc>0.6)sun.castShadow=false;}}
   if(MW)nightSky(u);
-  scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?(MOON?1.35:1.7):1)*((RT&&RT.alp)?0.32:1)*(1+SEA.win.value*0.7);
+  scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?(MOON?1.35:1.7):1)*((RT&&RT.alp)?0.32:(RT&&RT.mad)?1.5:1)*(1+SEA.win.value*0.7);
   {let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}GF.value.y=mn+(mx-mn)*0.35+5;GF.value.z=20;
    GF.value.x=((NIGHT?(MOON?(NOIR?0.25:0.6):0.2):(H<0?0.85:0.3)*(1-sstep(2,22,deg)))*(TODM===2?0:1))*(WX===1?0.4:1)+SEA.win.value*0.12;}
   window.__sun={alt:deg,az:A*180/Math.PI,utc:utc};
@@ -969,6 +969,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
           let lit=mix3(cLeaf,cNeedle,clamp(conif+(n2-0.5)*0.8,0,1));lit=mix3(lit,cMoss,sstep(0.6,0.75,n1)*0.55);const kk=0.8+0.4*fbm(x/0.9,z/0.9);lit=[lit[0]*kk,lit[1]*kk,lit[2]*kk];
           const lt=lightF(x,z),n3=fbm(x/1.6+2,z/1.6+7);   // Schatten: dunkle, dicke Streu (Laub/Nadeln in Schichten, dazwischen nackte Erde); Licht: Moos und Gras
           lit=mix3(lit,cSoil,sstep(0.55,0.75,n3)*0.5*(1-lt));
+          if(RT&&RT.mad){lit=mix3(lit,L3(0x2c2a1f),0.45);lit=mix3(lit,L3(0x3f6b2a),sstep(0.45,0.7,n1)*0.6);}   // Lorbeerwald: dunkler Boden, leuchtend gruenes Moos und Farn
           const dk=0.6+0.4*lt;lit=[lit[0]*dk,lit[1]*dk,lit[2]*dk];
           lit=mix3(lit,mix3(cMoss,cGrassA,fbm(x/5+1,z/5+3)),lt*0.3);
           c=mix3(c,lit,Math.min(1,fd*1.05));M[vi]=Math.min(M[vi],1-0.7*fd);}
@@ -1185,7 +1186,8 @@ function ribbon(i0,i1,wScale,mat,vLen,lift){
 }
 const asphaltMat=new THREE.MeshStandardMaterial({map:texAsphalt,vertexColors:true,transparent:true,depthWrite:false,roughness:0.85,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});seaPatch(asphaltMat,'asp',false);
 applyPhoto(asphaltMat,'asphalt_02',1,2,{arm:true,color:new THREE.Color(1.1,1.1,1.1)});
-const trailMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});seaPatch(trailMat,'trl',false);wetReg(trailMat);
+const trailMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});if(RT&&RT.mad)trailMat.color=new THREE.Color(0xd9a58a);   // Madeira: Trails aus terrakottafarbenem Lehm und dunkler Vulkanerde
+seaPatch(trailMat,'trl',false);wetReg(trailMat);
 if(RT&&RT.isl){   // Island: kein Foto, sondern ungleichmaessiger grauer Basaltkies; Spur wirkt wie ein ausgetretener Pfad, nicht wie eine Strasse
   const T=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#4f4a44';g.fillRect(0,0,w,h);speckle(g,w,h,5200,['#3a3631','#5d574f','#6b645a','#2f2c28','#7a7266','#4a443d','#5a4a3c'],1,4);speckle(g,w,h,260,['#8a8174','#262320','#6c5a48'],3,7);},true);
   T.repeat.set(1,2.4);trailMat.map=T;trailMat.color.setRGB(1.1,1.08,1.05);trailMat.roughness=1;
