@@ -1,6 +1,6 @@
 // Freischaltung der Strecken (alles ausser MIWORU): Token vom Server, lokal gemerkt.
 // Die Pruefung geschieht auf dem Server (api/verify); hier liegt nur die Anbindung.
-export const LOCKED = ['wuppertal2', 'hagen', 'hagen2', 'iserlohn', 'iserlohn2', 'ibenstein', 'deikamm', 'hemer', 'buellberg', 'dortmund', 'witberg', 'alpen', 'iceland', 'tweed', 'davos1', 'davos2'];
+export const LOCKED = ['wuppertal2', 'hagen', 'hagen2', 'iserlohn', 'iserlohn2', 'ibenstein', 'deikamm', 'hemer', 'buellberg', 'dortmund', 'witberg', 'alpen', 'iceland', 'tweed', 'davos1', 'davos2', 'madeira'];
 const K = 'miworu_unlock', KV = 'miworu_unlock_ok', DAYS30 = 30 * 864e5;
 
 const ls = {
