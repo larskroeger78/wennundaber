@@ -123,12 +123,17 @@ export class Trainer {
       this.canControl = false;
       // Wahoo-Eigenprotokoll (KICKR, wenn FTMS fehlt, z.B. in Bluefy/iOS): Dienst A026EE01, Steuerpunkt A026E005
       try {
-        let ws = null; try { ws = await srv.getPrimaryService(WAHOO_SVC); } catch (_) {}
-        if (!ws) { const lst = await srv.getPrimaryServices(); ws = lst.find(x => /ee01/i.test(x.uuid)) || null; }   // Bluefy: Suche ueber die Liste
-        if (!ws) throw new Error('Wahoo-Dienst nicht gefunden');
-        let wc = null; try { wc = await ws.getCharacteristic(WAHOO_CP); } catch (_) {}
-        if (!wc) { const cl = await ws.getCharacteristics(); DIAG.add('Wahoo-Merkmale: ' + cl.map(c => c.uuid).join(', ')); wc = cl.find(c => /e005/i.test(c.uuid)) || null; }
-        if (!wc) throw new Error('Wahoo-Steuerpunkt nicht gefunden');
+        let wc = null;
+        const lst = await srv.getPrimaryServices();
+        for (const sv of lst) {   // Bluefy: alle Wahoo-Dienste (A026EExx) durchsuchen und Merkmale samt Eigenschaften ins Protokoll schreiben
+          if (!/^a026ee/i.test(sv.uuid)) continue;
+          try {
+            const cl = await sv.getCharacteristics();
+            DIAG.add('Wahoo-Dienst ' + sv.uuid.slice(0, 8) + ': ' + cl.map(c => c.uuid.slice(0, 8) + '[' + Object.keys(c.properties || {}).filter(k => c.properties[k]).join('+') + ']').join(', '));
+            if (!wc) wc = cl.find(c => /^a026e005/i.test(c.uuid)) || null;
+          } catch (e) { DIAG.add('Wahoo-Dienst ' + sv.uuid.slice(0, 8) + ' Merkmale nicht lesbar: ' + (e && e.message || e)); }
+        }
+        if (!wc) throw new Error('Wahoo-Steuerpunkt (E005) nicht gefunden');
         wc.addEventListener('characteristicvaluechanged', e => DIAG.add('Wahoo-Antwort: ' + hex(e.target.value) + '  (01 <Befehl> 01 = ok)'));
         await wc.startNotifications().catch(e => DIAG.add('Wahoo startNotifications FEHLER: ' + (e && e.message || e)));
         this.ctrl = wc; this.wahoo = true;
