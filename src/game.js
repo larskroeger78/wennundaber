@@ -317,7 +317,7 @@ const CAN=(()=>{if(!CAN_RAW)return null;
 const OSM=!CUS?OSM_RAW:null;
 // Amtliche 3D-Gebaeude LoD2 (npm run lod2 -- <strecke>): echte Dachformen und Hoehen, ersetzen die OSM-Gebaeude
 const LOD2=!CUS&&OSM?LOD2_RAW:null;
-const LUC=4,LW=OSM?Math.ceil((FG.nx-1)*FG.G/LUC)+2:0,LH=OSM?Math.ceil((FG.nz-1)*FG.G/LUC)+2:0;
+const LUC=(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?4*Math.min(2,Math.max(1,Math.ceil(Math.sqrt(((FG.nx-1)*FG.G/4)*((FG.nz-1)*FG.G/4)/2.7e6)))):4,LW=OSM?Math.ceil((FG.nx-1)*FG.G/LUC)+2:0,LH=OSM?Math.ceil((FG.nz-1)*FG.G/LUC)+2:0;
 const LU=OSM?{K:new Float32Array(LW*LH),FD:new Float32Array(LW*LH),OP:new Float32Array(LW*LH),UR:new Float32Array(LW*LH),WA:new Float32Array(LW*LH),B:new Uint8Array(LW*LH)}:null;
 if(LU){
   const CLS=new Uint8Array(LW*LH);
@@ -951,7 +951,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
   return f;
 }
 (function buildTerrain(){
-  const G=4,X0=FG.ox,Z0=FG.oz;
+  const V4=(FG.nx-1)*FG.G/4*((FG.nz-1)*FG.G/4),G=IOSX?4*Math.max(1,Math.ceil(Math.sqrt(V4/2.7e6))):4,X0=FG.ox,Z0=FG.oz;   // iPhone: grosse Gelaendeflaechen (Davos, Madeira, Wales: 8-19 Mio. Netzpunkte bei 4 m) gröber vernetzen, sonst sprengt der Speicher; Sölden (2,6 Mio.) bleibt bei 4 m
   const nx=Math.floor((FG.nx-1)*FG.G/G),nz=Math.floor((FG.nz-1)*FG.G/G),VX=nx+1,VZ=nz+1;
   const dopM=new Float32Array(VX*VZ).fill(1),pos=new Float32Array(VX*VZ*3),col=new Float32Array(VX*VZ*3),col2=new Float32Array(VX*VZ*3),uv=new Float32Array(VX*VZ*2);
   const put=(x,z,P,C,C2,U,M,vi)=>{
@@ -1464,7 +1464,9 @@ window.__roadPts=RDN;
   const thin=new Map(),tk=(x,z)=>Math.floor(x/6)+','+Math.floor(z/6);   // Laserscan-Baeume sind duenn gesaet: Luecken im OSM-Wald auffuellen
   if(CAN)trees.forEach(t=>{thin.set(tk(t.x,t.z),1);});
   if(LU){       // Wälder aus OpenStreetMap auch abseits der Strecke
+    const NEARTR=(IOSX&&((FG.nx-1)*FG.G/4)*((FG.nz-1)*FG.G/4)>2.7e6)?(()=>{const q=new Set();for(let i=0;i<=N;i+=8){const cx=Math.floor(PX[i]/100),cz=Math.floor(PZ[i]/100);for(let a=-7;a<=7;a++)for(let b=-7;b<=7;b++)q.add((cx+a)*100000+(cz+b));}return q;})():null;   // iPhone: bei Riesenstrecken Waldbaeume nur im 700-m-Streifen um die Strecke erzeugen (sonst Millionen Objekte -> Speicher)
     for(let gx=FG.ox+20;gx<FG.ox+(FG.nx-1)*FG.G-20;gx+=7)for(let gz=FG.oz+20;gz<FG.oz+(FG.nz-1)*FG.G-20;gz+=7){
+      if(NEARTR&&!NEARTR.has(Math.floor(gx/100)*100000+Math.floor(gz/100)))continue;
       const x=gx+(rnd()-0.5)*6,z=gz+(rnd()-0.5)*6,f=lu(LU.FD,x,z);
       if(f<0.15||rnd()>Math.min(1,f*1.1))continue;
       if(nearest(allHash,x,z)&&nD<(CAN?14:70))continue;
