@@ -2958,10 +2958,10 @@ let HM=90;
 const ov=document.getElementById('overlay');
 function mineHtml(wiz){   // Streckenliste (wiz: im Start-Assistenten, aktuelle Strecke = "gewaehlt", alle anderen "Waehlen"): feste Strecken + eigene GPX-Strecken (Zusatzstrecken)
   const cur=(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');
-  const base=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['witberg','Witberg'],['alpen','Sölden'],['iceland','Iceland'],['davos1','Chörbschhorn'],['davos2','Alps Epic'],['madeira','Madeira'],['lombo','Lombo da Velha'],['dyfi','Dyfi Valley']];
+  const base=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['witberg','Witberg'],['alpen','Sölden'],['iceland','Iceland'],['davos1','Chörbschhorn'],['davos2','Alps Epic'],['madeira','Madeira'],['lombo','Lombo da Velha']];
   const RS={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],witberg:['41,0',1000],alpen:['44,6',3700],iceland:['19,1',983],davos1:['29,5',1166],davos2:['47,5',1522],madeira:['45,8',1250],lombo:['4,9',120],dyfi:['35,1',760]};   // km und Hoehenmeter wie im Startbild (nach Aenderung einer Strecke neu auslesen)
   const rs=k=>RS[k]?'<small>'+RS[k][0]+' km · '+RS[k][1]+' hm</small>':'';
-  const REG=[['Ruhrgebiet',['tour2','dortmund','buellberg','witberg']],['Sauerland & Bergisches Land',['wuppertal2','hagen','hagen2','iserlohn','iserlohn2','hemer']],['Niedersachsen',['ibenstein','deikamm']],['Alpen',['alpen']],['Island',['iceland']],['Schweiz',['davos1','davos2']],['Madeira',['madeira','lombo']],['Wales',['dyfi']]];
+  const REG=[['Ruhrgebiet',['tour2','dortmund','buellberg','witberg']],['Sauerland & Bergisches Land',['wuppertal2','hagen','hagen2','iserlohn','iserlohn2','hemer']],['Niedersachsen',['ibenstein','deikamm']],['Alpen',['alpen']],['Island',['iceland']],['Schweiz',['davos1','davos2']],['Madeira',['madeira','lombo']]];
   const VID={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};   // Trail-Videos: Schluessel = Route, Wert = Videodatei
   const nm={};base.forEach(b=>nm[b[0]]=b[1]);
   if(window.__regIdx===undefined){const ci=REG.findIndex(r=>r[1].indexOf(cur)>=0);window.__regIdx=ci>=0?ci:0;}
@@ -3167,7 +3167,7 @@ function menu(title,sub){
   if(!paused&&!window.__classic){wizard();return;}
   const km=(TOTAL/1000).toFixed(1).replace('.',',');
   const curK=(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');
-  const RLST=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['witberg','Witberg'],['alpen','Sölden'],['iceland','Iceland'],['davos1','Chörbschhorn'],['davos2','Alps Epic'],['madeira','Madeira'],['lombo','Lombo da Velha'],['dyfi','Dyfi Valley']];
+  const RLST=[['tour2','MIWORU'],['wuppertal2','Whopperthal'],['hagen','Hagmoor'],['hagen2','Hagfeld'],['iserlohn','Isehorst'],['iserlohn2','Isebrink'],['ibenstein','Bad Ibenstein'],['deikamm','Deikamm'],['hemer','Hemstein'],['buellberg','Bölkamp'],['dortmund','Dorbach'],['witberg','Witberg'],['alpen','Sölden'],['iceland','Iceland'],['davos1','Chörbschhorn'],['davos2','Alps Epic'],['madeira','Madeira'],['lombo','Lombo da Velha']];
   const rnm=String(RT.label).replace(/<[^>]*>/g,'').trim();
   const oi=(id,lab,val,on,ex)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"'+(ex||'')+'><b>'+lab+'</b>'+(val?'<small>'+val+'</small>':'')+'</button>';
   const nC=click.devs.filter(x=>!x.lost).length;
