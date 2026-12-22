@@ -43,6 +43,7 @@ const ROUTES={tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW
 let RKEY=new URLSearchParams(location.search).get('route');
 let PAYWALL=null;   // gewuenschte, noch gesperrte Strecke: es startet MIWORU und das Freischalt-Fenster oeffnet sich
 if(LOCKED.indexOf(RKEY)>=0&&!(await checkPass())){PAYWALL=RKEY;RKEY=null;}
+const AUTOR=!RKEY&&!PAYWALL;   // Startseite ohne gewaehlte Strecke: Hintergrund ist ein Standbild (kein Dauerflug)
 if(!RKEY&&!PAYWALL){const _pool=['tour2','iserlohn','buellberg'];RKEY=_pool[Math.floor(Math.random()*_pool.length)];}   // Startbild: ohne ?route= fliegt die Kamera ueber eine zufaellige Strecke (ohne Support-Zugang nur die freie)   // Startbild ohne gewaehlte Strecke: nur leichte Strecken (2,9-5,2 MB), nicht mehr zufaellig Witberg (57 MB) - sonst lud das Menue schon eine Riesenstrecke
 const RT=ROUTES[RKEY]||ROUTES.tour2;
 const MITT=RT.data;
@@ -3217,7 +3218,7 @@ function menu(title,sub){
     const VIDR={};
     const RGN={tour2:'Ruhrgebiet',dortmund:'Ruhrgebiet',witberg:'Ruhrgebiet',buellberg:'Ruhrgebiet',wuppertal2:'Bergisches Land',hagen:'Sauerland',hagen2:'Sauerland',iserlohn:'Sauerland',iserlohn2:'Sauerland',hemer:'Sauerland',ibenstein:'Niedersachsen',deikamm:'Niedersachsen',alpen:'Alpen',iceland:'Island',davos1:'Schweiz',davos2:'Schweiz',madeira:'Madeira',lombo:'Madeira',dyfi:'Wales'};
     const CHR=k=>['tour2','dortmund','hagen','hagen2'].indexOf(k)>=0?'Wurzeln':k==='hemer'?'Steine':'Gemischt';
-    const steps=['name','route','amb','hub'].concat(BK?['tod']:[],['diff','mode','dev']),L=steps.length-1;   // Geraete verbinden ist die letzte Tafel (mit Start); die frueher doppelte Abschluss-Tafel 'Bereit' entfaellt
+    const steps=['name','amb','hub','diff','route','dev'],L=steps.length-1;   // Geraete verbinden ist die letzte Tafel (mit Start); die frueher doppelte Abschluss-Tafel 'Bereit' entfaellt
     const connHtml=()=>{const nC=click.devs.filter(x=>!x.lost).length;   // Kopplungsstatus aller Geraete gesammelt (Schritt "Geraete" und Abschluss)
       const it=(id,on,a,b)=>'<button id="'+id+'" class="nl-o'+(on?' sel':'')+'"><b>'+a+'</b>'+(b?'<small>'+b+'</small>':'')+'</button>';
       const tr=trainer.connected?it('trn2',1,'Trainer verbunden',trainer.name):it('trn2',0,'Trainer koppeln','')+it('trn3',0,'Dein Trainer wird nicht angezeigt?','alle Bluetooth-Geräte anzeigen');
@@ -3237,7 +3238,7 @@ function menu(title,sub){
       document.getElementById('rsgo').onclick=()=>{WIZ.resumeDone=true;WIZ.init=true;WIZ.step=999;WIZ.ret=false;R2();};   // direkt zur letzten Tafel (Geraete verbinden, Start), nicht durch die Einrichtung
       document.getElementById('rsnew').onclick=()=>{PICK=null;clearProg();WIZ.resumeDone=true;R2();};
       return;}
-    if(!WIZ.init){WIZ.init=true;if(WIZ.done){WIZ.step=1;WIZ.ret=true;}else{WIZ.step=0;WIZ.ret=false;}}
+    if(!WIZ.init){WIZ.init=true;if(WIZ.done){WIZ.step=steps.indexOf('route');WIZ.ret=true;}else{WIZ.step=0;WIZ.ret=false;}}
     if(WIZ.step<0||WIZ.step>L)WIZ.step=L;
     const id=steps[WIZ.step],R=()=>wizard();
     const go=n=>{WIZ.rk=null;WIZ.step=Math.max(0,Math.min(L,n));R();};
@@ -3246,10 +3247,16 @@ function menu(title,sub){
     const T=(arr,sel,rows)=>'<div class="nl-list" style="--rows:'+(rows||(arr.length<=5?arr.length:Math.ceil(arr.length/2)))+'">'+arr.map(o=>'<button class="nl-o'+(String(o[0])===String(sel)?' sel':'')+'" data-k="'+o[0]+'"><b>'+o[2]+'</b>'+(o[3]?'<small>'+o[3]+'</small>':'')+'</button>').join('')+'</div>';
     const tilePick=fn=>document.querySelectorAll('.nl-o').forEach(b=>b.onclick=()=>{fn(b.getAttribute('data-k'));document.querySelectorAll('.nl-o').forEach(x=>x.classList.toggle('sel',x===b));setTimeout(adv,260);});
     let q='',s='',body='',info='',bind=()=>{},nextOk=null;
-    if(id==='name'){q='Wie heißt du';s='Ein Spitzname genügt. Er erscheint bei Crewfahrten.';
-      body='<input id="wzn" class="nl-in" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dein Name" aria-label="Dein Name" value="'+NAME+'"><div class="nl-err" id="wzm"></div>';
-      bind=()=>{const i=document.getElementById('wzn');kk(i);i.oninput=()=>setName(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>i.focus(),60);};
-      nextOk=()=>{setName(document.getElementById('wzn').value);if(NAME)return true;document.getElementById('wzm').textContent='Bitte gib einen Namen ein';return false;};}
+    if(id==='name'){q='Wie heißt du';const grp=WIZ.grp||!!GRP_CODE;s=grp?'Alle aus deiner Crew geben denselben Crewnamen ein und wählen dieselbe Strecke.':'Ein Spitzname genügt. Er erscheint bei Crewfahrten.';
+      body='<input id="wzn" class="nl-in" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dein Name" aria-label="Dein Name" value="'+NAME+'"><div class="nl-err" id="wzm"></div>'+
+        '<div style="margin-top:4vh">'+T([['solo','','Allein'],['grp','','Crew']],grp?'grp':'solo',2)+'</div>'+(grp?'<input id="wzg" class="nl-in" style="font-size:min(5vh,3.2vw);margin-top:1.6vh" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Crewname" aria-label="Crewname" value="'+GRP_CODE+'"><div class="nl-err" id="wzm2"></div>':'');
+      bind=()=>{const i=document.getElementById('wzn');kk(i);i.oninput=()=>setName(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};if(!grp)setTimeout(()=>i.focus(),60);
+        document.querySelectorAll('.nl-o').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-k');setName(i.value);
+          if(k==='solo'){WIZ.grp=false;GRP_CODE='';try{localStorage.setItem('miworu_group','');}catch(_){}grpJoin();if(grp)R();else document.querySelectorAll('.nl-o').forEach(x=>x.classList.toggle('sel',x===b));}
+          else{WIZ.grp=true;if(!grp)R();}});
+        const gi=document.getElementById('wzg');if(gi){kk(gi);gi.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('wzn2').click();};setTimeout(()=>gi.focus(),60);}};
+      nextOk=()=>{setName(document.getElementById('wzn').value);if(!NAME){document.getElementById('wzm').textContent='Bitte gib einen Namen ein';return false;}
+        const gi=document.getElementById('wzg');if(!gi)return true;const c=gi.value.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);if(!c){document.getElementById('wzm2').textContent='Bitte gib einen Crewnamen ein, nur Buchstaben und Zahlen';return false;}GRP_CODE=c;try{localStorage.setItem('miworu_group',c);}catch(_){}grpJoin();return true;};}
     else if(id==='route'){q='Wähle deine Strecke';const rk=WIZ.rk||cur,rs=RSTAT[rk];
       body='<div class="nl-list" style="--rows:7">'+RORD.map(k=>{const lk=LOCKED.indexOf(k)>=0&&!hasPass();return '<button class="nl-o'+(k===rk?' sel':'')+(lk?' lock':'')+'" data-rk="'+k+'">'+(VIDR[k]?'<span class="nl-pi" data-video="'+VIDR[k]+'" role="button" aria-label="Video abspielen"></span>':'')+'<b>'+RNM[k]+'</b>'+(lk?'<small>gesperrt</small>':'')+'</button>';}).join('')+'</div>';
       const infoOf=k=>{const r=RSTAT[k];return '<div>'+(r?'<span>'+r[0]+' km</span><span>'+r[1]+' hm</span>':'')+'</div><div><span>'+(RGN[k]||'')+'</span><span>'+CHR(k)+'</span></div>';};
@@ -3264,9 +3271,13 @@ function menu(title,sub){
         inf.onmouseenter=()=>clearTimeout(hT);};
       nextOk=()=>{const r=WIZ.rk||cur;if(r===cur)return true;   // Strecke wechseln = Seite neu laden (neuer Hintergrund); der Assistent macht danach beim naechsten Schritt weiter
         wizSave({done:WIZ.done,step:WIZ.ret?-1:WIZ.step+1,ret:WIZ.ret});releaseBle();setTimeout(()=>{location.href=location.pathname+'?route='+r;},450);return false;};}
-    else if(id==='amb'){q='Wähle das Ambiente';
+    else if(id==='amb'){q=BK?'Ambiente und Tageszeit':'Wähle das Ambiente';
       const A=[['live','','Live-Wetter'],['sunny','','Sonnig'],['fix','','Regen'],['storm','','Gewitter'],['aut','','Herbst'],['snow','','Schnee']];if(MW)A.push(['moon','','Mondschein'],['noir','','Schwarzweiß']);
-      body=T(A,wxKey(),4);bind=()=>tilePick(k=>{for(let i=0;i<10&&wxKey()!==k;i++)cycleWX();});}
+      const TD=BK?'<div id="wzt">'+T(TODN.map((n,i)=>[i,'',n,'']),TODM,TODN.length)+'</div>':'';
+      body='<div style="display:flex;gap:min(6vw,110px);align-items:flex-end"><div id="wza">'+T(A,wxKey(),A.length)+'</div>'+TD+'</div>';
+      bind=()=>{const grp=(sel,fn)=>document.querySelectorAll(sel+' .nl-o').forEach(b=>b.onclick=()=>{fn(b.getAttribute('data-k'));document.querySelectorAll(sel+' .nl-o').forEach(x=>x.classList.toggle('sel',x===b));});   // beide Gruppen auf einer Tafel, Weiter-Knopf statt Auto-Sprung
+        grp('#wza',k=>{for(let i=0;i<10&&wxKey()!==k;i++)cycleWX();});if(BK)grp('#wzt',k=>todSet(+k));};
+      nextOk=()=>true;}
     else if(id==='hub'){q='Freilaufgeräusch';s='Weniger Zähne klingen gröber und klickernder, 72 ist das feine Surren.';
       body=T([[0,'','Aus'],[16,'','16 Zähne'],[32,'','32 Zähne'],[56,'','56 Zähne'],[72,'','72 Zähne']],AUDIO.hub||0);
       bind=()=>tilePick(k=>{for(let i=0;i<6&&(AUDIO.hub||0)!==+k;i++)AUDIO.cycleHub();});}
@@ -3568,7 +3579,7 @@ function render(dt,now){
     if(SPD>0.02){camera.position.x+=(Math.random()-0.5)*0.004*SPD;camera.position.y+=(Math.random()-0.5)*0.004*SPD;camera.position.z+=(Math.random()-0.5)*0.004*SPD;}   // feines Windflattern der Kamera ab 25 km/h
     ctr.set(bx,by,bz);
   }else{
-    const t=now*0.00006+0.6;
+    const t=AUTOR?1.1:now*0.00006+0.6;
     const ox=OR.cx+Math.cos(t)*OR.r,oz=OR.cz+Math.sin(t)*OR.r,gC=gnd(OR.cx,OR.cz),oh=Math.max(OR.h,gnd(ox,oz)+300,gC+330),oly=Math.max(OR.ly,gC+40);   // Hochgebirge: Kamera ueber dem Gelaende, Blick auf die Strecke
     camera.position.set(ox,oh,oz);lookC.set(OR.cx,oly,OR.cz);
     camera.fov=50;camera.updateProjectionMatrix();camInit=false;
@@ -4427,7 +4438,7 @@ function drsTick(dt){if(!running||paused){drsAcc=drsN=0;return;}
   const slow=FPSCAP===30;   // bei 30-fps-Limit liegt die Frame-Zeit ohnehin bei ~33 ms
   if(ft>(slow?0.042:0.029)&&DRS>0.7){DRS=Math.max(0.7,+(DRS-0.1).toFixed(2));applyQ();}else if(ft<(slow?0.0365:0.0185)&&DRS<1){DRS=Math.min(1,+(DRS+0.05).toFixed(2));applyQ();}}
 function loop(now){
-  const idleCap=(!running||paused||st.done)?20:FPSCAP;   // Menue, Pause, Fahrtende: 20 Bilder/s genuegen (spart viel Energie, wenn die App offen bleibt)
+  const idleCap=AUTOR&&!running?3:(!running||paused||st.done)?20:FPSCAP;   // Menue, Pause, Fahrtende: 20 Bilder/s genuegen (spart viel Energie, wenn die App offen bleibt)
   if(idleCap&&now-last<1000/idleCap-3){requestAnimationFrame(loop);return;}   // Bildrate begrenzen (spart Akku und Waerme)
   const el=clamp((now-last)/1000,0,0.25);last=now;   // bis 0,25 s echte Zeit pro Bild: laeuft ein Rechner unter 20 fps, wuerde das Spiel sonst langsamer als die Uhr laufen (Tacho zeigt z. B. 7 km/h, Landschaft bewegt sich wie bei 2)
   const ns=Math.max(1,Math.ceil(el/0.05)),dt=el/ns;
