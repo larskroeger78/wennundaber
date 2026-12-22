@@ -938,7 +938,7 @@ function forestD(x,z){
   {
     let f=sstep(0.05,0.2,routePresence(x,z))*(sstep(0.26,0.42,fbm(x/90+3,z/90+9))*0.7+0.3);
     if(LU)f=lerp(f,Math.min(1,lu(LU.FD,x,z)*(0.92+0.2*sstep(0.25,0.55,fbm(x/30+2,z/30+6)))),lu(LU.K,x,z));
-    if(RT&&RT.mad){const el=NHN0+baseH(x,z),lau=sstep(250,600,el)*(1-sstep(1050,1250,el))*(0.5+0.45*fbm(x/60+1,z/60+5)),hea=sstep(1000,1250,el)*(1-sstep(1650,1800,el))*0.75*sstep(0.36,0.55,fbm(x/40+7,z/40+3));return Math.max(f,lau,hea);}   // Madeira: Lorbeerwald am Hang (ca. 350-1500 m), darueber Baumheide-Inseln, nicht nach Hoehe ausgeduennt
+    if(RT&&RT.mad){const el=NHN0+baseH(x,z),lau=sstep(150,450,el)*(1-sstep(780,950,el))*(0.5+0.45*fbm(x/60+1,z/60+5)),hea=sstep(850,1000,el)*(1-sstep(1550,1750,el))*0.2*sstep(0.5,0.68,fbm(x/40+7,z/40+3));return Math.max(f*(1-0.88*sstep(850,1050,el)),lau,hea);}   // Madeira: Lorbeerwald am Hang (ca. 350-1500 m), darueber Baumheide-Inseln, nicht nach Hoehe ausgeduennt
     if(RT&&RT.sco)return f;   // Tweed Valley: Forst reicht bis in die Hoehe
     return f*(1-0.6*sstep(40,66,baseH(x,z)));      // hoch gelegene Stellen offener
   }
