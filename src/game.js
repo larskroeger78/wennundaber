@@ -977,7 +977,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
       if(M[v]<=0.02)continue;
       const s=dopAt(pos[v*3],pos[v*3+2],M[v]<0.9?1:2);if(!s)continue;
       const lt=0.3*col[v*3]+0.59*col[v*3+1]+0.11*col[v*3+2],ld=0.3*s[0]+0.59*s[1]+0.11*s[2]+1e-3,k=Math.max(0.6,Math.min(1.6,lt/ld));
-      const e=mix3([col[v*3],col[v*3+1],col[v*3+2]],[s[0]*k,s[1]*k,s[2]*k],0.55*M[v]);
+      const wD=sstep(0.05,0.17,ld),e=mix3([col[v*3],col[v*3+1],col[v*3+2]],[s[0]*k,s[1]*k,s[2]*k],0.55*M[v]*wD);   // tiefschwarze Schlagschatten im Luftbild (Wald, Haeuser) nicht uebernehmen: sonst dunkle Flecken im Gelaende
       col[v*3]=e[0];col[v*3+1]=e[1];col[v*3+2]=e[2];
       col2[v*3]=Math.min(1.6,e[0]/0.50);col2[v*3+1]=Math.min(1.6,e[1]/0.42);col2[v*3+2]=Math.min(1.6,e[2]/0.20);
     }
@@ -1331,10 +1331,27 @@ const firN=(function(){
 })();
 const birchTrunkMat=new THREE.MeshLambertMaterial({map:texBirch});
 
+// Strassen aus OpenStreetMap (nicht nur die Strecke): auf Fahrbahnen, Wegen und im Wasser stehen keine Baeume, Struempfe oder Steine
+const RDG=new Map();let RDN=0;
+if(typeof OBJ_RAW!=='undefined'&&OBJ_RAW&&OBJ_RAW.lines&&!CUS)OBJ_RAW.lines.forEach(l=>{
+  if(l[0]!=='road')return;const q=l[1],m=l[2]||{},w=m.w||3;if(w<2.4||m.br)return;   // schmale Pfade und Bruecken nicht
+  const r=w/2+0.9;
+  for(let i=0;i+3<q.length;i+=2){const ax=q[i],az=q[i+1],bx=q[i+2],bz=q[i+3],len=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(len/4));
+    for(let t=0;t<=n;t++){const x=ax+(bx-ax)*t/n,z=az+(bz-az)*t/n,k=Math.floor(x/6)*100003+Math.floor(z/6);let L=RDG.get(k);if(!L)RDG.set(k,L=[]);L.push(x,z,r);RDN++;}}
+});
+function roadNear(x,z){
+  if(!RDN)return false;const cx=Math.floor(x/6),cz=Math.floor(z/6);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=RDG.get((cx+a)*100003+cz+b);if(!L)continue;
+    for(let i=0;i<L.length;i+=3){const dx=x-L[i],dz=z-L[i+1];if(dx*dx+dz*dz<L[i+2]*L[i+2])return true;}}
+  return false;
+}
+window.__roadPts=RDN;
 (function plant(){
   const trees=[],bushes=[],tufts=[];
   function clearOf(x,z,extra){
     if(inBuilding(x,z))return false;
+    if(roadNear(x,z))return false;
+    if(LU&&lu(LU.WA,x,z)>0.4)return false;
     if(!nearest(allHash,x,z))return true;
     const lim=SURF[nI]===2?HW[nI]+0.9+extra:FLAT[nI]+1+extra;
     return nD>lim;
@@ -1841,7 +1858,7 @@ if(SPEC==='fir'||MIXF)trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=
 
 // ================= Bergkamen: Waldausstattung (Totholz, Baumstuempfe, Holzstapel, Hochsitze) und Spurrillen =================
 if(MW){
-  const clearOf=(x,z,extra)=>{if(inBuilding(x,z))return false;if(!nearest(allHash,x,z))return true;return nD>HW[nI]+0.9+extra;};
+  const clearOf=(x,z,extra)=>{if(inBuilding(x,z)||roadNear(x,z))return false;if(!nearest(allHash,x,z))return true;return nD>HW[nI]+0.9+extra;};
   const LG=[],ST=[],BRN=[],lc=new THREE.Color(),DM=new THREE.Object3D();
   let lastPile=-1e9,lastHs=-1e9;const piles=[],hochs=[];
   for(let i=6;i<N-6;i+=1){
