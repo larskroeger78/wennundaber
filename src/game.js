@@ -939,7 +939,7 @@ function forestD(x,z){
   {
     let f=sstep(0.05,0.2,routePresence(x,z))*(sstep(0.26,0.42,fbm(x/90+3,z/90+9))*0.7+0.3);
     if(LU)f=lerp(f,Math.min(1,lu(LU.FD,x,z)*(0.92+0.2*sstep(0.25,0.55,fbm(x/30+2,z/30+6)))),lu(LU.K,x,z));
-    if(RT&&RT.mad){const el=NHN0+baseH(x,z),lau=sstep(150,450,el)*(1-sstep(780,950,el))*(0.5+0.45*fbm(x/60+1,z/60+5)),hea=sstep(850,1000,el)*(1-sstep(1550,1750,el))*0.2*sstep(0.5,0.68,fbm(x/40+7,z/40+3));return 0.08*Math.max(f*(1-0.88*sstep(850,1050,el)),lau,hea);}   // Madeira: Lorbeerwald am Hang (ca. 350-1500 m), darueber Baumheide-Inseln, nicht nach Hoehe ausgeduennt
+    if(RT&&RT.mad){const el=NHN0+baseH(x,z),lau=sstep(150,450,el)*(1-sstep(780,950,el))*(0.5+0.45*fbm(x/60+1,z/60+5)),hea=sstep(850,1000,el)*(1-sstep(1550,1750,el))*0.2*sstep(0.5,0.68,fbm(x/40+7,z/40+3));if(RT.dem==='lombo'&&el<1010)return Math.max(f*0.85,(1-sstep(930,1010,el))*(0.55+0.4*fbm(x/45+3,z/45+9)));return 0.08*Math.max(f*(1-0.88*sstep(850,1050,el)),lau,hea);}   // Lombo da Velha: unten (Prazeres) Eukalyptus-Waldstrecke mit Wurzeln, oben offenes Weideland   // Madeira: Lorbeerwald am Hang (ca. 350-1500 m), darueber Baumheide-Inseln, nicht nach Hoehe ausgeduennt
     if(RT&&RT.sco)return f;   // Tweed Valley: Forst reicht bis in die Hoehe
     return f*(1-0.6*sstep(40,66,baseH(x,z)));      // hoch gelegene Stellen offener
   }
@@ -1189,7 +1189,8 @@ function ribbon(i0,i1,wScale,mat,vLen,lift){
 }
 const asphaltMat=new THREE.MeshStandardMaterial({map:texAsphalt,vertexColors:true,transparent:true,depthWrite:false,roughness:0.85,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});seaPatch(asphaltMat,'asp',false);
 applyPhoto(asphaltMat,'asphalt_02',1,2,{arm:true,color:new THREE.Color(1.1,1.1,1.1)});
-const trailMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});if(RT&&RT.mad)trailMat.color=new THREE.Color(0xd9a58a);   // Madeira: Trails aus terrakottafarbenem Lehm und dunkler Vulkanerde
+const trailMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});if(RT&&RT.sco)trailMat.color=new THREE.Color(0xa7adb3);   // Wales: Schieferwege (blaugrauer Schiefersplitt)
+if(RT&&RT.mad)trailMat.color=new THREE.Color(0xd9a58a);   // Madeira: Trails aus terrakottafarbenem Lehm und dunkler Vulkanerde
 seaPatch(trailMat,'trl',false);wetReg(trailMat);
 if(RT&&RT.isl){   // Island: kein Foto, sondern ungleichmaessiger grauer Basaltkies; Spur wirkt wie ein ausgetretener Pfad, nicht wie eine Strasse
   const T=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#4f4a44';g.fillRect(0,0,w,h);speckle(g,w,h,5200,['#3a3631','#5d574f','#6b645a','#2f2c28','#7a7266','#4a443d','#5a4a3c'],1,4);speckle(g,w,h,260,['#8a8174','#262320','#6c5a48'],3,7);},true);
@@ -1435,7 +1436,7 @@ window.__roadPts=RDN;
   function addTree(x,z,scale){
     if(RT&&RT.isl)return;   // Island (Hengill): baumlose Vulkanlandschaft, nur Moos, Geroell und Lavafelder
     let alpK=1;if(RT&&RT.alp){const el=NHN0+gnd(x,z);if(el>2260)return;alpK=1-0.55*sstep(1750,2250,el);}   // Alpen: Baumgrenze bei rund 2250 m, darunter werden die Nadelbaeume (Fichte/Zirbe) mit der Hoehe kleiner
-    if(RT&&RT.mad){const el=NHN0+gnd(x,z);if(el>1800)return;if(nearest(allHash,x,z)&&nD<60&&rnd()<0.96)return;alpK=0.62-0.27*sstep(1000,1450,el);}   // Madeira: oberhalb des Lorbeerwalds nur noch niedrige Baumheide, Baumgrenze bei rund 1800 m
+    if(RT&&RT.mad){const el=NHN0+gnd(x,z);const LOW=RT.dem==='lombo'&&el<1010;if(el>1800)return;if(!LOW&&nearest(allHash,x,z)&&nD<60&&rnd()<0.96)return;alpK=LOW?1:0.62-0.27*sstep(1000,1450,el);}   // Madeira: oberhalb des Lorbeerwalds nur noch niedrige Baumheide, Baumgrenze bei rund 1800 m
     if(RT&&RT.sco){const el=NHN0+gnd(x,z);if(el>570)return;alpK=1-0.35*sstep(450,570,el);}   // Tweed Valley: Forst reicht bis rund 570 m, darueber offenes Heidemoor
     let H=(7+rnd()*7)*scale,cw=(3.6+rnd()*3.4)*scale,ch=H*(0.5+rnd()*0.18);
     if(SPEC==='fir'){H=(15+rnd()*11)*scale;cw=(3.2+rnd()*2.0)*scale;ch=Math.max(H*0.25,Math.min(H*(0.84+rnd()*0.08),H-8.3));}   // Nadeln erst ab ca. 8 m Hoehe: man faehrt weit unter den Aesten durch
