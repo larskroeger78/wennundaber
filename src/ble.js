@@ -80,13 +80,13 @@ export class Trainer {
     this.dev = dev; this.srv = srv;
     let ok = false; this.wahoo = false;
     try {
-      let s = null, lastErr = null;
-      for (let a = 0; a < 3 && !s; a++) {   // Bluefy/iOS: die Diensteliste ist direkt nach dem Verbinden manchmal noch leer oder veraltet -> bis zu dreimal mit Pause versuchen
-        try { s = await srv.getPrimaryService(U16(0x1826)); } catch (e) { lastErr = e; DIAG.add('FTMS-Suche Versuch ' + (a + 1) + ' fehlgeschlagen: ' + (e && e.name || '') + ' ' + (e && e.message || e)); await new Promise(r => setTimeout(r, 900)); }
-      }
-      if (!s) {
-        try { const all = await srv.getPrimaryServices(); DIAG.add('Dienste des Trainers: ' + (all.map(x => x.uuid.slice(4, 8)).join(', ') || 'keine')); } catch (e) { DIAG.add('Dienste nicht auslesbar: ' + (e && e.message || e)); }
-        throw lastErr || new Error('FTMS nicht gefunden');
+      let s = null, lastErr = null, all = [];
+      try { s = await srv.getPrimaryService(U16(0x1826)); } catch (e) {
+        lastErr = e; DIAG.add('FTMS-Suche fehlgeschlagen: ' + (e && e.name || '') + ' ' + (e && e.message || e));
+        try { all = await srv.getPrimaryServices(); } catch (e2) { DIAG.add('Dienste nicht auslesbar: ' + (e2 && e2.message || e2)); }
+        DIAG.add('Dienste des Trainers: ' + (all.map(x => x.uuid).join(', ') || 'keine'));
+        s = all.find(x => /1826/.test(x.uuid)) || null;   // Bluefy: Suche ueber die Liste statt ueber die UUID
+        if (!s) throw lastErr;
       }
       const bd = await s.getCharacteristic(U16(0x2ad2));
       bd.addEventListener('characteristicvaluechanged', e => {
@@ -123,8 +123,12 @@ export class Trainer {
       this.canControl = false;
       // Wahoo-Eigenprotokoll (KICKR, wenn FTMS fehlt, z.B. in Bluefy/iOS): Dienst A026EE01, Steuerpunkt A026E005
       try {
-        const ws = await srv.getPrimaryService(WAHOO_SVC);
-        const wc = await ws.getCharacteristic(WAHOO_CP);
+        let ws = null; try { ws = await srv.getPrimaryService(WAHOO_SVC); } catch (_) {}
+        if (!ws) { const lst = await srv.getPrimaryServices(); ws = lst.find(x => /ee01/i.test(x.uuid)) || null; }   // Bluefy: Suche ueber die Liste
+        if (!ws) throw new Error('Wahoo-Dienst nicht gefunden');
+        let wc = null; try { wc = await ws.getCharacteristic(WAHOO_CP); } catch (_) {}
+        if (!wc) { const cl = await ws.getCharacteristics(); DIAG.add('Wahoo-Merkmale: ' + cl.map(c => c.uuid).join(', ')); wc = cl.find(c => /e005/i.test(c.uuid)) || null; }
+        if (!wc) throw new Error('Wahoo-Steuerpunkt nicht gefunden');
         wc.addEventListener('characteristicvaluechanged', e => DIAG.add('Wahoo-Antwort: ' + hex(e.target.value) + '  (01 <Befehl> 01 = ok)'));
         await wc.startNotifications().catch(e => DIAG.add('Wahoo startNotifications FEHLER: ' + (e && e.message || e)));
         this.ctrl = wc; this.wahoo = true;
