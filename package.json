@@ -40,7 +40,8 @@
     "witberg": "npm run terrain -- witberg && npm run osm -- witberg && npm run surfaces -- witberg",
     "strecken": "npm run miworu && npm run hagen && npm run iserlohn && npm run hemer && npm run buellberg && npm run dortmund && npm run witberg",
     "strassen": "node scripts/fetch-strassen.mjs",
-    "hemer-neu": "npm run hemer && npm run objekte -- hemer && npm run lod2 -- hemer && npm run dop -- hemer && npm run canopy -- hemer && npm run dgm1 -- hemer"
+    "hemer-neu": "npm run hemer && npm run objekte -- hemer && npm run lod2 -- hemer && npm run dop -- hemer && npm run canopy -- hemer && npm run dgm1 -- hemer",
+    "dop-max": "node scripts/fetch-dop-tirol.mjs --max"
   },
   "dependencies": {
     "jpeg-js": "^0.4.4",

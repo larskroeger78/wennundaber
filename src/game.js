@@ -406,6 +406,45 @@ scene.fog=new THREE.FogExp2(HORIZON,0.00055);
 // ================= Grafik+: Bodennebel, Jahreszeiten (gemeinsame Uniforms + Shader-Patches) =================
 const GF={value:new THREE.Vector3(0,0,22)};   // x: Staerke Bodennebel, y: Obergrenze (Welt-y), z: Dicke des Uebergangs
 const SEA={aut:{value:0},win:{value:0},snowY:{value:-1e5},snowK:{value:1}};   // Herbst 0..1, Winter 0..1, Schneegrenze (nur Alpen), Schneedeckung
+// ===== Grafik Max: hochaufgeloestes Luftbild (1 m/Pixel) als Textur auf dem Gelaende, nur in einem Streifen um die Strecke =====
+// Daten: npm run dop-max -- <strecke>  ->  <strecke>.dopx.json + <strecke>.dopx-<i>.jpg (500-m-Kacheln). Ohne diese Dateien gibt es die Stufe Max nicht.
+const DOPX_J=import.meta.glob('./routes/*.dopx.json'),DOPX_I=import.meta.glob('./routes/*.dopx-*.jpg',{eager:true,query:'?url',import:'default'});
+const PHX={avail:false,on:false,ready:false,W:2048,ox:1e9,oz:1e9,tiles:[],cache:new Map(),pend:new Set(),tm:0,
+  U:{tex:{value:null},org:{value:new THREE.Vector2(-1e9,-1e9)},sz:{value:2048},on:{value:0}}};
+window.__phx=PHX;
+PHX.meta=(!!RT&&!RT.custom&&!/iPad|iPhone|iPod/.test(navigator.userAgent))?await(async()=>{const k=Object.keys(DOPX_J).find(q=>q.split('/').pop()===RT.dem+'.dopx.json');if(!k)return null;const m=await DOPX_J[k]();return m.default||m;})():null;
+if(PHX.meta&&PHX.meta.tiles&&PHX.meta.tiles.length){
+  const M=PHX.meta,A=M.aff,det=A.ex*A.nz-A.ez*A.nx,res=M.res;
+  PHX.tiles=M.tiles.map((t,i)=>{
+    const de0=t.e0-A.E0,dn0=t.n1-A.N0,m={a:res*A.nz/det,b:-res*A.nx/det,c:res*A.ez/det,d:-res*A.ex/det,e:(A.nz*de0-A.ez*dn0)/det,f:(-A.nx*de0+A.ex*dn0)/det,w:t.w,h:t.h,i:i};
+    const xs=[],zs=[];[[0,0],[t.w,0],[0,t.h],[t.w,t.h]].forEach(q=>{xs.push(m.a*q[0]+m.c*q[1]+m.e);zs.push(m.b*q[0]+m.d*q[1]+m.f);});
+    m.x0=Math.min(...xs);m.x1=Math.max(...xs);m.z0=Math.min(...zs);m.z1=Math.max(...zs);
+    const key=Object.keys(DOPX_I).find(q=>q.split('/').pop()===t.f);m.url=key?DOPX_I[key]:null;return m;});
+  PHX.avail=PHX.tiles.some(t=>t.url);
+}
+if(PHX.avail){
+  const cv=document.createElement('canvas');cv.width=cv.height=PHX.W;PHX.ctx=cv.getContext('2d');
+  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.flipY=false;tx.generateMipmaps=true;tx.minFilter=THREE.LinearMipmapLinearFilter;tx.magFilter=THREE.LinearFilter;tx.anisotropy=4;tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;
+  PHX.tex=tx;PHX.U.tex.value=tx;
+  PHX.redraw=function(){
+    const W=PHX.W,ctx=PHX.ctx,ox=PHX.ox,oz=PHX.oz;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,W);let miss=0;
+    PHX.tiles.forEach(t=>{
+      if(t.x1<ox-300||t.x0>ox+W+300||t.z1<oz-300||t.z0>oz+W+300){const b=PHX.cache.get(t.i);if(b){b.close&&b.close();PHX.cache.delete(t.i);}return;}   // weit weg: Speicher freigeben
+      if(t.x1<ox||t.x0>ox+W||t.z1<oz||t.z0>oz+W||!t.url)return;
+      const b=PHX.cache.get(t.i);
+      if(!b){miss++;if(!PHX.pend.has(t.i)){PHX.pend.add(t.i);fetch(t.url).then(r=>r.blob()).then(bl=>createImageBitmap(bl)).then(bm=>{PHX.cache.set(t.i,bm);PHX.pend.delete(t.i);clearTimeout(PHX.tm);PHX.tm=setTimeout(PHX.redraw,80);}).catch(()=>{PHX.pend.delete(t.i);});}return;}
+      ctx.setTransform(t.a,t.b,t.c,t.d,t.e-ox,t.f-oz);ctx.drawImage(b,-0.75,-0.75,t.w+1.5,t.h+1.5);   // 0,75 Pixel Ueberlappung: keine Nahtlinien zwischen den (leicht gedrehten) Kacheln
+    });
+    ctx.setTransform(1,0,0,1,0,0);PHX.tex.needsUpdate=true;PHX.U.org.value.set(ox,oz);PHX.ready=true;
+  };
+  PHX.tick=function(x,z){
+    const want=PHX.avail&&MAXG&&quality===3;
+    if(want!==PHX.on){PHX.on=want;PHX.U.on.value=want&&PHX.ready?1:0;}
+    if(!PHX.on)return;
+    const W=PHX.W;if(Math.abs(x-(PHX.ox+W/2))>400||Math.abs(z-(PHX.oz+W/2))>400){PHX.ox=Math.round((x-W/2)/256)*256;PHX.oz=Math.round((z-W/2)/256)*256;PHX.redraw();}
+    PHX.U.on.value=PHX.ready?1:0;
+  };
+}else PHX.tick=()=>{};
 (function(){const C=THREE.ShaderChunk;
   C.fog_pars_vertex='#ifdef USE_FOG\n varying float fogDepth;\n varying float fogWY;\n#endif';
   C.fog_vertex='#ifdef USE_FOG\n fogDepth=-mvPosition.z;\n fogWY=cameraPosition.y+dot(viewMatrix[1].xyz,mvPosition.xyz);\n#endif';
@@ -420,22 +459,24 @@ const SEA_SN='float sn=clamp(uWin*smoothstep(uSnowY-60.0,uSnowY+40.0,vWP.y)*(0.8
 const SEA_PATH=(e0,cv,pdk)=>SEA_SN+'float cx=abs(vSeaUv.x-0.5)*2.0,sE=smoothstep('+e0+',0.95,cx),n1=sNz(vWP.xz*0.55)*0.65+sNz(vWP.xz*1.7)*0.35,pd=smoothstep(0.68,0.77,sNz(vWP.xz*0.8+7.0))*'+pdk.toFixed(2)+',rut=smoothstep(0.1,0.0,abs(cx-0.4+(sNz(vWP.xz*0.3)-0.5)*0.1));'
   +'float cov=min(1.0,sn*1.5)*mix(smoothstep(0.4,0.62,n1)*'+cv.toFixed(2)+',0.9,sE)*(1.0-rut*0.85)*(1.0-pd*(1.0-sE));'
   +'diffuseColor.rgb*=1.0-uWin*(0.4*pd*(1.0-sE)+0.18*rut);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.77,.81,.88),vec3(.9,.93,.97),sE),cov);';
+const PHX_GLSL='if(uPhOn>0.5){vec2 pu=(vWP.xz-uPhOrg)/uPhSz;vec2 pe=min(pu,1.0-pu);float ed=smoothstep(0.0,0.05,min(pe.x,pe.y));if(ed>0.0){vec4 p0=texture2D(uPhoto,pu);vec4 pb=texture2D(uPhoto,pu,4.0);float cov=p0.a*ed;if(cov>0.02){vec3 pbl=pb.rgb/max(pb.a,0.05);vec3 pr=clamp(p0.rgb/max(pbl,vec3(0.012)),vec3(0.45),vec3(1.9));vec3 d1=diffuseColor.rgb*pr;float la=dot(p0.rgb,vec3(.3,.59,.11)),lb=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 d2=p0.rgb*clamp(lb/max(la,0.01),0.7,1.5);diffuseColor.rgb=mix(diffuseColor.rgb,mix(d1,d2,0.5),min(1.0,cov*2.0)*0.92);}}}';
 const SEA_CODE={
   leaf:'float sN=sH(vSeed.xz*0.731+vSeed.y);float sL=dot(diffuseColor.rgb,vec3(.3,.55,.15));vec3 sA=sN<.3?vec3(1.0,.64,.14):(sN<.58?vec3(.95,.42,.08):(sN<.8?vec3(.72,.17,.07):vec3(.86,.78,.22)));diffuseColor.rgb=mix(diffuseColor.rgb,sA*sL*1.9,uAut);if(uWin>0.0&&sN<uWin*.3)discard;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.9),uWin*.4);',
   fir:'float sN=sH(vSeed.xz*0.731+vSeed.y);'+SEA_SN+'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.95),sn*(.4+.35*sN));',
   grs:SEA_SN+'float sL=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.46,.2)*sL*2.0,uAut*.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.79,.84),sn*.85);',
-  gnd:SEA_SN+'diffuseColor.rgb*=0.8+0.4*sNz(vWP.xz*0.05)*(0.6+0.4*sNz(vWP.xz*0.31));float sL=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.36,.18)*sL*2.2,uAut*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.89),sn);',
+  gnd:PHX_GLSL+SEA_SN+'diffuseColor.rgb*=0.8+0.4*sNz(vWP.xz*0.05)*(0.6+0.4*sNz(vWP.xz*0.31));float sL=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.36,.18)*sL*2.2,uAut*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.89),sn);',
   asp:SEA_PATH(0.3,0.85,0.25),
   gvl:SEA_PATH(0.25,0.8,0.7),
   trl:SEA_PATH(0.3,0.65,1.0)};
 function seaPatch(mat,kind,inst){
   mat.onBeforeCompile=function(s){
+    if(kind==='gnd'){s.uniforms.uPhoto=PHX.U.tex;s.uniforms.uPhOrg=PHX.U.org;s.uniforms.uPhSz=PHX.U.sz;s.uniforms.uPhOn=PHX.U.on;}
     s.uniforms.uGF=GF;s.uniforms.uAut=SEA.aut;s.uniforms.uWin=SEA.win;s.uniforms.uSnowY=SEA.snowY;s.uniforms.uSnowK=SEA.snowK;
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSeed;varying vec3 vWP;varying vec2 vSeaUv;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvSeaUv=uv;vSeed='+(inst?'instanceMatrix[3].xyz':'vec3(0.0)')+';vWP=(modelMatrix*'+(inst?'instanceMatrix*':'')+'vec4(transformed,1.0)).xyz;');
     const pre='#include <common>\nuniform float uAut,uWin,uSnowY,uSnowK;varying vec3 vSeed;varying vec3 vWP;varying vec2 vSeaUv;\nfloat sH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nfloat sNz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(sH(i),sH(i+vec2(1.0,0.0)),f.x),mix(sH(i+vec2(0.0,1.0)),sH(i+vec2(1.0)),f.x),f.y);}';
     if(kind==='dep')s.fragmentShader=s.fragmentShader.replace('#include <common>',pre).replace('#include <alphatest_fragment>','if(uWin>0.0&&sH(vSeed.xz*0.731+vSeed.y)<uWin*.3)discard;\n#include <alphatest_fragment>');
-    else s.fragmentShader=s.fragmentShader.replace('#include <common>',pre).replace('#include <color_fragment>','#include <color_fragment>\n'+SEA_CODE[kind]);
+    else s.fragmentShader=s.fragmentShader.replace('#include <common>',pre+(kind==='gnd'?'\nuniform sampler2D uPhoto;uniform vec2 uPhOrg;uniform float uPhSz,uPhOn;':'')).replace('#include <color_fragment>','#include <color_fragment>\n'+SEA_CODE[kind]);
   };
 }
 const camera=new THREE.PerspectiveCamera(64,16/9,0.4,(RT&&RT.alp)?18000:6000);
@@ -468,6 +509,8 @@ try{const q=new URLSearchParams(location.search).get('wetter');if(q!==null&&!isN
 const TILES=[];const TREE_FAR=[0,360,560,950];let GRS=null;   // Sichtweite fuer Baum-/Buschkacheln je Qualitaetsstufe (m)
 let DRS=1;   // dynamische Aufloesung: faellt bei zu niedriger Bildrate in kleinen Schritten, steigt wieder, wenn Luft ist
 const QN={1:'Niedrig',2:'Mittel',3:'Hoch'};let quality=2;try{quality=clamp(+localStorage.getItem('miworu_q')||2,1,3);}catch(e){}
+let MAXG=false;try{MAXG=localStorage.getItem('miworu_max')==='1';}catch(e){}   // Grafik Max = Hoch + Luftbild-Textur (nur Strecken mit dopx-Daten)
+const maxOn=()=>PHX.avail&&MAXG&&quality===3;
 const QE=()=>quality>1?3:1;   // Mittel und Hoch teilen die Aufloesung/Sichtweite/Schatten der frueheren Stufe Hoch (lief auf dem iPad gut); Hoch fuegt nur die Nachbearbeitung hinzu
 function applyQ(){
   const dpr=window.devicePixelRatio||1;
@@ -479,8 +522,8 @@ function applyQ(){
   resize();
 }
 applyQ();
-const qLabel=()=>quality===3?'Hoch · 30 fps':quality===1&&FPSCAP===30?'Akku · 30 fps':QN[quality];   // Akku = Niedrig (kleine Aufloesung, keine Schatten) + 30 fps   // Stufe 4 = Hoch mit 30 Bildern/s (Akku sparen)
-function cycleQ(){if(quality===1&&FPSCAP===0){FPSCAP=30;}else{quality=quality%3+1;FPSCAP=quality===3?30:0;}try{localStorage.setItem('miworu_q',quality);localStorage.setItem('miworu_fps',String(FPSCAP));}catch(_){}applyQ();fxSetup();toastEl.textContent='Grafik: '+qLabel();toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}
+const qLabel=()=>quality===3?(maxOn()?'Max · 30 fps':'Hoch · 30 fps'):quality===1&&FPSCAP===30?'Akku · 30 fps':QN[quality];   // Akku = Niedrig (kleine Aufloesung, keine Schatten) + 30 fps   // Stufe 4 = Hoch mit 30 Bildern/s (Akku sparen)
+function cycleQ(){if(PHX.avail&&quality===3&&!MAXG){MAXG=true;}else{MAXG=false;if(quality===1&&FPSCAP===0){FPSCAP=30;}else{quality=quality%3+1;FPSCAP=quality===3?30:0;}}try{localStorage.setItem('miworu_max',MAXG?'1':'0');localStorage.setItem('miworu_q',quality);localStorage.setItem('miworu_fps',String(FPSCAP));}catch(_){}applyQ();fxSetup();toastEl.textContent='Grafik: '+qLabel();toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1100);}
 // Nachbearbeitung (nur Stufe "Hoch"): leichtes Bloom, Filmton, Vignette. ?fx=0 schaltet aus, ?fx=1 erzwingt.
 function fxWanted(){let f=null;try{f=new URLSearchParams(location.search).get('fx');}catch(e){}if(f==='0')return false;if(f==='1')return true;if(IOSX)return false;return quality===3&&(MW||BK);}   // iPad: keine Nachbearbeitung (MSAA-Float-Puffer + Bloom sind zu schwer)
 function fxSetup(){
@@ -3539,6 +3582,7 @@ function render(dt,now){
   }
   if((tileN++%6)===0)updateTiles(camera.position);
   renderer.shadowMap.needsUpdate=needSh;
+  PHX.tick(camera.position.x,camera.position.z);
   if(FXon&&composer){FXP.uniforms.exposure.value=renderer.toneMappingExposure;composer.render();}else renderer.render(scene,camera);
   if(running||st.done){hudAcc+=dt;if(hudAcc>=0.05){hudAcc=0;drawHud();}}   // Tacho & Co. 20-mal pro Sekunde reichen
 }

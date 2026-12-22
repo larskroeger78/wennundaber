@@ -1,6 +1,7 @@
 // Tirol: Luftbilder (Orthofoto Tirol, 20 cm, Land Tirol, CC BY 4.0 – "Datenquelle: Land Tirol - data.tirol.gv.at") per WMS
 // -> src/routes/<name>.dop-<i>.jpg + <name>.dop.json (gleiches Format wie fetch-dop.mjs).
 // Aufruf: npm run dop-tirol -- alpen      Optionen: --wms=<URL> --layer=<Name> --pix=2 --crs=25832|3857
+// Grafik Max: npm run dop-max -- alpen   (--max: 1 m/Pixel, nur ein Streifen um die Strecke, --korridor=250 Meter je Seite) -> <name>.dopx-<i>.jpg + <name>.dopx.json
 // Braucht vorher <name>.json und <name>.gelaende.json (npm run terrain-tirol).
 import fs from 'node:fs';
 import jpeg from 'jpeg-js';
@@ -8,7 +9,8 @@ import jpeg from 'jpeg-js';
 const args = process.argv.slice(2);
 const NAME = args.find(a => !a.startsWith('--')) || 'alpen';
 const opt = k => (args.find(a => a.startsWith('--' + k + '=')) || '').split('=').slice(1).join('=');
-const PIX = +(opt('pix') || 2);                 // Meter pro Pixel (Boden)
+const MAXM = args.includes('--max');
+const PIX = +(opt('pix') || (MAXM ? 1 : 2));                 // Meter pro Pixel (Boden)
 const rd = f => JSON.parse(fs.readFileSync(new URL(`../src/routes/${f}`, import.meta.url), 'utf8'));
 const ROUTE = rd(`${NAME}.json`), GEL = rd(`${NAME}.gelaende.json`);
 const [LAT0, LON0] = ROUTE.origin;
@@ -57,7 +59,17 @@ const E0 = Math.floor(Math.min(...cs.map(c => c[0])) - 20), E1 = Math.ceil(Math.
 const N0 = Math.floor(Math.min(...cs.map(c => c[1])) - 20), N1 = Math.ceil(Math.max(...cs.map(c => c[1])) + 20);
 console.log(`Gebiet ${NAME}: ${((E1 - E0) / k / 1000).toFixed(1)} x ${((N1 - N0) / k / 1000).toFixed(1)} km`);
 
-const T = Math.round(1000 * k), PX = Math.round(T / RES), tiles = []; let idx = 0, good = 0;
+const T = Math.round((MAXM ? 500 : 1000) * k), PX = Math.round(T / RES), tiles = []; let idx = 0, good = 0;
+const PRE = MAXM ? 'dopx' : 'dop';
+const need = new Set();                      // Max: nur Kacheln, die den Streifen um die Strecke beruehren
+if (MAXM) {
+  const R = (+opt('korridor') || 250) * k;
+  for (let q = 0; q < ROUTE.pts.length; q += 4) {
+    const gx = ROUTE.pts[q][0], gz = -ROUTE.pts[q][1], E = aff.E0 + aff.ex * gx + aff.ez * gz, N = aff.N0 + aff.nx * gx + aff.nz * gz;
+    for (let c = Math.floor((E - R - E0) / T); c <= Math.floor((E + R - E0) / T); c++) for (let r = Math.floor((N1 - (N + R)) / T); r <= Math.floor((N1 - (N - R)) / T); r++) need.add(r + ',' + c);
+  }
+  console.log('Max: ' + need.size + ' Kacheln im Streifen (' + PIX + ' m/Pixel)');
+}
 const blank = buf => {                       // leere Kachel (weiss/schwarz/gleichfarbig)?
   try {
     const d = jpeg.decode(buf, { useTArray: true }).data; let w = 0, b = 0, n = 0, sum = 0, sq = 0;
@@ -66,8 +78,9 @@ const blank = buf => {                       // leere Kachel (weiss/schwarz/glei
     return (w + b) / n > 0.5 || sd < 6;
   } catch (e) { return true; }
 };
-for (let n1 = N1; n1 > N0; n1 -= T) for (let e0 = E0; e0 < E1; e0 += T) {
-  const e1 = e0 + T, n0 = n1 - T, file = `${NAME}.dop-${idx}.jpg`;
+for (let n1 = N1, row = 0; n1 > N0; n1 -= T, row++) for (let e0 = E0, col = 0; e0 < E1; e0 += T, col++) {
+  if (MAXM && !need.has(row + ',' + col)) continue;
+  const e1 = e0 + T, n0 = n1 - T, file = `${NAME}.${PRE}-${idx}.jpg`;
   process.stdout.write(`  Kachel ${idx} … `);
   let done = false;
   const order = [LAYERS[good], ...LAYERS.filter((_, q) => q !== good)];
@@ -88,5 +101,5 @@ for (let n1 = N1; n1 > N0; n1 -= T) for (let e0 = E0; e0 < E1; e0 += T) {
   if (!done) { console.log('\nAbbruch: keine Ebene liefert hier ein Bild. Schick mir diese Ausgabe.'); process.exit(1); }
   tiles.push({ f: file, e0, n1, w: PX, h: PX }); idx++;
 }
-fs.writeFileSync(new URL(`../src/routes/${NAME}.dop.json`, import.meta.url), JSON.stringify({ name: NAME, res: RES, aff, tiles }));
-console.log(`\nFertig: ${tiles.length} Luftbild-Kacheln → src/routes/${NAME}.dop-*.jpg`);
+fs.writeFileSync(new URL(`../src/routes/${NAME}.${PRE}.json`, import.meta.url), JSON.stringify({ name: NAME, res: RES, aff, tiles }));
+console.log(`\nFertig: ${tiles.length} Luftbild-Kacheln → src/routes/${NAME}.${PRE}-*.jpg`);
