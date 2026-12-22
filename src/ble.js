@@ -2,6 +2,7 @@
 //  - Trainer: FTMS (0x1826) mit Widerstandssteuerung (Indoor Bike Simulation), Fallback Cycling Power (0x1818) nur Leistung
 //  - Zwift Click: experimentell (proprietäres, teils verschlüsseltes Protokoll), siehe ClickPad
 const U16 = n => '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
+const WAHOO_SVC = 'a026ee01-0a7d-4ab3-97fa-f1500f9feb8b', WAHOO_CP = 'a026e005-0a7d-4ab3-97fa-f1500f9feb8b';
 export const BLE_OK = typeof navigator !== 'undefined' && !!navigator.bluetooth;
 // Diagnose-Protokoll (nur im Speicher, wird nirgendwohin gesendet): Menue -> "Diagnose-Protokoll speichern"
 export const DIAG = { lines: [], t0: typeof performance !== 'undefined' ? performance.now() : 0, add(s) { const t = ((performance.now() - this.t0) / 1000).toFixed(1); this.lines.push(t + ' s  ' + s); if (this.lines.length > 20000) this.lines.splice(0, 2000); } };
@@ -66,10 +67,10 @@ export class Trainer {
     if (!BLE_OK) throw new Error('Dieser Browser unterstützt kein Web Bluetooth. Bitte Chrome oder Edge am Mac/PC benutzen (nicht Safari).');
     const all = !!this.all; this.all = false;   // Ausweich-Suche: alle Bluetooth-Geraete zeigen (manche Trainer melden ihre Dienste nicht im Suchsignal, z.B. aeltere KICKR)
     const dev = devArg || await navigator.bluetooth.requestDevice(all
-      ? { acceptAllDevices: true, optionalServices: [U16(0x1826), U16(0x1818)] }
+      ? { acceptAllDevices: true, optionalServices: [U16(0x1826), U16(0x1818), WAHOO_SVC] }
       : {
         filters: [{ services: [U16(0x1826)] }, { services: [U16(0x1818)] }, { namePrefix: 'KICKR' }, { namePrefix: 'Wahoo' }, { namePrefix: 'Tacx' }, { namePrefix: 'Zwift' }, { namePrefix: 'Elite' }, { namePrefix: 'Saris' }, { namePrefix: 'VANRYSEL' }, { namePrefix: 'Wattbike' }, { namePrefix: 'JetBlack' }],
-        optionalServices: [U16(0x1826), U16(0x1818)]
+        optionalServices: [U16(0x1826), U16(0x1818), WAHOO_SVC]
       });
     try { localStorage.setItem('miworu_trn_id', dev.id); } catch (_) {}
     this.name = dev.name || 'Trainer';
@@ -77,7 +78,7 @@ export class Trainer {
     dev.addEventListener('gattserverdisconnected', () => { DIAG.add('TRAINER getrennt'); this.connected = false; this.canControl = false; this.power = 0; this.cadence = 0; this.status = 'Verbindung verloren'; this.onChange(); });
     const srv = await dev.gatt.connect();
     this.dev = dev; this.srv = srv;
-    let ok = false;
+    let ok = false; this.wahoo = false;
     try {
       let s = null, lastErr = null;
       for (let a = 0; a < 3 && !s; a++) {   // Bluefy/iOS: die Diensteliste ist direkt nach dem Verbinden manchmal noch leer oder veraltet -> bis zu dreimal mit Pause versuchen
@@ -120,6 +121,20 @@ export class Trainer {
       });
       await pm.startNotifications();
       this.canControl = false;
+      // Wahoo-Eigenprotokoll (KICKR, wenn FTMS fehlt, z.B. in Bluefy/iOS): Dienst A026EE01, Steuerpunkt A026E005
+      try {
+        const ws = await srv.getPrimaryService(WAHOO_SVC);
+        const wc = await ws.getCharacteristic(WAHOO_CP);
+        wc.addEventListener('characteristicvaluechanged', e => DIAG.add('Wahoo-Antwort: ' + hex(e.target.value) + '  (01 <Befehl> 01 = ok)'));
+        await wc.startNotifications().catch(e => DIAG.add('Wahoo startNotifications FEHLER: ' + (e && e.message || e)));
+        this.ctrl = wc; this.wahoo = true;
+        await this._write([0x20, 0xEE, 0xFC]);   // Entsperren
+        const sm = new Uint8Array(7), d = new DataView(sm.buffer);
+        sm[0] = 0x43; d.setUint16(1, Math.round(85 * 100), true); d.setUint16(3, Math.round(0.004 * 1000), true); d.setUint16(5, Math.round(0.51 * 1000), true);   // Simulationsmodus: Gewicht 85 kg, Rollwiderstand, Windwiderstand
+        await this._write(sm);
+        this.canControl = true; this.minGrade = null; this.maxGrade = null;
+        DIAG.add('Widerstand ueber Wahoo-Protokoll steuerbar: ja (ungetestet, siehe Antworten)');
+      } catch (e) { DIAG.add('Wahoo-Protokoll nicht nutzbar: ' + (e && e.name || '') + ' ' + (e && e.message || e)); this.wahoo = false; }
     }
     this.connected = true; this.status = this.canControl ? 'Leistung + Widerstand' : 'nur Leistung (Widerstand nicht steuerbar)';
     this.onChange();
@@ -153,11 +168,15 @@ export class Trainer {
     if (!force && now - this._lastT < 700) return;
     this._lastSent = g; this._lastT = now;
     DIAG.add('Steigung an Trainer: ' + g.toFixed(1) + ' % (gewuenscht ' + gradePct.toFixed(1) + ' %)');
+    if (this.wahoo) {   // Wahoo: Steigung als Bruchteil, 0x46 = Simulations-Steigung, Wert (Steigung+1)/2 * 65535
+      const wb = new Uint8Array(3); wb[0] = 0x46; new DataView(wb.buffer).setUint16(1, Math.max(0, Math.min(65535, Math.round((g / 100 + 1) / 2 * 65535))), true);
+      this._write(wb); return;
+    }
     const b = new Uint8Array(7), dv = new DataView(b.buffer);
     b[0] = 0x11; dv.setInt16(1, 0, true); dv.setInt16(3, Math.round(g * 100), true); b[5] = Math.round(crr / 0.0001); b[6] = Math.round(0.38 / 0.01 * 0.84);   // Wind 0, Steigung 0,01 %, Crr 0,0001, Cw 0,01 kg/m
     this._q = this._q.then(() => this.ctrl.writeValueWithResponse(b)).catch(e => DIAG.add('Steigung schreiben FEHLER: ' + (e && e.name || '') + ' ' + (e && e.message || e)));
   }
-  stop() { if (this.connected && this.canControl) this._write([0x08, 0x01]); }
+  stop() { if (this.connected && this.canControl && !this.wahoo) this._write([0x08, 0x01]); }
 }
 
 
