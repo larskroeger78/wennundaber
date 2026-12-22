@@ -2962,7 +2962,7 @@ function mineHtml(wiz){   // Streckenliste (wiz: im Start-Assistenten, aktuelle 
   const RS={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],witberg:['41,0',1000],alpen:['44,6',3700],iceland:['19,1',983],davos1:['29,5',1166],davos2:['47,5',1522],madeira:['45,8',1250],lombo:['4,9',120],dyfi:['35,1',760]};   // km und Hoehenmeter wie im Startbild (nach Aenderung einer Strecke neu auslesen)
   const rs=k=>RS[k]?'<small>'+RS[k][0]+' km · '+RS[k][1]+' hm</small>':'';
   const REG=[['Ruhrgebiet',['tour2','dortmund','buellberg','witberg']],['Sauerland & Bergisches Land',['wuppertal2','hagen','hagen2','iserlohn','iserlohn2','hemer']],['Niedersachsen',['ibenstein','deikamm']],['Alpen',['alpen']],['Island',['iceland']],['Schweiz',['davos1','davos2']],['Madeira',['madeira','lombo']],['Wales',['dyfi']]];
-  const VID={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};   // Trail-Videos: Schluessel = Route, Wert = Videodatei
+  const VID={};   // Trail-Videos: Schluessel = Route, Wert = Videodatei
   const nm={};base.forEach(b=>nm[b[0]]=b[1]);
   if(window.__regIdx===undefined){const ci=REG.findIndex(r=>r[1].indexOf(cur)>=0);window.__regIdx=ci>=0?ci:0;}
   const ri=((window.__regIdx%REG.length)+REG.length)%REG.length,rg=REG[ri];
@@ -3214,7 +3214,7 @@ function menu(title,sub){
     const RORD=['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund','witberg','alpen','iceland','davos1','davos2','madeira','lombo','dyfi'];
     const RNM={tour2:'MIWORU',wuppertal2:'Whopperthal',hagen:'Hagmoor',hagen2:'Hagfeld',iserlohn:'Isehorst',iserlohn2:'Isebrink',ibenstein:'Bad Ibenstein',deikamm:'Deikamm',hemer:'Hemstein',buellberg:'Bölkamp',dortmund:'Dorbach',witberg:'Witberg',alpen:'Sölden',iceland:'Iceland',davos1:'Chörbschhorn',davos2:'Alps Epic',madeira:'Madeira',lombo:'Lombo da Velha',dyfi:'Dyfi Valley',halde:'MIWORU'};
     const RSTAT={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],witberg:['41,0',1000],alpen:['44,6',3700],iceland:['19,1',983],davos1:['29,5',1166],davos2:['47,5',1522],madeira:['45,8',1250],lombo:['4,9',120],dyfi:['35,1',760]};
-    const VIDR={hagen:'/assets/video/hagen.mp4',iceland:'/assets/video/iceland.mp4'};
+    const VIDR={};
     const RGN={tour2:'Ruhrgebiet',dortmund:'Ruhrgebiet',witberg:'Ruhrgebiet',buellberg:'Ruhrgebiet',wuppertal2:'Bergisches Land',hagen:'Sauerland',hagen2:'Sauerland',iserlohn:'Sauerland',iserlohn2:'Sauerland',hemer:'Sauerland',ibenstein:'Niedersachsen',deikamm:'Niedersachsen',alpen:'Alpen',iceland:'Island',davos1:'Schweiz',davos2:'Schweiz',madeira:'Madeira',lombo:'Madeira',dyfi:'Wales'};
     const CHR=k=>['tour2','dortmund','hagen','hagen2'].indexOf(k)>=0?'Wurzeln':k==='hemer'?'Steine':'Gemischt';
     const steps=['name','route','amb','hub'].concat(BK?['tod']:[],['diff','mode','dev']),L=steps.length-1;   // Geraete verbinden ist die letzte Tafel (mit Start); die frueher doppelte Abschluss-Tafel 'Bereit' entfaellt
