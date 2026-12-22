@@ -79,7 +79,14 @@ export class Trainer {
     this.dev = dev; this.srv = srv;
     let ok = false;
     try {
-      const s = await srv.getPrimaryService(U16(0x1826));
+      let s = null, lastErr = null;
+      for (let a = 0; a < 3 && !s; a++) {   // Bluefy/iOS: die Diensteliste ist direkt nach dem Verbinden manchmal noch leer oder veraltet -> bis zu dreimal mit Pause versuchen
+        try { s = await srv.getPrimaryService(U16(0x1826)); } catch (e) { lastErr = e; DIAG.add('FTMS-Suche Versuch ' + (a + 1) + ' fehlgeschlagen: ' + (e && e.name || '') + ' ' + (e && e.message || e)); await new Promise(r => setTimeout(r, 900)); }
+      }
+      if (!s) {
+        try { const all = await srv.getPrimaryServices(); DIAG.add('Dienste des Trainers: ' + (all.map(x => x.uuid.slice(4, 8)).join(', ') || 'keine')); } catch (e) { DIAG.add('Dienste nicht auslesbar: ' + (e && e.message || e)); }
+        throw lastErr || new Error('FTMS nicht gefunden');
+      }
       const bd = await s.getCharacteristic(U16(0x2ad2));
       bd.addEventListener('characteristicvaluechanged', e => {
         const r = parseIndoorBikeData(e.target.value);
