@@ -361,7 +361,7 @@ function ground(m,x,z){
   if(nearest(m,x,z)){
     if(useDem){
       // Wegbett eben, dann sanft ins echte Gelände; die Höhenabweichung klingt über 28 m ab (keine Wände, keine Brücken)
-      if(nD<14){let t=sstep(RW[nI]+0.3,RW[nI]+5.5,nD);t=t*t*(3-2*t);t=t*t*(3-2*t)*0.35+t*0.65;h=lerp(PY[nI]-0.14,h+OFF[nI]*(1-sstep(RW[nI],RW[nI]+7,nD))+(fbm(x/2.6+3,z/2.6)-0.5)*0.34*sstep(RW[nI]+1.2,RW[nI]+5,nD)+(fbm(x/9,z/9+5)-0.5)*0.5*sstep(RW[nI]+2,RW[nI]+9,nD),t);}
+      if(nD<((RT&&RT.mad)?46:14)){let t=sstep(RW[nI]+0.3,RW[nI]+5.5,nD);t=t*t*(3-2*t);t=t*t*(3-2*t)*0.35+t*0.65;h=lerp(PY[nI]-0.14,h+OFF[nI]*(1-sstep(RW[nI],RW[nI]+((RT&&RT.mad)?42:7),nD))+(fbm(x/2.6+3,z/2.6)-0.5)*0.34*sstep(RW[nI]+1.2,RW[nI]+5,nD)+(fbm(x/9,z/9+5)-0.5)*0.5*sstep(RW[nI]+2,RW[nI]+9,nD),t);}
     }else if(nD<OUTR[nI]){const w=1-sstep(FLAT[nI],OUTR[nI],nD);h=lerp(h,PY[nI]-0.14,w);}
     if(!(RT&&RT.isl)){const w=sstep(RW[nI]+1.5,RW[nI]+8,nD)*(1-sstep(30,70,nD));if(w>0)h+=w*((fbm(x/7+11,z/7+3)-0.5)*1.0+(fbm(x/16+3,z/16+8)-0.5)*1.6);}   // Mulden und Buckel neben dem Weg: Gelaende nicht wie geschoren
     if(ANL&&nD<10&&ANL[nI]>0.02){const i=nI,hh=HS[i],u=((x-PX[i])*(-Math.cos(hh))+(z-PZ[i])*Math.sin(hh))*ANLS[i];   // Anlieger: Aussenseite der Kurve leicht aufgeworfen
@@ -938,6 +938,8 @@ function forestD(x,z){
   {
     let f=sstep(0.05,0.2,routePresence(x,z))*(sstep(0.26,0.42,fbm(x/90+3,z/90+9))*0.7+0.3);
     if(LU)f=lerp(f,Math.min(1,lu(LU.FD,x,z)*(0.92+0.2*sstep(0.25,0.55,fbm(x/30+2,z/30+6)))),lu(LU.K,x,z));
+    if(RT&&RT.mad){const el=NHN0+baseH(x,z),lau=sstep(350,650,el)*(1-sstep(1400,1560,el))*(0.5+0.45*fbm(x/60+1,z/60+5)),hea=sstep(1400,1560,el)*(1-sstep(1700,1800,el))*0.5*sstep(0.42,0.6,fbm(x/40+7,z/40+3));return Math.max(f,lau,hea);}   // Madeira: Lorbeerwald am Hang (ca. 350-1500 m), darueber Baumheide-Inseln, nicht nach Hoehe ausgeduennt
+    if(RT&&RT.sco)return f;   // Tweed Valley: Forst reicht bis in die Hoehe
     return f*(1-0.6*sstep(40,66,baseH(x,z)));      // hoch gelegene Stellen offener
   }
 }
@@ -1108,7 +1110,7 @@ if(FERN_RAW&&(RT.alp||RT.mad||RT.sco)){(function(){
   const pos=new Float32Array(nx*nz*3),col=new Float32Array(nx*nz*3);
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
     const k=j*nx+i,x=g.x0+i*C,z=g.z0+j*C,y=hy(i,j),el=y+NH;
-    pos[k*3]=x;pos[k*3+1]=y-7;pos[k*3+2]=z;
+    pos[k*3]=x;pos[k*3+1]=y-((RT.mad&&x>mx0&&x<mx1&&z>mz0&&z<mz1)?30:7);pos[k*3+2]=z;
     const sl=Math.hypot(hy(i+1,j)-hy(i-1,j),hy(i,j+1)-hy(i,j-1))/(2*C);   // Neigung (Steigung)
     const n=(Math.sin(x*0.011+z*0.007)+Math.sin(x*0.023-z*0.019)*0.6)*0.5;
     let r,gc,b;
@@ -1136,7 +1138,7 @@ if(FERN_RAW&&(RT.alp||RT.mad||RT.sco)){(function(){
   }
   const idx=[];
   for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){
-    const cx=g.x0+(i+0.5)*C,cz=g.z0+(j+0.5)*C;if(cx>mx0&&cx<mx1&&cz>mz0&&cz<mz1)continue;
+    const cx=g.x0+(i+0.5)*C,cz=g.z0+(j+0.5)*C;if(!RT.mad&&cx>mx0&&cx<mx1&&cz>mz0&&cz<mz1)continue;
     const a=j*nx+i,b2=a+1,c=a+nx,d=c+1;idx.push(a,c,b2,b2,c,d);
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
@@ -1153,7 +1155,7 @@ if(FERN_RAW&&(RT.alp||RT.mad||RT.sco)){(function(){
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,mn=1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i]);}
     for(let x=x0-1500;x<=x1+1500;x+=40)for(let z=z0-1500;z<=z1+1500;z+=40){const h=gnd(x,z);if(h<mn)mn=h;}
     f.position.y=Math.min(-1.5,mn-1.0);
-    if(RT&&RT.mad){f.geometry=new THREE.PlaneGeometry(60000,60000);f.material=new THREE.MeshLambertMaterial({color:0x0b2a3e});f.position.y=-NHN0-0.4;}   // Madeira: Atlantik auf Meereshoehe statt Feldflaeche
+    if(RT&&RT.mad){f.geometry=new THREE.PlaneGeometry(60000,60000);f.material=new THREE.MeshLambertMaterial({color:0x0a2233,emissive:0x06161f});f.position.y=-NHN0-0.4;}   // Madeira: Atlantik auf Meereshoehe statt Feldflaeche
   }
 })();
 
@@ -2196,6 +2198,13 @@ if(OSM){
     noise(x,w,h,900,0.12);
   });
   const wallC=[0xf0eadc,0xe6dccb,0xd6c3a6,0xc2674f,0xefe9de,0xcfc9bf,0xdcc9a6,0xe9d9b8].map(c=>new THREE.Color(c)),roofC=[0xb5593f,0x9a4a38,0x6a6f75,0x5c5a60,0xa8664a,0x7a3f31].map(c=>new THREE.Color(c));
+  {   // Landestypische Haeuser: Wand- und Dachfarben je Region (Madeira: weiss/creme mit Terrakotta, Schottland: grauer Stein/Harl mit Schiefer, Alpen: helle Wand und Holz mit dunklen Daechern, Island: bunte Wellblechhaeuser)
+    const pal=(w,r)=>{wallC.splice(0,wallC.length,...w.map(c=>new THREE.Color(c)));roofC.splice(0,roofC.length,...r.map(c=>new THREE.Color(c)));};
+    if(RT&&RT.mad)pal([0xf6f1e6,0xf3ead8,0xf0e2c4,0xeed9b8,0xf4e4dc,0xf7f4ec,0xe9dcc2,0xd9e3e0],[0xc4572f,0xb94e2b,0xcf6a3a,0xa8472a,0xc95f35,0xb5532f]);
+    else if(RT&&RT.sco)pal([0xaaa69c,0xb8ac98,0x9b9a92,0xc9bfa8,0xe9e5db,0xa59a88,0xb9b4a8],[0x4a4d52,0x555a60,0x3f4348,0x5d6168,0x484b50]);
+    else if(RT&&RT.isl)pal([0xe9e6df,0xb85c4a,0x8d9eac,0xd9d4c8,0xe8e3d6],[0x8a2f2a,0x3f5a6a,0x5a5f66,0x2f5a46,0x7a3a30]);
+    else if(RT&&RT.alp)pal([0xede6d8,0xe6dcc6,0xf0ebe0,0x8c6b47,0x7b5a3a,0x9a7a52,0xe0d3b8],[0x5a4a3f,0x4b4b4e,0x6a5848,0x57504a,0x6b6258]);
+  }
   const wallG=[],wallP=[],roofG=[];
   const uvWall=(g,plain,tw)=>{const p=g.attributes.position,nr=g.attributes.normal,bt=g.attributes.btop,wgA=g.attributes.wgnd,wuA=g.attributes.wu,wlA=g.attributes.wl,uv=new Float32Array(p.count*2);
     for(let v=0;v<p.count;v++){
