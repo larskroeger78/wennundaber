@@ -413,13 +413,14 @@ const PHX={avail:false,on:false,ready:false,W:2048,ox:1e9,oz:1e9,tiles:[],cache:
   U:{tex:{value:null},org:{value:new THREE.Vector2(-1e9,-1e9)},sz:{value:2048},on:{value:0}}};
 window.__phx=PHX;
 PHX.meta=(!!RT&&!RT.custom&&!/iPad|iPhone|iPod/.test(navigator.userAgent))?await(async()=>{const k=Object.keys(DOPX_J).find(q=>q.split('/').pop()===RT.dem+'.dopx.json');if(!k)return null;const m=await DOPX_J[k]();return m.default||m;})():null;
+if(!PHX.meta&&!!RT&&!RT.custom&&!/iPad|iPhone|iPod/.test(navigator.userAgent)&&DOP_RAW&&DOP_RAW.tiles&&DOP_RAW.aff)PHX.meta=DOP_RAW;   // Strecken ohne eigene Max-Luftbilder: Max nutzt das vorhandene Luftbild als Textur
 if(PHX.meta&&PHX.meta.tiles&&PHX.meta.tiles.length){
   const M=PHX.meta,A=M.aff,det=A.ex*A.nz-A.ez*A.nx,res=M.res;
   PHX.tiles=M.tiles.map((t,i)=>{
     const de0=t.e0-A.E0,dn0=t.n1-A.N0,m={a:res*A.nz/det,b:-res*A.nx/det,c:res*A.ez/det,d:-res*A.ex/det,e:(A.nz*de0-A.ez*dn0)/det,f:(-A.nx*de0+A.ex*dn0)/det,w:t.w,h:t.h,i:i};
     const xs=[],zs=[];[[0,0],[t.w,0],[0,t.h],[t.w,t.h]].forEach(q=>{xs.push(m.a*q[0]+m.c*q[1]+m.e);zs.push(m.b*q[0]+m.d*q[1]+m.f);});
     m.x0=Math.min(...xs);m.x1=Math.max(...xs);m.z0=Math.min(...zs);m.z1=Math.max(...zs);
-    const key=Object.keys(DOPX_I).find(q=>q.split('/').pop()===t.f);m.url=key?DOPX_I[key]:null;return m;});
+    const key=Object.keys(DOPX_I).find(q=>q.split('/').pop()===t.f)||Object.keys(DOP_I).find(q=>q.split('/').pop()===t.f);m.url=key?(DOPX_I[key]||DOP_I[key]):null;return m;});
   PHX.avail=PHX.tiles.some(t=>t.url);
 }
 if(PHX.avail){
