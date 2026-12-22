@@ -1117,7 +1117,9 @@ if(FERN_RAW&&RT.alp){(function(){
     const a=j*nx+i,b2=a+1,c=a+nx,d=c+1;idx.push(a,c,b2,b2,c,d);
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));m.frustumCulled=false;scene.add(m);
+  const fm=new THREE.MeshLambertMaterial({vertexColors:true});
+  fm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>','{float Lf=dot(gl_FragColor.rgb,vec3(.299,.587,.114));gl_FragColor.rgb=mix(vec3(Lf),gl_FragColor.rgb,0.42);}   // Fernberge: tiefe Sonne faerbt sie nicht mehr satt orange (Dunst entsaettigt)\n#include <tonemapping_fragment>');};
+  const m=new THREE.Mesh(geo,fm);m.frustumCulled=false;scene.add(m);
 })();}
 // Umland: Felder, Kanal
 (function(){
