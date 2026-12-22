@@ -1526,6 +1526,7 @@ window.__roadPts=RDN;
       g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,(y0+y1)/2+15,0),Math.hypot(T*0.75+50,(y1-y0)/2+30));
       const m=new THREE.InstancedMesh(g,mat,arr.length);m.position.set(cx,0,cz);
       arr.forEach((it,i)=>fill(it,i,m,cx,cz));
+      m.boundingSphere=g.boundingSphere.clone();   // Kachel-Huellkugel fuer die Instanzen selbst (neuere three-Versionen leiten sie sonst aus der Geometriekugel je Instanz ab -> Staemme/duenne Baeume in Hoehenlagen fehlerhaft weggeschnitten)
       m.castShadow=shadow;m.receiveShadow=true;if(depthMat)m.customDepthMaterial=depthMat;m.frustumCulled=true;scene.add(m);
       TILES.push({m:m,x:cx,z:cz,sh:shadow});
     });
