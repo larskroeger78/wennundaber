@@ -95,7 +95,14 @@ async function main() {
   const CACHE = new URL(STD ? './osm-roh.json' : `./osm-roh-${NAME}.json`, import.meta.url);
   let off = await elementsOrNull();
   if (!off && process.argv.includes('--cache')) { off = JSON.parse(fs.readFileSync(CACHE, 'utf8')).elements; console.log('Rohdaten aus scripts/osm-roh.json:', off.length, 'Elemente'); }
-  if (off) data.elements.push(...off); else for (const [name, minN, qq] of QUERIES) { console.log('Teil:', name); const d = await overpass(qq, 5, minN); data.elements.push(...d.elements); await new Promise(r => setTimeout(r, 3000)); }
+  if (off) data.elements.push(...off); else for (const [name, minN, qq] of QUERIES) {
+    // Jeder fertig abgefragte Teil wird zwischengespeichert: bricht Overpass spaeter ab, geht der naechste Lauf dort weiter
+    const TF = new URL(`./osm-roh-teil-${STD ? 'std' : NAME}-${name.replace(/[^a-z0-9]+/gi, '_')}.json`, import.meta.url);
+    if (fs.existsSync(TF)) { const c = JSON.parse(fs.readFileSync(TF, 'utf8')); console.log('Teil:', name, '- aus Zwischenspeicher,', c.elements.length, 'Elemente'); data.elements.push(...c.elements); continue; }
+    console.log('Teil:', name); const d = await overpass(qq, 8, minN); data.elements.push(...d.elements);
+    fs.writeFileSync(TF, JSON.stringify({ elements: d.elements }));
+    await new Promise(r => setTimeout(r, 3000));
+  }
   if (!off) fs.writeFileSync(CACHE, JSON.stringify({ elements: data.elements }));
   const buildings = [], areas = [], lines = [];
   for (const el of data.elements) {

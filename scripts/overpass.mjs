@@ -6,6 +6,8 @@ const SERVERS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.osm.ch/api/interpreter',
 ];
 const HEAD = {
   'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
