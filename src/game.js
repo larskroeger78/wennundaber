@@ -1700,8 +1700,8 @@ if(SPEC==='fir'||MIXF)trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=
         if(w>0.11&&rnd()<0.6){for(let q=0;q<1+(rnd()*2|0);q++){const ax=x+(rnd()-0.5)*0.5,az=z+(rnd()-0.5)*0.5,w2=w*(0.3+rnd()*0.4),h2=w2*(0.4+rnd()*0.3);stones.push({x:ax,y:gndM(ax,az)+h2*(-0.4+rnd()*0.3),z:az,w:w2,hh:h2,t:rnd()});}}   // kleine Begleitsteine
       }
     }
-    if(RT&&(/^davos/.test(RT.dem||'')||RT.alp)){   // Davos und Alpen Epic: ueber ca. 1750 m steiniger Hochgebirgsboden, einzelne Felsbloecke neben dem Weg
-      for(let i=3;i<N-2;i+=2){const el=NHN0+PY[i];if(el<1750)continue;const k=sstep(1750,2250,el),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),nb=rnd()<0.97*k?5+(rnd()*8|0):0;
+    if(RT&&/^davos/.test(RT.dem||'')){   // Davos (Choerbschhorn, Alps Epic): ueber ca. 1750 m steiniger Hochgebirgsboden, einzelne Felsbloecke neben dem Weg
+      for(let i=3;i<N-2;i+=2){const el=NHN0+PY[i];if(el<1750)continue;const k=sstep(1750,2250,el),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),nb=rnd()<0.97*k?(IOSX?2+(rnd()*3|0):5+(rnd()*8|0)):0;   // iPhone/iPad: Speichergrenze, deutlich weniger Felsbrocken
         for(let q=0;q<nb;q++){const o=(HW[i]+0.9+Math.pow(rnd(),1.3)*42)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o,w=0.25+Math.pow(rnd(),1.8)*1.7,hh=w*(0.5+rnd()*0.4);
           if(!clearOf(x,z,0.2))continue;stones.push({x:x,y:gndM(x,z)+hh*(-0.3+rnd()*0.25),z:z,w:w,hh:hh,t:rnd()});}}}
     roots.forEach(r=>{if(r.r<0.05||r.i===undefined)return;   // dicke Wurzeln poltern verlaesslich: Stoss an der Stelle der Wurzel, quer zur Fahrtrichtung gemessen
@@ -1727,7 +1727,7 @@ if(SPEC==='fir'||MIXF)trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=
         V.pl.push({s:0,m:m,c:col.clone()});return V.pl[V.pl.length-1];
       };
       if(VR.length)rm.visible=false;   // alte Strichwurzeln aus; die Querbuckel (BUMPS) bleiben fuers Ruetteln
-      if(VS.length&&!(RT&&(/^davos/.test(RT.dem||'')||RT.alp))){   // alte weisse Brocken (nicht die Absprungplatten) durch Scan-Felsen ersetzen
+      if(VS.length&&!(RT&&/^davos/.test(RT.dem||''))){   // alte weisse Brocken (nicht die Absprungplatten) durch Scan-Felsen ersetzen
         const Z0=new THREE.Matrix4().makeScale(0,0,0);
         stones.forEach((r,q)=>{if(r.k||r.w<0.09)return;sm.setMatrixAt(q,Z0);
           const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),b=0.72+rnd()*0.2;
