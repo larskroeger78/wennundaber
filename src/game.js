@@ -974,7 +974,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
           lit=mix3(lit,mix3(cMoss,cGrassA,fbm(x/5+1,z/5+3)),lt*0.3);
           c=mix3(c,lit,Math.min(1,fd*1.05));M[vi]=Math.min(M[vi],1-0.7*fd);}
         if(RT&&/^davos/.test(RT.dem||'')){const el=NHN0+h,q=fbm(x/12+4,z/12+9),q2=fbm(x/5+8,z/5+1);   // Davos: oberhalb der Baumgrenze Geroell und Fels zwischen den Alpwiesen
-          const k=sstep(1900,2400,el);c=mix3(c,L3(0x8a8378),sstep(0.46,0.64,q)*0.75*k);c=mix3(c,L3(0x6f695f),sstep(0.55,0.72,q2)*0.5*k);c=mix3(c,L3(0x9a9184),0.25*k);}
+          const k=sstep(1750,2250,el);c=mix3(c,L3(0x8a8378),sstep(0.38,0.56,q)*0.9*k);c=mix3(c,L3(0x6f695f),sstep(0.48,0.66,q2)*0.7*k);c=mix3(c,L3(0x9a9184),0.4*k);}
         if(RT&&RT.sco){const el=NHN0+h,q=fbm(x/19+6,z/19+2);   // Tweed Valley: oben Heide (braun-violett) und Adlerfarn, unten saftige Weide
           c=mix3(c,L3(0x5b4a46),sstep(430,560,el)*0.7);c=mix3(c,L3(0x7a6a3c),sstep(0.55,0.75,q)*0.45*sstep(300,500,el));c=mix3(c,L3(0x4a7a2c),0.4*(1-sstep(200,330,el)));}
         if(RT&&RT.mad){const el=NHN0+h,q=fbm(x/17+3,z/17+8),q5=fbm(x/6+12,z/6+4);   // Madeira: dunkle Vulkanerde, satte Feuchtvegetation, oben Heide und Farn
@@ -1699,8 +1699,8 @@ if(SPEC==='fir'||MIXF)trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=
       }
     }
     if(RT&&/^davos/.test(RT.dem||'')){   // Davos: ueber ca. 2000 m steiniger Hochgebirgsboden, einzelne Felsbloecke neben dem Weg
-      for(let i=3;i<N-2;i+=2){const el=NHN0+PY[i];if(el<2000)continue;const k=sstep(2000,2350,el),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),nb=rnd()<0.5*k?1+(rnd()*2|0):0;
-        for(let q=0;q<nb;q++){const o=(HW[i]+1.5+Math.pow(rnd(),1.6)*20)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o,w=0.25+Math.pow(rnd(),2)*0.8,hh=w*(0.5+rnd()*0.4);
+      for(let i=3;i<N-2;i+=2){const el=NHN0+PY[i];if(el<1750)continue;const k=sstep(1750,2250,el),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),nb=rnd()<0.95*k?2+(rnd()*4|0):0;
+        for(let q=0;q<nb;q++){const o=(HW[i]+1.2+Math.pow(rnd(),1.4)*32)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o,w=0.3+Math.pow(rnd(),1.7)*1.5,hh=w*(0.5+rnd()*0.4);
           if(!clearOf(x,z,0.2))continue;stones.push({x:x,y:gndM(x,z)+hh*(-0.3+rnd()*0.25),z:z,w:w,hh:hh,t:rnd()});}}}
     roots.forEach(r=>{if(r.r<0.05||r.i===undefined)return;   // dicke Wurzeln poltern verlaesslich: Stoss an der Stelle der Wurzel, quer zur Fahrtrichtung gemessen
       const i=r.i,h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),o=(r.x-PX[i])*rx+(r.z-PZ[i])*rz,dl=Math.cos(r.a)*rx-Math.sin(r.a)*rz,ex=Math.abs(r.L*0.5*dl)+r.r*1.5+0.1;
@@ -1725,7 +1725,7 @@ if(SPEC==='fir'||MIXF)trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=
         V.pl.push({s:0,m:m,c:col.clone()});return V.pl[V.pl.length-1];
       };
       if(VR.length)rm.visible=false;   // alte Strichwurzeln aus; die Querbuckel (BUMPS) bleiben fuers Ruetteln
-      if(VS.length){   // alte weisse Brocken (nicht die Absprungplatten) durch Scan-Felsen ersetzen
+      if(VS.length&&!(RT&&/^davos/.test(RT.dem||''))){   // alte weisse Brocken (nicht die Absprungplatten) durch Scan-Felsen ersetzen
         const Z0=new THREE.Matrix4().makeScale(0,0,0);
         stones.forEach((r,q)=>{if(r.k||r.w<0.09)return;sm.setMatrixAt(q,Z0);
           const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),b=0.72+rnd()*0.2;
