@@ -38,7 +38,7 @@ import DEI from './routes/deikamm.json';
 import { LOCKED, hasPass, checkPass, redeem, payConfig, loadPayPal, payCreate, payCapture } from './unlock.js';
 const SURF_FILES=import.meta.glob('./routes/*.surf.json');   // Streckendaten werden pro Strecke nachgeladen (nicht mehr alle im Startpaket)
 // Strecken: Standard ist MIWORU, andere per ?route=
-const ROUTES={tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW.nhn0,place:'Bergkamen',dem:'miworu'},wuppertal2:{data:WUP2,label:'Whopperthal',surf:'wuppertal2',btn:'Whopperthal',nhn0:WUP2.nhn0,place:'Whopperthal',dem:'wuppertal'},hagen:{data:HAG,label:'Hagmoor',surf:'hagen',btn:'Hagmoor',nhn0:HAG.nhn0,place:'Hagmoor',dem:'hagen'},iserlohn:{data:ISE,label:'Isehorst',surf:'iserlohn',btn:'Isehorst',nhn0:ISE.nhn0,place:'Isehorst',dem:'iserlohn'},ibenstein:{data:IBE,label:'Bad Ibenstein',surf:'ibenstein',btn:'Bad Ibenstein',nhn0:IBE.nhn0,place:'Bad Ibenstein',dem:'ibenstein'},deikamm:{data:DEI,label:'Deikamm',surf:'deikamm',btn:'Deikamm',nhn0:DEI.nhn0,place:'Deikamm',dem:'deikamm'},hemer:{data:HEM,cut:[[6391,6489]],label:'Hemstein',surf:'hemer',btn:'Hemstein',nhn0:HEM.nhn0,place:'Hemstein',dem:'hemer'},buellberg:{merge:true,data:BUE,label:'Bölkamp',surf:'buellberg',btn:'Bölkamp',nhn0:BUE.nhn0,place:'Bölkamp',dem:'buellberg'},dortmund:{data:DOR,label:'Dorbach',surf:'dortmund',btn:'Dorbach',nhn0:DOR.nhn0,place:'Dorbach',dem:'dortmund'},witberg:{data:WIT,label:'Witberg',surf:'witberg',btn:'Witberg',nhn0:WIT.nhn0,place:'Witberg',dem:'witberg'},hagen2:{data:HAG2,label:'Hagfeld',surf:'hagen2',btn:'Hagfeld',nhn0:HAG2.nhn0,place:'Hagfeld',dem:'hagen2'},iserlohn2:{data:ISE2,label:'Isebrink',surf:'iserlohn2',btn:'Isebrink',nhn0:ISE2.nhn0,place:'Isebrink',dem:'iserlohn2'},alpen:{data:ALP,label:'Sölden',surf:'alpen',btn:'Sölden',nhn0:ALP.nhn0,place:'Sölden',dem:'alpen',alp:true},iceland:{data:ICE,label:'Iceland',surf:'iceland',btn:'Iceland',nhn0:ICE.nhn0,place:'Hengill',dem:'iceland',alp:true,isl:true},tweed:{data:TWE,label:'Tweed Valley',surf:'tweed',btn:'Tweed Valley',nhn0:TWE.nhn0,place:'Tweed Valley',dem:'tweed'},davos1:{data:DV1,label:'Chörbschhorn',surf:'davos1',btn:'Chörbschhorn',nhn0:DV1.nhn0,place:'Davos',dem:'davos1',alp:true},davos2:{data:DV2,label:'Alps Epic',surf:'davos2',btn:'Alps Epic',nhn0:DV2.nhn0,place:'Davos',dem:'davos2',alp:true},madeira:{data:MAD,label:'Madeira',surf:'madeira',btn:'Madeira',nhn0:MAD.nhn0,place:'Madeira',dem:'madeira',mad:true}};
+const ROUTES={tour2:{data:MIW,label:'MIWORU',surf:'miworu',btn:'MIWORU',nhn0:MIW.nhn0,place:'Bergkamen',dem:'miworu'},wuppertal2:{data:WUP2,label:'Whopperthal',surf:'wuppertal2',btn:'Whopperthal',nhn0:WUP2.nhn0,place:'Whopperthal',dem:'wuppertal'},hagen:{data:HAG,label:'Hagmoor',surf:'hagen',btn:'Hagmoor',nhn0:HAG.nhn0,place:'Hagmoor',dem:'hagen'},iserlohn:{data:ISE,label:'Isehorst',surf:'iserlohn',btn:'Isehorst',nhn0:ISE.nhn0,place:'Isehorst',dem:'iserlohn'},ibenstein:{data:IBE,label:'Bad Ibenstein',surf:'ibenstein',btn:'Bad Ibenstein',nhn0:IBE.nhn0,place:'Bad Ibenstein',dem:'ibenstein'},deikamm:{data:DEI,label:'Deikamm',surf:'deikamm',btn:'Deikamm',nhn0:DEI.nhn0,place:'Deikamm',dem:'deikamm'},hemer:{data:HEM,cut:[[6391,6489]],label:'Hemstein',surf:'hemer',btn:'Hemstein',nhn0:HEM.nhn0,place:'Hemstein',dem:'hemer'},buellberg:{merge:true,data:BUE,label:'Bölkamp',surf:'buellberg',btn:'Bölkamp',nhn0:BUE.nhn0,place:'Bölkamp',dem:'buellberg'},dortmund:{data:DOR,label:'Dorbach',surf:'dortmund',btn:'Dorbach',nhn0:DOR.nhn0,place:'Dorbach',dem:'dortmund'},witberg:{data:WIT,label:'Witberg',surf:'witberg',btn:'Witberg',nhn0:WIT.nhn0,place:'Witberg',dem:'witberg'},hagen2:{data:HAG2,label:'Hagfeld',surf:'hagen2',btn:'Hagfeld',nhn0:HAG2.nhn0,place:'Hagfeld',dem:'hagen2'},iserlohn2:{data:ISE2,label:'Isebrink',surf:'iserlohn2',btn:'Isebrink',nhn0:ISE2.nhn0,place:'Isebrink',dem:'iserlohn2'},alpen:{data:ALP,label:'Sölden',surf:'alpen',btn:'Sölden',nhn0:ALP.nhn0,place:'Sölden',dem:'alpen',alp:true},iceland:{data:ICE,label:'Iceland',surf:'iceland',btn:'Iceland',nhn0:ICE.nhn0,place:'Hengill',dem:'iceland',alp:true,isl:true},tweed:{data:TWE,label:'Tweed Valley',surf:'tweed',btn:'Tweed Valley',nhn0:TWE.nhn0,place:'Tweed Valley',dem:'tweed',sco:true},davos1:{data:DV1,label:'Chörbschhorn',surf:'davos1',btn:'Chörbschhorn',nhn0:DV1.nhn0,place:'Davos',dem:'davos1',alp:true},davos2:{data:DV2,label:'Alps Epic',surf:'davos2',btn:'Alps Epic',nhn0:DV2.nhn0,place:'Davos',dem:'davos2',alp:true},madeira:{data:MAD,label:'Madeira',surf:'madeira',btn:'Madeira',nhn0:MAD.nhn0,place:'Madeira',dem:'madeira',mad:true}};
 let RKEY=new URLSearchParams(location.search).get('route');
 let PAYWALL=null;   // gewuenschte, noch gesperrte Strecke: es startet MIWORU und das Freischalt-Fenster oeffnet sich
 if(LOCKED.indexOf(RKEY)>=0&&!(await checkPass())){PAYWALL=RKEY;RKEY=null;}
@@ -58,7 +58,7 @@ const LZ=async(F,ext)=>{const k=DATA_KEY(F,0,ext);if(!k)return null;const m=awai
 const _OK=!!RT&&!RT.custom;
 const [GEL_RAW,OSM_RAW,LOD2_RAW,CAN_RAW,R1_RAW,OBJ_RAW,DOP_RAW,SURF_RAW,STR_RAW]=await Promise.all([LZ(GEL_F,'gelaende.json'),_OK?LZ(OSM_F,'umgebung.json'):null,_OK?LZ(LOD2_F,'lod2.json'):null,_OK?LZ(CAN_F,'canopy.json'):null,_OK?LZ(R1_F,'dgm1.json'):null,_OK?LZ(OBJ_F,'objekte.json'):null,_OK?LZ(DOP_J,'dop.json'):null,
   (async()=>{if(!RT)return null;const ov=Object.keys(SURF_FILES).find(k=>k.indexOf('/'+RT.surf+'.surf')>=0);if(!ov)return null;const m=await SURF_FILES[ov]();return m.default||m;})(),_OK?LZ(STR_F,'strassen.json'):null]);
-const FERN_RAW=(_OK&&(RT.alp||RT.mad))?await LZ(FERN_F,'fern.json'):null;   // grobes Fernmodell fuers Bergpanorama
+const FERN_RAW=(_OK&&(RT.alp||RT.mad||RT.sco))?await LZ(FERN_F,'fern.json'):null;   // grobes Fernmodell fuers Bergpanorama
 let LIFTS=(_OK?await LZ(LIF_F,'lifte.json'):null)||[];   // Liftfahrten (Index-Bereiche im 2-m-Raster): werden uebersprungen
 const GEL=(()=>{
   if(!GEL_RAW)return null;
@@ -484,7 +484,7 @@ function seaPatch(mat,kind,inst){
     else s.fragmentShader=s.fragmentShader.replace('#include <common>',pre+(kind==='gnd'?'\nuniform sampler2D uPhoto;uniform vec2 uPhOrg;uniform float uPhSz,uPhOn;':'')).replace('#include <color_fragment>','#include <color_fragment>\n'+SEA_CODE[kind]);
   };
 }
-const camera=new THREE.PerspectiveCamera(64,16/9,0.4,(RT&&(RT.alp||RT.mad))?18000:6000);
+const camera=new THREE.PerspectiveCamera(64,16/9,0.4,(RT&&(RT.alp||RT.mad||RT.sco))?18000:6000);
 const BK=!!RT&&!RT.custom&&!!RT.dem;   // feste Strecken: Sonnenstand nach Uhrzeit, fliegende Voegel
 const SUN=new THREE.Vector3(-0.55,0.62,0.42).normalize();
 const hemi=new THREE.HemisphereLight(new THREE.Color(0.72,0.84,1.0),new THREE.Color(0.34,0.31,0.22),0.75);scene.add(hemi);
@@ -561,7 +561,7 @@ function fxSetup(){
 fxSetup();
 
 // ================= Himmel =================
-const sky=new THREE.Mesh(new THREE.SphereGeometry((RT&&(RT.alp||RT.mad))?16000:4500,32,16),new THREE.ShaderMaterial({
+const sky=new THREE.Mesh(new THREE.SphereGeometry((RT&&(RT.alp||RT.mad||RT.sco))?16000:4500,32,16),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,fog:false,
   uniforms:{sunDir:{value:SUN},time:{value:0},zenCol:{value:new THREE.Vector3(0.10,0.27,0.60)},horCol:{value:new THREE.Vector3(0.62,0.74,0.86)},sunCol:{value:new THREE.Vector3(1.0,0.85,0.6)},cloudTint:{value:new THREE.Vector3(1,1,1)},ovc:{value:0}},
   vertexShader:'varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
@@ -963,13 +963,15 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
           c=mix3(c,cSoil,sstep(0.5,0.68,q1)*0.85);c=mix3(c,cLeaf,sstep(0.5,0.66,q2)*0.7);c=mix3(c,cDry,sstep(0.48,0.64,q3)*0.8);c=mix3(c,cMoss,sstep(0.52,0.7,q4)*0.6);
           const br=0.74+0.5*fbm(x/7+70,z/7+11);c=[c[0]*br,c[1]*br,c[2]*br];if(M[vi]>0.5)M[vi]*=0.6;}
         {const fd=forestD(x,z);   // Waldboden: Laub bzw. Nadelstreu, dazwischen etwas Moos, nur selten Gras
-          const n1=fbm(x/3.2+4,z/3.2),n2=fbm(x/11+9,z/11+2),conif=(RT&&['wuppertal','hagen','iserlohn','hemer','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?0.85:0.35;
+          const n1=fbm(x/3.2+4,z/3.2),n2=fbm(x/11+9,z/11+2),conif=(RT&&['wuppertal','hagen','iserlohn','hemer','hagen2','iserlohn2','tweed','davos1','davos2'].indexOf(RT.dem)>=0)?0.85:0.35;
           let lit=mix3(cLeaf,cNeedle,clamp(conif+(n2-0.5)*0.8,0,1));lit=mix3(lit,cMoss,sstep(0.6,0.75,n1)*0.55);const kk=0.8+0.4*fbm(x/0.9,z/0.9);lit=[lit[0]*kk,lit[1]*kk,lit[2]*kk];
           const lt=lightF(x,z),n3=fbm(x/1.6+2,z/1.6+7);   // Schatten: dunkle, dicke Streu (Laub/Nadeln in Schichten, dazwischen nackte Erde); Licht: Moos und Gras
           lit=mix3(lit,cSoil,sstep(0.55,0.75,n3)*0.5*(1-lt));
           const dk=0.6+0.4*lt;lit=[lit[0]*dk,lit[1]*dk,lit[2]*dk];
           lit=mix3(lit,mix3(cMoss,cGrassA,fbm(x/5+1,z/5+3)),lt*0.3);
           c=mix3(c,lit,Math.min(1,fd*1.05));M[vi]=Math.min(M[vi],1-0.7*fd);}
+        if(RT&&RT.sco){const el=NHN0+h,q=fbm(x/19+6,z/19+2);   // Tweed Valley: oben Heide (braun-violett) und Adlerfarn, unten saftige Weide
+          c=mix3(c,L3(0x5b4a46),sstep(430,560,el)*0.7);c=mix3(c,L3(0x7a6a3c),sstep(0.55,0.75,q)*0.45*sstep(300,500,el));c=mix3(c,L3(0x4a7a2c),0.4*(1-sstep(200,330,el)));}
         if(RT&&RT.mad){const el=NHN0+h,q=fbm(x/17+3,z/17+8),q5=fbm(x/6+12,z/6+4);   // Madeira: dunkle Vulkanerde, satte Feuchtvegetation, oben Heide und Farn
           c=mix3(c,L3(0x2f5a24),0.55*(1-sstep(1450,1750,el)));c=mix3(c,L3(0x4a3326),sstep(0.5,0.7,q)*0.6);c=mix3(c,L3(0x6b6a3a),sstep(1400,1800,el)*0.65);c=mix3(c,L3(0x2c4a1f),sstep(0.55,0.75,q5)*0.4*(1-sstep(1500,1800,el)));}
         const cF=fieldCol(x,z);
@@ -1098,7 +1100,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
   else applyPhoto(tm,'forrest_ground_01',1.75,1.75,{arm:true,normalScale:1.2,onDiffuse:()=>{chunks.forEach(c=>c.g.setAttribute('color',c.c2));}});
 })();
 // Alpen: grobes Fern-Gelaende (Bergpanorama), nach Hoehe und Neigung gefaerbt: Wald, Alm, Fels, Schnee
-if(FERN_RAW&&(RT.alp||RT.mad)){(function(){
+if(FERN_RAW&&(RT.alp||RT.mad||RT.sco)){(function(){
   const g=FERN_RAW,bin=atob(g.dm),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   const H=new Int16Array(u.buffer),nx=g.nx,nz=g.nz,C=g.cell,NH=g.nhn0;
   const mx0=FG.ox-20,mx1=FG.ox+(FG.nx-1)*FG.G+20,mz0=FG.oz-20,mz1=FG.oz+(FG.nz-1)*FG.G+20;   // Bereich des feinen Netzes: dort kein Fernnetz
@@ -1111,6 +1113,12 @@ if(FERN_RAW&&(RT.alp||RT.mad)){(function(){
     const n=(Math.sin(x*0.011+z*0.007)+Math.sin(x*0.023-z*0.019)*0.6)*0.5;
     let r,gc,b;
     if(RT.isl){const cc=islColor(x,z,el,sl);r=cc[0];gc=cc[1];b=cc[2];}   // Island: gleiche Farbwelt wie nah
+    else if(RT.sco){   // Schottland (Tweed Valley): Talboden mit Wiesen, dunkle Nadelforste (Fichte/Kiefer/Douglasie), oben Heide- und Grasmoor
+      if(sl>0.8){r=0.30+n*0.03;gc=0.27+n*0.02;b=0.22;}
+      else if(el<230){r=0.22+n*0.03;gc=0.33+n*0.03;b=0.13;}
+      else if(el<520){r=0.07+n*0.02;gc=0.15+n*0.03;b=0.08;}
+      else{r=0.34+n*0.04;gc=0.28+n*0.03;b=0.2;}
+    }
     else if(RT.mad){   // Madeira: Meer, Kueste mit Terrassen, Lorbeer-/Eukalyptuswald, Baumheide und Wiesen oben, steile Flanken aus dunklem Vulkangestein
       if(el<=1.5){r=0.05;gc=0.16;b=0.24;}
       else if(sl>0.85){r=0.27+n*0.03;gc=0.22+n*0.02;b=0.19;}
@@ -1274,7 +1282,7 @@ const trunkMat=new THREE.MeshLambertMaterial({color:C(0x6a5f52)});
 applyPhoto(trunkMat,'tree_bark_03',2,7,{normal:false,color:new THREE.Color(0.75,0.72,0.7)});hideNear(trunkMat);
 const DUM=new THREE.Object3D(),TC=new THREE.Color();
 // Baumart je Strecke: Wuppertal/Hagen/Iserlohn dichte Fichten (Nadelwald), Bergkamen Birken; andere Strecken wie bisher
-const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlohn2'].indexOf(RT.dem)>=0)?'fir':(RT===ROUTES.tour2?'birch':null);
+const SPEC=(RT&&['wuppertal','hagen','iserlohn','hemer','alpen','hagen2','iserlohn2','tweed','davos1','davos2'].indexOf(RT.dem)>=0)?'fir':(RT===ROUTES.tour2?'birch':null);
 // Foto-Tannen (CC-BY 4.0, "Realistic fir trees pack" von LOLIPOP, Sketchfab): LOD1/LOD2 je Baum, Geometrie fest in Meter, Fuss bei y=0, Mitte bei x/z=0
 const MIXF=!!(CAN&&RT&&!RT.isl&&SPEC!=='fir'&&SPEC!=='birch');   // Mischwald-Strecken (z. B. Dorbach): Nadelbaeume aus dem Laserscan nah als Foto-Tannen, Laubbaeume wie bisher
 const FGL=await (async()=>{
@@ -1421,6 +1429,7 @@ window.__roadPts=RDN;
     if(RT&&RT.isl)return;   // Island (Hengill): baumlose Vulkanlandschaft, nur Moos, Geroell und Lavafelder
     let alpK=1;if(RT&&RT.alp){const el=NHN0+gnd(x,z);if(el>2260)return;alpK=1-0.55*sstep(1750,2250,el);}   // Alpen: Baumgrenze bei rund 2250 m, darunter werden die Nadelbaeume (Fichte/Zirbe) mit der Hoehe kleiner
     if(RT&&RT.mad){const el=NHN0+gnd(x,z);if(el>1800)return;alpK=1-0.55*sstep(1450,1780,el);}   // Madeira: oberhalb des Lorbeerwalds nur noch niedrige Baumheide, Baumgrenze bei rund 1800 m
+    if(RT&&RT.sco){const el=NHN0+gnd(x,z);if(el>570)return;alpK=1-0.35*sstep(450,570,el);}   // Tweed Valley: Forst reicht bis rund 570 m, darueber offenes Heidemoor
     let H=(7+rnd()*7)*scale,cw=(3.6+rnd()*3.4)*scale,ch=H*(0.5+rnd()*0.18);
     if(SPEC==='fir'){H=(15+rnd()*11)*scale;cw=(3.2+rnd()*2.0)*scale;ch=Math.max(H*0.25,Math.min(H*(0.84+rnd()*0.08),H-8.3));}   // Nadeln erst ab ca. 8 m Hoehe: man faehrt weit unter den Aesten durch
     else if(SPEC==='birch'){H=(9+rnd()*6)*scale;cw=(2.8+rnd()*2.2)*scale;ch=H*(0.5+rnd()*0.15);}
