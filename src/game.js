@@ -800,7 +800,7 @@ function applySun(force){
   if(MW)nightSky(u);
   scene.fog.density=[0,0.0009,0.00055,0.0004][QE()]*[1,5,2.2][WX]*(STORM()?1.5:1)*(NIGHT?(MOON?1.35:1.7):1)*((RT&&RT.alp)?0.32:(RT&&RT.mad)?1.5:1)*(1+SEA.win.value*0.7);
   {let mn=1e9,mx=-1e9;for(let i=0;i<=N;i+=4){mn=Math.min(mn,PY[i]);mx=Math.max(mx,PY[i]);}GF.value.y=mn+(mx-mn)*0.35+5;GF.value.z=20;
-   GF.value.x=((NIGHT?(MOON?(NOIR?0.25:0.6):0.2):(H<0?0.85:0.3)*(1-sstep(2,22,deg)))*(TODM===2?0:1))*(WX===1?0.4:1)+SEA.win.value*0.12;}
+   GF.value.x=((NIGHT?(MOON?(NOIR?0.25:0.6):0.2):(H<0?0.85:0.3)*(1-sstep(2,22,deg))*((RT&&RT.alp&&H>=0)?(TODM===1||TODM===4?1:TODM===3?0.3:0.35):1))*(TODM===2?0:1))*(WX===1?0.4:1)+SEA.win.value*0.12;}   // Alpen: Talnebel nur Morgen/Daemmerung/Nacht voll, Abend schwach, Live/Sonnig nur leicht
   window.__sun={alt:deg,az:A*180/Math.PI,utc:utc};
   {let h=document.getElementById('lampHint');
    if(!h){h=document.createElement('div');h.id='lampHint';h.style.cssText='position:absolute;left:50%;bottom:18%;transform:translateX(-50%);z-index:5;padding:10px 18px;border-radius:10px;background:rgba(10,14,28,.78);color:#dfe6ff;font:600 15px system-ui,sans-serif;letter-spacing:.3px;text-align:center;cursor:pointer;display:none;pointer-events:auto;border:1px solid rgba(160,180,255,.35)';
