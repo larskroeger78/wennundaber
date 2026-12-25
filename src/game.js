@@ -848,6 +848,7 @@ new RGBELoader().load(ASSETS+'hdri/kloofendal_48d_partly_cloudy_puresky.hdr',tex
   let r=0,g=0,b=0,n=0;const yy=Math.floor(h*0.485);
   for(let x=0;x<w;x+=8){const k=(yy*w+x)*4;r+=rd(k);g+=rd(k+1);b+=rd(k+2);n++;}
   const hc=new THREE.Color(Math.min(1.2,r/n),Math.min(1.2,g/n),Math.min(1.2,b/n));
+  {const Lh=0.299*hc.r+0.587*hc.g+0.114*hc.b;hc.r+=(Lh*0.95-hc.r)*0.55;hc.g+=(Lh*1.0-hc.g)*0.55;hc.b+=(Lh*1.08-hc.b)*0.55;hc.r=Math.min(1,hc.r);hc.g=Math.min(1,hc.g);hc.b=Math.min(1,hc.b);}   // Dunstfarbe: Mittel ueber den ganzen Horizont (auch die Sonnenseite) war zu orange -> Fernberge leuchteten orange; jetzt zur Haelfte entsaettigt, leicht kuehl
   if(!BK)scene.fog.color.copy(hc);
   tex.mapping=THREE.EquirectangularReflectionMapping;
   const pm=new THREE.PMREMGenerator(renderer);
