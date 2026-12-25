@@ -947,6 +947,7 @@ function forestD(x,z){
     if(LU)f=lerp(f,Math.min(1,lu(LU.FD,x,z)*(0.92+0.2*sstep(0.25,0.55,fbm(x/30+2,z/30+6)))),lu(LU.K,x,z));
     if(RT&&RT.mad){const el=NHN0+baseH(x,z),lau=sstep(150,450,el)*(1-sstep(780,950,el))*(0.5+0.45*fbm(x/60+1,z/60+5)),hea=sstep(850,1000,el)*(1-sstep(1550,1750,el))*0.2*sstep(0.5,0.68,fbm(x/40+7,z/40+3));if(RT.dem==='lombo'&&el<1010)return Math.max(f*0.85,(1-sstep(930,1010,el))*(0.55+0.4*fbm(x/45+3,z/45+9)));return 0.08*Math.max(f*(1-0.88*sstep(850,1050,el)),lau,hea);}   // Lombo da Velha: unten (Prazeres) Eukalyptus-Waldstrecke mit Wurzeln, oben offenes Weideland   // Madeira: Lorbeerwald am Hang (ca. 350-1500 m), darueber Baumheide-Inseln, nicht nach Hoehe ausgeduennt
     if(RT&&RT.sco)return f;   // Tweed Valley: Forst reicht bis in die Hoehe
+    if(STW)return f*(1-sstep(2200,2450,NHN0+baseH(x,z)));   // Steinwueste: ueber der Baumgrenze kein Waldboden mehr
     return f*(1-0.6*sstep(40,66,baseH(x,z)));      // hoch gelegene Stellen offener
   }
 }
@@ -990,6 +991,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
         const cF=fieldCol(x,z);
         c=mix3(c,cF,(1-sstep(0.04,0.22,routePresence(x,z)))*(1-(LU?lu(LU.K,x,z):0)));
         if(LU){c=mix3(c,cF,lu(LU.OP,x,z)*0.75);c=mix3(c,cUrban,lu(LU.UR,x,z)*0.85);c=mix3(c,cWater,Math.min(1,lu(LU.WA,x,z)*1.5)*0.7);}
+        if(STW){const el=NHN0+h,kd=sstep(2350,2700,el),q2=fbm(x/5+8,z/5+1);c=mix3(c,L3(0x7e7b75),0.92*kd);c=mix3(c,L3(0x5f5b56),sstep(0.45,0.65,q2)*0.5*kd);}   // Steinwueste nach Feldern/Landnutzung noch einmal: oben grauer Schutt statt Wiese oder Erde
         if(RT&&RT.isl){const sl=Math.hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))/4;c=islColor(x,z,NHN0+h,sl);M[vi]=1;}   // Island-Landschaft (siehe islColor)
       }
       if(found){
@@ -1006,6 +1008,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
         const k=0.78+0.5*n3;b=[b[0]*k,b[1]*k,b[2]*k];
         c=mix3(c,b,Math.min(1,wR*(0.8+0.3*n2)));
       }
+      if(STW){const kd=sstep(2350,2700,NHN0+h);if(kd>0){const gq=fbm(x/1.7+9,z/1.7+2);c=mix3(c,mix3(L3(0x6f6b65),L3(0x8d8982),sstep(0.4,0.65,gq)),0.9*kd);}}   // Steinwueste: auch Wegraender und Boeschungen grau statt Erde
       C2[vi*3]=Math.min(1.6,c[0]/0.50);C2[vi*3+1]=Math.min(1.6,c[1]/0.42);C2[vi*3+2]=Math.min(1.6,c[2]/0.20);
       C[vi*3]=c[0];C[vi*3+1]=c[1];C[vi*3+2]=c[2];
   };
@@ -1027,7 +1030,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
       const ny=nr[v*3+1],t=sstep(0.93,0.8,ny)*0.7*(0.6+0.8*fbm(pos[v*3]/3,pos[v*3+2]/3));
       dopM[v]=Math.min(dopM[v],1-Math.min(1,t*2));
       if(t<=0.01)continue;
-      const e=mix3([col[v*3],col[v*3+1],col[v*3+2]],cDirt,Math.min(1,t));
+      const e=mix3([col[v*3],col[v*3+1],col[v*3+2]],STW?mix3(cDirt,L3(0x77736c),sstep(2350,2700,NHN0+pos[v*3+1])):cDirt,Math.min(1,t));
       col[v*3]=e[0];col[v*3+1]=e[1];col[v*3+2]=e[2];
       col2[v*3]=Math.min(1.6,e[0]/0.50);col2[v*3+1]=Math.min(1.6,e[1]/0.42);col2[v*3+2]=Math.min(1.6,e[2]/0.20);
     }
