@@ -3271,7 +3271,7 @@ function menu(title,sub){
       nextOk=()=>{setName(document.getElementById('wzn').value);if(!NAME){document.getElementById('wzm').textContent='Bitte gib einen Namen ein';return false;}
         const gi=document.getElementById('wzg');if(!gi)return true;const c=gi.value.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);if(!c){document.getElementById('wzm2').textContent='Bitte gib einen Crewnamen ein, nur Buchstaben und Zahlen';return false;}GRP_CODE=c;try{localStorage.setItem('miworu_group',c);}catch(_){}grpJoin();return true;};}
     else if(id==='route'){q='Wähle deine Strecke';const rk=WIZ.rk||cur,rs=RSTAT[rk];
-      body='<div class="nl-list" style="--rows:7">'+RORD.map(k=>{const lk=LOCKED.indexOf(k)>=0&&!hasPass();return '<button class="nl-o'+(k===rk?' sel':'')+(lk?' lock':'')+'" data-rk="'+k+'">'+(VIDR[k]?'<span class="nl-pi" data-video="'+VIDR[k]+'" role="button" aria-label="Video abspielen"></span>':'')+'<b>'+RNM[k]+'</b>'+(lk?'<small>gesperrt</small>':'')+'</button>';}).join('')+'</div>';
+      body='<div class="nl-list nl-rl" style="--rows:7">'+RORD.map(k=>{const lk=LOCKED.indexOf(k)>=0&&!hasPass();return '<button class="nl-o'+(k===rk?' sel':'')+(lk?' lock':'')+'" data-rk="'+k+'">'+(VIDR[k]?'<span class="nl-pi" data-video="'+VIDR[k]+'" role="button" aria-label="Video abspielen"></span>':'')+'<b>'+RNM[k]+'</b>'+(lk?'<small>gesperrt</small>':'')+'</button>';}).join('')+'</div>';
       const infoOf=k=>{const r=RSTAT[k];return '<div>'+(r?'<span>'+r[0]+' km</span><span>'+r[1]+' hm</span>':'')+'</div><div><span>'+(RGN[k]||'')+'</span><span>'+CHR(k)+'</span></div>';};
       info='<div class="nl-info" id="nlinfo">'+infoOf(rk)+'</div>';
       bind=()=>{

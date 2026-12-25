@@ -495,3 +495,8 @@ body:has(#overlay[style*="flex"]) :is(#prof,#mini,.tw,#stats,#hint,#sec,#grp,#of
 
 .lk3{position:absolute;left:50%;bottom:-0.6vw;width:118vw;max-width:none;pointer-events:none;user-select:none;will-change:transform,opacity;filter:saturate(1.2)}
 body.night .lk3{filter:brightness(.55) saturate(.85)}
+
+/* Streckenauswahl: drei schmale Spalten, damit die Streckeninfo rechts nicht ueberdeckt wird */
+.nl-rl{column-gap:min(3.2vw,56px);font-size:.8em}
+.nl-row>.nl-a{flex:0 1 auto}
+.nl-info{position:relative;z-index:3;margin-left:auto}
