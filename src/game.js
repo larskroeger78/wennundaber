@@ -812,10 +812,16 @@ if(BK)applySun(true);
 // ================= Foto-Assets (optional; ohne Dateien bleibt alles prozedural) =================
 const ASSETS=import.meta.env.BASE_URL+'assets/';
 const TL=new THREE.TextureLoader();
+const PCACHE={};   // jede Textur wird nur einmal geladen/hochgeladen; weitere Nutzer bekommen Klone, die sich dieselben Bilddaten (und den Grafikspeicher) teilen
 function photo(id,karte,srgb,cb){
+  const k=id+'/'+karte;let e=PCACHE[k];
+  if(e){if(e.q)e.q.push(cb);else{const c=e.t.clone();c.needsUpdate=true;cb(c);}return;}
+  e=PCACHE[k]={t:null,q:[cb]};
   TL.load(ASSETS+'textures/'+id+'/'+karte+'.jpg',t=>{
     if(IOSX&&t.image&&t.image.width>1024){try{const c=document.createElement('canvas');c.width=c.height=1024;c.getContext('2d').drawImage(t.image,0,0,1024,1024);t.image=c;}catch(e){}}   // iPad: Texturen auf 1024 verkleinern (spart rund drei Viertel des Speichers)
-    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=IOSX?2:8;if(srgb)t.encoding=THREE.sRGBEncoding;cb(t);},undefined,()=>{});
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=IOSX?2:8;if(srgb)t.encoding=THREE.sRGBEncoding;
+    e.t=t;const q=e.q;e.q=null;const cl=q.map((f,i)=>{if(!i)return t;const c=t.clone();c.needsUpdate=true;return c;});
+    q.forEach((f,i)=>f(cl[i]));},undefined,()=>{e.q=null;});
 }
 function applyPhoto(mat,id,rx,ry,o){
   o=o||{};
@@ -1217,7 +1223,7 @@ function ribbon(i0,i1,wScale,mat,vLen,lift){
   const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m;
 }
 const asphaltMat=new THREE.MeshStandardMaterial({map:texAsphalt,vertexColors:true,transparent:true,depthWrite:false,roughness:0.85,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});seaPatch(asphaltMat,'asp',false);
-applyPhoto(asphaltMat,'asphalt_02',1,2,{arm:true,color:new THREE.Color(1.1,1.1,1.1)});
+if(SURF.includes(0))applyPhoto(asphaltMat,'asphalt_02',1,2,{arm:true,color:new THREE.Color(1.1,1.1,1.1)});   // Asphalt-Fotos nur laden, wenn die Strecke Asphalt hat
 const trailMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});if(RT&&RT.sco)trailMat.color=new THREE.Color(0xa7adb3);   // Wales: Schieferwege (blaugrauer Schiefersplitt)
 if(RT&&RT.mad)trailMat.color=new THREE.Color(0xd9a58a);   // Madeira: Trails aus terrakottafarbenem Lehm und dunkler Vulkanerde
 seaPatch(trailMat,'trl',false);wetReg(trailMat);
@@ -1239,7 +1245,7 @@ if(!RT.isl){   // Wurzelnetz (aus dem Foto-Scan roots_path_1, in Spielfarben) fl
 }
 {
   const gravelMat=new THREE.MeshStandardMaterial({vertexColors:true,map:texDirt,roughness:1,side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});seaPatch(gravelMat,'gvl',false);wetReg(gravelMat);
-  applyPhoto(gravelMat,'forest_ground_04',1,1.6,{arm:true,color:new THREE.Color(1.65,1.58,1.45),onDiffuse:()=>{
+  if(SURF.includes(1))applyPhoto(gravelMat,'forest_ground_04',1,1.6,{arm:true,color:new THREE.Color(1.65,1.58,1.45),onDiffuse:()=>{
     gravelMat.alphaMap=canvasTex(64,4,(g,w,h)=>{const ag=g.createLinearGradient(0,0,w,0);ag.addColorStop(0,'#000');ag.addColorStop(0.25,'#fff');ag.addColorStop(0.75,'#fff');ag.addColorStop(1,'#000');g.fillStyle=ag;g.fillRect(0,0,w,h);},true);
     gravelMat.alphaMap.encoding=THREE.LinearEncoding;gravelMat.needsUpdate=true;}});
   surfRuns((sf,a,b)=>{ribbon(Math.max(0,a-2),Math.min(N,b+2),sf===0?1:(sf===1?1.5:((RT&&RT.isl)?0.9:1.3)),sf===0?asphaltMat:(sf===1?gravelMat:trailMat),sf===0?8:5,sf===0?0.05:0.07);});
