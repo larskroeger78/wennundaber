@@ -141,6 +141,8 @@ async function build(CELL, MARGIN, PIX, TM, OUT, COV = cov) {
     const u = (E - t.bx0) / t.px - 0.5, v = (t.by1 - N) / t.py - 0.5, i = Math.floor(u), j = Math.floor(v);
     const g = (ii, jj) => t.data[Math.max(0, Math.min(t.h - 1, jj)) * t.w + Math.max(0, Math.min(t.w - 1, ii))];
     const fu = u - i, fv = v - j;
+    const ok = z => z > 300 && z < 4000;                       // NoData (ausserhalb Suedtirols) nicht in die Nachbarzellen einrechnen
+    if (!ok(g(i, j)) || !ok(g(i + 1, j)) || !ok(g(i, j + 1)) || !ok(g(i + 1, j + 1))) return NaN;
     return (g(i, j) * (1 - fu) + g(i + 1, j) * fu) * (1 - fv) + (g(i, j + 1) * (1 - fu) + g(i + 1, j + 1) * fu) * fv;
   };
   const q = new Int16Array(nx * nz), F = new Float32Array(nx * nz);
