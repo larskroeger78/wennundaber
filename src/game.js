@@ -786,7 +786,9 @@ function applySun(force){
   let zen=mixc([0.10,0.27,0.60],[0.14,0.25,0.52],low);zen=mixc([0.10,0.12,0.34],zen,tw);
   const u=sky.material.uniforms;u.horCol.value.set(hor[0],hor[1],hor[2]);u.zenCol.value.set(zen[0],zen[1],zen[2]);u.sunCol.value.set(sc[0],sc[1]*0.95,sc[2]*0.85);
   const ct=mixc([1,0.82,0.7],[1,1,1],1-low);u.cloudTint.value.set(ct[0]*(0.75+0.25*tw),ct[1]*(0.78+0.22*tw),ct[2]*(0.85+0.15*tw));
-  scene.fog.color.setRGB(hor[0],hor[1],hor[2]);scene.background=scene.background&&scene.background.isColor?new THREE.Color(hor[0],hor[1],hor[2]):scene.background;
+  {const dsF=(RT&&RT.alp)?0.6:0,lh=0.299*hor[0]+0.587*hor[1]+0.114*hor[2];   // Alpen: Dunst vor den Fernbergen entsaettigt (tiefe Sonne, vor allem im Winter: sonst sind alle Berge orange)
+    scene.fog.color.setRGB(hor[0]+(lh*0.95-hor[0])*dsF,hor[1]+(lh-hor[1])*dsF,hor[2]+(lh*1.12-hor[2])*dsF);}
+  scene.background=scene.background&&scene.background.isColor?new THREE.Color(hor[0],hor[1],hor[2]):scene.background;
   // Wetter: Nebel/Nieselregen nehmen Sonne und Farbe, Himmel und Dunst werden grau
   WXS.day=tw;WXS.rain=WX===2?1:0;wetApply();
   if(WX){const g=WX===1?0.74:(STORM()?0.27:0.5-0.06*clamp(WXR-1,-0.5,0.7)),k=WX===1?0.75:0.85,gr=[g*(0.9+0.1*tw),g*(0.92+0.08*tw),g*(0.96+0.04*tw)];
