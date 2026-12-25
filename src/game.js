@@ -1150,7 +1150,7 @@ if(FERN_RAW&&(RT.alp||RT.mad||RT.sco)){(function(){
     else if(el<2050&&sl<0.75){r=0.12+n*0.02;gc=0.2+n*0.03;b=0.1;}                           // Bergwald (Zirben/Fichten)
     else if(el<2450){const t=Math.min(1,sl/0.8);r=0.30+t*0.06+n*0.03;gc=0.34-t*0.02+n*0.03;b=0.17+t*0.15;}   // Almwiese -> Geroell
     else {const t=Math.min(1,sl/0.9);r=0.36+t*0.01+n*0.03;gc=0.37+n*0.03;b=0.39+n*0.02;}     // Fels: neutral bis kuehl grau (vorher rotstichig)
-    const sn=Math.max(0,Math.min(1,(el-2750+n*120)/260))*Math.max(0,1-sl/1.1);           // Schnee/Gletscher: hoch und nicht zu steil
+    const sn=Math.max(0,Math.min(1,(el-2750+n*120)/260))*Math.max(0,1-sl/1.1)*(RT.alp?0:1);   // Schnee ausserhalb der Alpen (in den Alpen: Gletscher im Shader unten)
     r+=(0.93-r)*sn;gc+=(0.95-gc)*sn;b+=(0.98-b)*sn;
     col[k*3]=r;col[k*3+1]=gc;col[k*3+2]=b;
   }
@@ -1161,7 +1161,38 @@ if(FERN_RAW&&(RT.alp||RT.mad||RT.sco)){(function(){
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
   const fm=new THREE.MeshLambertMaterial({vertexColors:true});
-  fm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>','{float Lf=dot(gl_FragColor.rgb,vec3(.299,.587,.114));gl_FragColor.rgb=mix(vec3(Lf),gl_FragColor.rgb,0.2)*vec3(0.94,0.99,1.1);}   // Fernberge: tiefe Sonne faerbt sie nicht mehr satt orange (Dunst entsaettigt)\n#include <tonemapping_fragment>');};
+  fm.onBeforeCompile=sh=>{if(RT.alp){   // Gletscher: unregelmaessige Schneegrenze, Felsrippen in steilen Flanken, blaues Eis mit Querspalten, Firn darueber
+      sh.uniforms.uNH={value:NH};
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGP,vGN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=position;vGN=normal;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform float uNH;varying vec3 vGP,vGN;
+float gH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float gV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gH(i),gH(i+vec2(1,0)),f.x),mix(gH(i+vec2(0,1)),gH(i+1.),f.x),f.y);}
+float gF(vec2 p){return .5*gV(p)+.3*gV(p*2.13+7.)+.2*gV(p*4.7+19.);}`).replace('#include <color_fragment>',`#include <color_fragment>
+{vec3 n=normalize(vGN);vec2 P=vGP.xz;float el=vGP.y+uNH,sl=length(n.xz)/max(n.y,.15);
+ float big=gF(P/420.),mid=gF(P/110.),fine=gF(P/26.);
+ float line=el+(big-.5)*330.+(mid-.5)*150.;                       // ausgefranste Schneegrenze
+ float snow=smoothstep(2740.,2900.,line);
+ float rib=gF(P/75.+vec2(big,mid)*2.);                             // Felsrippen und Rinnen
+ float rock=smoothstep(.0,.16,(sl-.78)*.55+(rib-.56)+(fine-.5)*.3)*smoothstep(.34,.62,sl);
+ snow*=1.-rock*.92;
+ vec3 rockC=vec3(.17,.155,.15)*(.7+.65*fine)*(.85+.3*gV(vec2(P.x/300.,vGP.y/17.)));   // Schichtung im Fels
+ diffuseColor.rgb=mix(diffuseColor.rgb,rockC,smoothstep(2650.,2850.,line));
+ float ice=snow*(1.-smoothstep(.55,.95,sl))*(1.-smoothstep(3300.,3550.,el+(mid-.5)*260.));    // Gletscherzunge: flach und nicht zu hoch
+ ice*=smoothstep(.30,.50,gF(P/620.+31.));
+ vec3 firn=mix(vec3(.60,.69,.84),vec3(.90,.92,.95),smoothstep(.25,.72,big*.6+mid*.4));
+ vec3 iceC=mix(vec3(.20,.43,.64),vec3(.55,.73,.87),smoothstep(.3,.7,mid*.5+fine*.5));
+ float band=abs(fract((vGP.y+(mid-.5)*85.+(fine-.5)*40.)/31.)-.5);
+ float crev=(1.-smoothstep(.05,.13,band))*smoothstep(.52,.68,gF(P/120.+5.))*smoothstep(.12,.3,sl);   // Querspalten
+ iceC=mix(iceC,vec3(.06,.17,.29),crev);
+ float mor=(1.-smoothstep(.02,.055,abs(gF(P/380.+11.)-.5)))*(1.-smoothstep(2850.,3100.,el));   // Moraenenstreifen
+ iceC=mix(iceC,vec3(.16,.14,.12),mor*.75);
+ vec3 top=mix(firn,iceC,ice);
+ top=mix(top,vec3(.08,.2,.32),crev*snow*(1.-ice)*.35);
+ diffuseColor.rgb=mix(diffuseColor.rgb,top*(.94+.1*fine),snow);
+}`);
+    }
+    sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>','{float Lf=dot(gl_FragColor.rgb,vec3(.299,.587,.114));gl_FragColor.rgb=mix(vec3(Lf),gl_FragColor.rgb,0.2)*vec3(0.94,0.99,1.1);}   // Fernberge: tiefe Sonne faerbt sie nicht mehr satt orange (Dunst entsaettigt)\n#include <tonemapping_fragment>');};
   const m=new THREE.Mesh(geo,fm);m.frustumCulled=false;scene.add(m);
 })();}
 // Umland: Felder, Kanal
