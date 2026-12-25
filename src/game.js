@@ -983,7 +983,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
           c=mix3(c,lit,Math.min(1,fd*1.05));M[vi]=Math.min(M[vi],1-0.7*fd);}
         if(DVL){const el=NHN0+h,q=fbm(x/12+4,z/12+9),q2=fbm(x/5+8,z/5+1);   // Davos: oberhalb der Baumgrenze Geroell und Fels zwischen den Alpwiesen
           const k=sstep(1750,2250,el);c=mix3(c,L3(0x8a8378),sstep(0.38,0.56,q)*0.9*k);c=mix3(c,L3(0x6f695f),sstep(0.48,0.66,q2)*0.7*k);c=mix3(c,L3(0x9a9184),0.4*k);
-          if(STW){const kd=sstep(2350,2700,el),q3=fbm(x/3+5,z/3+7);c=mix3(c,L3(0x7e7b75),0.88*kd);c=mix3(c,L3(0x5f5b56),sstep(0.45,0.65,q2)*0.55*kd);c=mix3(c,L3(0x9b978f),sstep(0.55,0.75,q3)*0.4*kd);}}   // Steinwueste: oben fast durchgehend grauer Schutt
+          if(STW){const kd=sstep(2350,2700,el),q3=fbm(x/3+5,z/3+7);c=mix3(c,L3(0x8a8175),0.88*kd);c=mix3(c,L3(0x655b52),sstep(0.45,0.65,q2)*0.55*kd);c=mix3(c,L3(0xa39a8c),sstep(0.55,0.75,q3)*0.4*kd);}}   // Steinwueste: oben fast durchgehend grauer Schutt
         if(RT&&RT.sco){const el=NHN0+h,q=fbm(x/19+6,z/19+2);   // Tweed Valley: oben Heide (braun-violett) und Adlerfarn, unten saftige Weide
           c=mix3(c,L3(0x5b4a46),sstep(430,560,el)*0.7);c=mix3(c,L3(0x7a6a3c),sstep(0.55,0.75,q)*0.45*sstep(300,500,el));c=mix3(c,L3(0x4a7a2c),0.4*(1-sstep(200,330,el)));}
         if(RT&&RT.mad){const el=NHN0+h,q=fbm(x/17+3,z/17+8),q5=fbm(x/6+12,z/6+4);   // Madeira: dunkle Vulkanerde, satte Feuchtvegetation, oben Heide und Farn
@@ -991,7 +991,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
         const cF=fieldCol(x,z);
         c=mix3(c,cF,(1-sstep(0.04,0.22,routePresence(x,z)))*(1-(LU?lu(LU.K,x,z):0)));
         if(LU){c=mix3(c,cF,lu(LU.OP,x,z)*0.75);c=mix3(c,cUrban,lu(LU.UR,x,z)*0.85);c=mix3(c,cWater,Math.min(1,lu(LU.WA,x,z)*1.5)*0.7);}
-        if(STW){const el=NHN0+h,kd=sstep(2350,2700,el),q2=fbm(x/5+8,z/5+1);c=mix3(c,L3(0x7e7b75),0.92*kd);c=mix3(c,L3(0x5f5b56),sstep(0.45,0.65,q2)*0.5*kd);}   // Steinwueste nach Feldern/Landnutzung noch einmal: oben grauer Schutt statt Wiese oder Erde
+        if(STW){const el=NHN0+h,kd=sstep(2350,2700,el),q2=fbm(x/5+8,z/5+1);c=mix3(c,L3(0x8a8175),0.92*kd);c=mix3(c,L3(0x655b52),sstep(0.45,0.65,q2)*0.5*kd);}   // Steinwueste nach Feldern/Landnutzung noch einmal: oben grauer Schutt statt Wiese oder Erde
         if(RT&&RT.isl){const sl=Math.hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))/4;c=islColor(x,z,NHN0+h,sl);M[vi]=1;}   // Island-Landschaft (siehe islColor)
       }
       if(found){
@@ -1008,7 +1008,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
         const k=0.78+0.5*n3;b=[b[0]*k,b[1]*k,b[2]*k];
         c=mix3(c,b,Math.min(1,wR*(0.8+0.3*n2)));
       }
-      if(STW){const kd=sstep(2350,2700,NHN0+h);if(kd>0){const gq=fbm(x/1.7+9,z/1.7+2);c=mix3(c,mix3(L3(0x6f6b65),L3(0x8d8982),sstep(0.4,0.65,gq)),0.9*kd);}}   // Steinwueste: auch Wegraender und Boeschungen grau statt Erde
+      if(STW){const kd=sstep(2350,2700,NHN0+h);if(kd>0){const gq=fbm(x/1.7+9,z/1.7+2);c=mix3(c,mix3(L3(0x7a7066),L3(0x988f82),sstep(0.4,0.65,gq)),0.9*kd);}}   // Steinwueste: auch Wegraender und Boeschungen grau statt Erde
       C2[vi*3]=Math.min(1.6,c[0]/0.50);C2[vi*3+1]=Math.min(1.6,c[1]/0.42);C2[vi*3+2]=Math.min(1.6,c[2]/0.20);
       C[vi*3]=c[0];C[vi*3+1]=c[1];C[vi*3+2]=c[2];
   };
@@ -1030,7 +1030,7 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
       const ny=nr[v*3+1],t=sstep(0.93,0.8,ny)*0.7*(0.6+0.8*fbm(pos[v*3]/3,pos[v*3+2]/3));
       dopM[v]=Math.min(dopM[v],1-Math.min(1,t*2));
       if(t<=0.01)continue;
-      const e=mix3([col[v*3],col[v*3+1],col[v*3+2]],STW?mix3(cDirt,L3(0x77736c),sstep(2350,2700,NHN0+pos[v*3+1])):cDirt,Math.min(1,t));
+      const e=mix3([col[v*3],col[v*3+1],col[v*3+2]],STW?mix3(cDirt,L3(0x857b6f),sstep(2350,2700,NHN0+pos[v*3+1])):cDirt,Math.min(1,t));
       col[v*3]=e[0];col[v*3+1]=e[1];col[v*3+2]=e[2];
       col2[v*3]=Math.min(1.6,e[0]/0.50);col2[v*3+1]=Math.min(1.6,e[1]/0.42);col2[v*3+2]=Math.min(1.6,e[2]/0.20);
     }
