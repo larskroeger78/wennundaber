@@ -18,6 +18,7 @@
     "objekte": "node scripts/fetch-objects.mjs",
     "terrain": "node scripts/fetch-terrain.mjs",
     "terrain-tirol": "node scripts/fetch-terrain-tirol.mjs",
+    "terrain-suedtirol": "node scripts/fetch-terrain-suedtirol.mjs",
     "terrain-island": "node scripts/fetch-terrain-island.mjs",
     "iceland": "npm run terrain-island -- iceland && npm run osm -- iceland && npm run surfaces -- iceland",
     "davos1": "npm run terrain-island -- davos1 && npm run osm -- davos1 && npm run surfaces -- davos1",
