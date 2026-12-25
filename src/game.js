@@ -994,12 +994,13 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
         if(STW){const el=NHN0+h,kd=sstep(2350,2700,el),q2=fbm(x/5+8,z/5+1);c=mix3(c,L3(0x77746f),0.92*kd);c=mix3(c,L3(0x55524e),sstep(0.45,0.65,q2)*0.5*kd);}   // Steinwueste nach Feldern/Landnutzung noch einmal: oben grauer Schutt statt Wiese oder Erde
         if(RT&&RT.isl){const sl=Math.hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))/4;c=islColor(x,z,NHN0+h,sl);M[vi]=1;}   // Island-Landschaft (siehe islColor)
       }
+      const cTr=STW?mix3(cDirt,L3(0x908c84),sstep(2350,2700,NHN0+h)):cDirt;   // Tibet/Goldsee: Weg oben heller grauer Feinschotter
       if(found){
-        if(SURF[i]===2)c=mix3(c,cDirt,(1-sstep(HW[i]*0.9,HW[i]+0.9,d))*0.9);   // Trail: schmale Spur (rund 1,5 m)
-        else if(SURF[i]===1)c=mix3(c,cDirt,(1-sstep(HW[i],HW[i]+2.2,d))*0.8);
+        if(SURF[i]===2)c=mix3(c,cTr,(1-sstep(HW[i]*0.9,HW[i]+0.9,d))*0.9);   // Trail: schmale Spur (rund 1,5 m)
+        else if(SURF[i]===1)c=mix3(c,cTr,(1-sstep(HW[i],HW[i]+2.2,d))*0.8);
         else c=mix3(c,cGravel,(1-sstep(HW[i]+0.4,HW[i]+2.8,d))*0.9);
       }
-      if(found&&GR[i]<-12){c=mix3(c,cDirt,(1-sstep(SURF[i]===2?HW[i]*0.9:HW[i]+0.5,SURF[i]===2?HW[i]+0.9:HW[i]+3.4,d))*0.9);M[vi]=Math.min(M[vi],0.12);}   // steile Abfahrt: Weg/Boeschung immer als Erde, nie als gruene Flaeche
+      if(found&&GR[i]<-12){c=mix3(c,cTr,(1-sstep(SURF[i]===2?HW[i]*0.9:HW[i]+0.5,SURF[i]===2?HW[i]+0.9:HW[i]+3.4,d))*0.9);M[vi]=Math.min(M[vi],0.12);}   // steile Abfahrt: Weg/Boeschung immer als Erde, nie als gruene Flaeche
       if(found&&STEEP[i]>0.02){   // steile Abfahrt: Laubstreu, nackte Erde, Steinflecken statt einheitlich dunkel
         const wR=STEEP[i]*(1-sstep(HW[i]*(SURF[i]===2?0.8:0.9),HW[i]+(SURF[i]===2?1.0:3.4),d));
         const n1=fbm(x/0.8+5,z/0.8),n2=fbm(x/2.4,z/2.4+7),n3=fbm(x/0.35,z/0.35);
