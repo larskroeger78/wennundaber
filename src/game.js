@@ -50,6 +50,7 @@ if(LOCKED.indexOf(RKEY)>=0&&!(await checkPass())){PAYWALL=RKEY;RKEY=null;}
 const AUTOR=!RKEY&&!PAYWALL;   // Startseite ohne gewaehlte Strecke: Hintergrund ist ein Standbild (kein Dauerflug)
 if(!RKEY&&!PAYWALL){const _pool=IPHONE?['tour2']:['tour2','iserlohn','buellberg'];RKEY=_pool[Math.floor(Math.random()*_pool.length)];}   // Startbild: ohne ?route= fliegt die Kamera ueber eine zufaellige Strecke (ohne Support-Zugang nur die freie)   // Startbild ohne gewaehlte Strecke: nur leichte Strecken (2,9-5,2 MB), nicht mehr zufaellig Witberg (57 MB) - sonst lud das Menue schon eine Riesenstrecke
 const RT=ROUTES[RKEY]||ROUTES.tour2;
+const DVL=!!(RT&&/^(davos|tibet|goldsee)/.test(RT.dem||'')),STW=!!(RT&&/^(tibet|goldsee)$/.test(RT.dem||''));   // DVL: Hochgebirge mit Geroell ueber der Baumgrenze; STW: dazu graue Steinwueste ab ca. 2400 m (Tibet Trail, Goldsee)
 const MITT=RT.data;
 const WILD=(['tour2','dortmund','hagen','hagen2'].indexOf(RKEY)>=0||RKEY==null)?'root':RKEY==='hemer'?'stone':'mix';   // Charakter der Abfahrten: Wurzelstrecke (Halde, Dortmund, Hagen), Steinstrecke (Hemer), sonst gemischt
 const W_ROOT=WILD==='root'?1.8:WILD==='stone'?0.85:RKEY==='buellberg'?1.9:1.15,W_STONE=WILD==='root'?0.4:WILD==='stone'?1.6:RKEY==='buellberg'?1.5:RKEY==='hemer'?1.35:1;   // Bölkamp/Hemstein: etwas mehr Steine als der Rest, sonst einheitlich
@@ -517,7 +518,7 @@ var AMB_SUNNY=(()=>{try{const g=k=>localStorage.getItem(k)==='1';return !(g('miw
 let WXLIVE=false,WXLIVEOK=false;   // Wetter: nur Aus oder Live (Open-Meteo zur Strecken-Position); ?wetter=0|1|2 erzwingt festen Zustand (Entwicklung)
 try{const q=new URLSearchParams(location.search).get('wetter');if(q!==null&&!isNaN(+q))WX=clamp(+q|0,0,2);else WXLIVE=localStorage.getItem('miworu_wxl')==='1';}catch(e){}
 // Qualitaetsstufen (Taste Q): Aufloesung, Schattenkarte
-const TILES=[];const TREE_FAR=[0,360,560,950].map(v=>v*((RT&&(RT.mad||RT.sco||/^davos/.test(RT.dem||'')))?1.7:1));let GRS=null;   // Sichtweite fuer Baum-/Buschkacheln je Qualitaetsstufe (m)
+const TILES=[];const TREE_FAR=[0,360,560,950].map(v=>v*((RT&&(RT.mad||RT.sco||DVL))?1.7:1));let GRS=null;   // Sichtweite fuer Baum-/Buschkacheln je Qualitaetsstufe (m)
 let DRS=1;   // dynamische Aufloesung: faellt bei zu niedriger Bildrate in kleinen Schritten, steigt wieder, wenn Luft ist
 const QN={1:'Niedrig',2:'Mittel',3:'Hoch'};let quality=2;try{quality=clamp(+localStorage.getItem('miworu_q')||2,1,3);}catch(e){}
 let MAXG=false;try{MAXG=localStorage.getItem('miworu_max')==='1';}catch(e){}   // Grafik Max = Hoch + Luftbild-Textur (nur Strecken mit dopx-Daten)
@@ -979,8 +980,9 @@ function woodF(i){   // Wurzeln, Aeste und Wurzelnetz gibt es nur im Wald (am Wa
           const dk=0.6+0.4*lt;lit=[lit[0]*dk,lit[1]*dk,lit[2]*dk];
           lit=mix3(lit,mix3(cMoss,cGrassA,fbm(x/5+1,z/5+3)),lt*0.3);
           c=mix3(c,lit,Math.min(1,fd*1.05));M[vi]=Math.min(M[vi],1-0.7*fd);}
-        if(RT&&/^davos/.test(RT.dem||'')){const el=NHN0+h,q=fbm(x/12+4,z/12+9),q2=fbm(x/5+8,z/5+1);   // Davos: oberhalb der Baumgrenze Geroell und Fels zwischen den Alpwiesen
-          const k=sstep(1750,2250,el);c=mix3(c,L3(0x8a8378),sstep(0.38,0.56,q)*0.9*k);c=mix3(c,L3(0x6f695f),sstep(0.48,0.66,q2)*0.7*k);c=mix3(c,L3(0x9a9184),0.4*k);}
+        if(DVL){const el=NHN0+h,q=fbm(x/12+4,z/12+9),q2=fbm(x/5+8,z/5+1);   // Davos: oberhalb der Baumgrenze Geroell und Fels zwischen den Alpwiesen
+          const k=sstep(1750,2250,el);c=mix3(c,L3(0x8a8378),sstep(0.38,0.56,q)*0.9*k);c=mix3(c,L3(0x6f695f),sstep(0.48,0.66,q2)*0.7*k);c=mix3(c,L3(0x9a9184),0.4*k);
+          if(STW){const kd=sstep(2350,2700,el),q3=fbm(x/3+5,z/3+7);c=mix3(c,L3(0x7e7b75),0.88*kd);c=mix3(c,L3(0x5f5b56),sstep(0.45,0.65,q2)*0.55*kd);c=mix3(c,L3(0x9b978f),sstep(0.55,0.75,q3)*0.4*kd);}}   // Steinwueste: oben fast durchgehend grauer Schutt
         if(RT&&RT.sco){const el=NHN0+h,q=fbm(x/19+6,z/19+2);   // Tweed Valley: oben Heide (braun-violett) und Adlerfarn, unten saftige Weide
           c=mix3(c,L3(0x5b4a46),sstep(430,560,el)*0.7);c=mix3(c,L3(0x7a6a3c),sstep(0.55,0.75,q)*0.45*sstep(300,500,el));c=mix3(c,L3(0x4a7a2c),0.4*(1-sstep(200,330,el)));}
         if(RT&&RT.mad){const el=NHN0+h,q=fbm(x/17+3,z/17+8),q5=fbm(x/6+12,z/6+4);   // Madeira: dunkle Vulkanerde, satte Feuchtvegetation, oben Heide und Farn
@@ -1707,8 +1709,8 @@ if(SPEC==='fir'||MIXF)trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=
         if(w>0.11&&rnd()<0.6){for(let q=0;q<1+(rnd()*2|0);q++){const ax=x+(rnd()-0.5)*0.5,az=z+(rnd()-0.5)*0.5,w2=w*(0.3+rnd()*0.4),h2=w2*(0.4+rnd()*0.3);stones.push({x:ax,y:gndM(ax,az)+h2*(-0.4+rnd()*0.3),z:az,w:w2,hh:h2,t:rnd()});}}   // kleine Begleitsteine
       }
     }
-    if(RT&&/^davos/.test(RT.dem||'')){   // Davos (Choerbschhorn, Alps Epic): ueber ca. 1750 m steiniger Hochgebirgsboden, einzelne Felsbloecke neben dem Weg
-      for(let i=3;i<N-2;i+=2){const el=NHN0+PY[i];if(el<1750)continue;const k=sstep(1750,2250,el),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),nb=rnd()<0.97*k?(IOSX?2+(rnd()*3|0):5+(rnd()*8|0)):0;   // iPhone/iPad: Speichergrenze, deutlich weniger Felsbrocken
+    if(DVL){   // Davos (Choerbschhorn, Alps Epic): ueber ca. 1750 m steiniger Hochgebirgsboden, einzelne Felsbloecke neben dem Weg
+      for(let i=3;i<N-2;i+=2){const el=NHN0+PY[i];if(el<1750)continue;const k=sstep(1750,2250,el),h=HS[i],rx=-Math.cos(h),rz=Math.sin(h),nb=rnd()<0.97*k?(IOSX?2+(rnd()*3|0):(5+(rnd()*8|0))*(STW&&el>2500?2:1)):0;   // iPhone/iPad: Speichergrenze, deutlich weniger Felsbrocken
         for(let q=0;q<nb;q++){const o=(HW[i]+0.9+Math.pow(rnd(),1.3)*42)*(rnd()<0.5?-1:1),x=PX[i]+rx*o,z=PZ[i]+rz*o,w=0.25+Math.pow(rnd(),1.8)*1.7,hh=w*(0.5+rnd()*0.4);
           if(!clearOf(x,z,0.2))continue;stones.push({x:x,y:gndM(x,z)+hh*(-0.3+rnd()*0.25),z:z,w:w,hh:hh,t:rnd()});}}}
     roots.forEach(r=>{if(r.r<0.05||r.i===undefined)return;   // dicke Wurzeln poltern verlaesslich: Stoss an der Stelle der Wurzel, quer zur Fahrtrichtung gemessen
@@ -1734,7 +1736,7 @@ if(SPEC==='fir'||MIXF)trees.forEach(t=>{const hit=nearest(allHash,t.x,t.z);t.nd=
         V.pl.push({s:0,m:m,c:col.clone()});return V.pl[V.pl.length-1];
       };
       if(VR.length)rm.visible=false;   // alte Strichwurzeln aus; die Querbuckel (BUMPS) bleiben fuers Ruetteln
-      if(VS.length&&!(RT&&/^davos/.test(RT.dem||''))){   // alte weisse Brocken (nicht die Absprungplatten) durch Scan-Felsen ersetzen
+      if(VS.length&&!DVL){   // alte weisse Brocken (nicht die Absprungplatten) durch Scan-Felsen ersetzen
         const Z0=new THREE.Matrix4().makeScale(0,0,0);
         stones.forEach((r,q)=>{if(r.k||r.w<0.09)return;sm.setMatrixAt(q,Z0);
           const V=VS[(rnd()*VS.length)|0],bb=V.g.boundingBox,dim=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),b=0.72+rnd()*0.2;
