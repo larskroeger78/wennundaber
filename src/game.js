@@ -29,6 +29,7 @@ let PH_BLOCKED=false;if(RKEY&&phBlock(RKEY)){PH_BLOCKED=true;RKEY=null;}
 let PAYWALL=null;   // gewuenschte, noch gesperrte Strecke: es startet MIWORU und das Freischalt-Fenster oeffnet sich
 if(LOCKED.indexOf(RKEY)>=0&&!(await checkPass())){PAYWALL=RKEY;RKEY=null;}
 const AUTOR=!RKEY&&!PAYWALL;   // Startseite ohne gewaehlte Strecke: Hintergrund ist ein Standbild (kein Dauerflug)
+const LITE=AUTOR;   // Startseite ohne gewaehlte Strecke: nur Gelaende/Umgebung fuer den Menue-Hintergrund; Gebaeude, Hoehenraster, Baumkronen, Objekte, Strassen, Luftbild laedt erst die gewaehlte Strecke nach dem Seitenwechsel
 if(!RKEY&&!PAYWALL){const _pool=IPHONE?['tour2']:['tour2','iserlohn','buellberg'];RKEY=_pool[Math.floor(Math.random()*_pool.length)];}   // Startbild: ohne ?route= fliegt die Kamera ueber eine zufaellige Strecke (ohne Support-Zugang nur die freie)   // Startbild ohne gewaehlte Strecke: nur leichte Strecken (2,9-5,2 MB), nicht mehr zufaellig Witberg (57 MB) - sonst lud das Menue schon eine Riesenstrecke
 const RT=ROUTES[RKEY]||ROUTES.tour2;
 if(RT&&!RT.custom&&!RT.data){const _rk=Object.keys(ROUTES).find(k=>ROUTES[k]===RT),_jk='./routes/'+RJF[_rk]+'.json';const _m=await ROUTE_JSON[_jk]();RT.data=_m.default||_m;}   // nur die aktive Strecke laden
@@ -45,8 +46,9 @@ const GEL_F=import.meta.glob('./routes/*gelaende.json'),OSM_F=import.meta.glob('
 const DATA_KEY=(F,_,ext)=>Object.keys(F).find(k=>k.split('/').pop()===RT.dem+'.'+ext);   // Streckendaten: <strecke>.gelaende.json, <strecke>.umgebung.json usw.
 const LZ=async(F,ext)=>{const k=DATA_KEY(F,0,ext);if(!k)return null;const m=await F[k]();return m.default||m;};
 const _OK=!!RT&&!RT.custom;
-const [GEL_RAW,OSM_RAW,LOD2_RAW,CAN_RAW,R1_RAW,OBJ_RAW,DOP_RAW,SURF_RAW,STR_RAW]=await Promise.all([LZ(GEL_F,'gelaende.json'),_OK?LZ(OSM_F,'umgebung.json'):null,_OK?LZ(LOD2_F,'lod2.json'):null,_OK?LZ(CAN_F,'canopy.json'):null,_OK?LZ(R1_F,'dgm1.json'):null,_OK?LZ(OBJ_F,'objekte.json'):null,_OK?LZ(DOP_J,'dop.json'):null,
-  (async()=>{if(!RT)return null;const ov=Object.keys(SURF_FILES).find(k=>k.indexOf('/'+RT.surf+'.surf')>=0);if(!ov)return null;const m=await SURF_FILES[ov]();return m.default||m;})(),_OK?LZ(STR_F,'strassen.json'):null]);
+const _FULL=_OK&&!LITE;
+const [GEL_RAW,OSM_RAW,LOD2_RAW,CAN_RAW,R1_RAW,OBJ_RAW,DOP_RAW,SURF_RAW,STR_RAW]=await Promise.all([LZ(GEL_F,'gelaende.json'),_OK?LZ(OSM_F,'umgebung.json'):null,_FULL?LZ(LOD2_F,'lod2.json'):null,_FULL?LZ(CAN_F,'canopy.json'):null,_FULL?LZ(R1_F,'dgm1.json'):null,_FULL?LZ(OBJ_F,'objekte.json'):null,_FULL?LZ(DOP_J,'dop.json'):null,
+  (async()=>{if(!RT)return null;const ov=Object.keys(SURF_FILES).find(k=>k.indexOf('/'+RT.surf+'.surf')>=0);if(!ov)return null;const m=await SURF_FILES[ov]();return m.default||m;})(),_FULL?LZ(STR_F,'strassen.json'):null]);
 const FERN_RAW=(_OK&&(RT.alp||RT.mad||RT.sco))?await LZ(FERN_F,'fern.json'):null;   // grobes Fernmodell fuers Bergpanorama
 let LIFTS=(_OK?await LZ(LIF_F,'lifte.json'):null)||[];   // Liftfahrten (Index-Bereiche im 2-m-Raster): werden uebersprungen
 const GEL=(()=>{
@@ -3240,7 +3242,7 @@ function menu(title,sub){
     document.addEventListener('keydown',kd,true);document.body.appendChild(w);
   }
   function wizard(){
-    const cur=(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');
+    const cur=(!LITE&&ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');   // Startseite: vorgewaehlt ist immer die freie Strecke MIWORU, nicht die Hintergrundstrecke
     const RORD0=['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund','witberg','iceland','davos2','madeira','lombo','dyfi','tibet','goldsee','hacklberg','basenato'];
     const RLND={Ruhrgebiet:'Deutschland','Bergisches Land':'Deutschland',Sauerland:'Deutschland',Niedersachsen:'Deutschland','Salzburger Land':'Österreich','Graubünden':'Schweiz','Südtirol':'Italien',Ligurien:'Italien',Madeira:'Portugal',Wales:'Großbritannien',Island:'Island'};
     const RGORD=Object.keys(RLND);   // Reihenfolge der Regionen in der Auswahl (nach Land gruppiert)
@@ -3302,7 +3304,7 @@ function menu(title,sub){
         let hT=0,shown=rk;   // Anzeige bleibt stehen und wechselt erst nach kurzer Verweildauer, damit man mit der Maus zum Play-Knopf wandern kann
         document.querySelectorAll('[data-rk]').forEach(b=>{b.onmouseenter=()=>{const k=b.getAttribute('data-rk');clearTimeout(hT);if(k===shown)return;hT=setTimeout(()=>{shown=k;inf.innerHTML=infoOf(k);ib();},320);};b.onmouseleave=()=>clearTimeout(hT);});
         inf.onmouseenter=()=>clearTimeout(hT);};
-      nextOk=()=>{const r=WIZ.rk||cur;if(r===cur)return true;   // Strecke wechseln = Seite neu laden (neuer Hintergrund); der Assistent macht danach beim naechsten Schritt weiter
+      nextOk=()=>{const r=WIZ.rk||cur;if(r===cur&&!LITE)return true;   // Strecke wechseln = Seite neu laden (neuer Hintergrund); der Assistent macht danach beim naechsten Schritt weiter
         wizSave({done:WIZ.done,step:WIZ.ret?-1:WIZ.step+1,ret:WIZ.ret});releaseBle();setTimeout(()=>{location.href=location.pathname+'?route='+r;},450);return false;};}
     else if(id==='amb'){q=BK?'Ambiente und Tageszeit':'Wähle das Ambiente';
       const A=[['live','','Live-Wetter'],['sunny','','Sonnig'],['fix','','Regen'],['storm','','Gewitter'],['aut','','Herbst'],['snow','','Schnee']];if(MW)A.push(['moon','','Mondschein'],['noir','','Schwarzweiß']);
