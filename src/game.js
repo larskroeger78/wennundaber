@@ -3228,11 +3228,15 @@ function menu(title,sub){
   }
   function wizard(){
     const cur=(ROUTES[RKEY]&&!ROUTES[RKEY].custom?RKEY:'tour2');
-    const RORD=['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund','witberg','iceland','davos2','madeira','lombo','dyfi','tibet','goldsee','hacklberg','basenato'];
+    const RORD0=['tour2','wuppertal2','hagen','hagen2','iserlohn','iserlohn2','ibenstein','deikamm','hemer','buellberg','dortmund','witberg','iceland','davos2','madeira','lombo','dyfi','tibet','goldsee','hacklberg','basenato'];
+    const RLND={Ruhrgebiet:'Deutschland','Bergisches Land':'Deutschland',Sauerland:'Deutschland',Niedersachsen:'Deutschland','Salzburger Land':'Österreich','Graubünden':'Schweiz','Südtirol':'Italien',Ligurien:'Italien',Madeira:'Portugal',Wales:'Großbritannien',Island:'Island'};
+    const RGORD=Object.keys(RLND);   // Reihenfolge der Regionen in der Auswahl (nach Land gruppiert)
+    const RTYP={lombo:'Downhill',madeira:'Downhill',goldsee:'Downhill',hacklberg:'Downhill'};   // primär bergab (Hoehenmeter runter deutlich mehr als rauf oder Liftstrecke); alles andere Enduro
     const RNM={tour2:'MIWORU',wuppertal2:'Whopperthal',hagen:'Hagmoor',hagen2:'Hagfeld',iserlohn:'Isehorst',iserlohn2:'Isebrink',ibenstein:'Bad Ibenstein',deikamm:'Deikamm',hemer:'Hemstein',buellberg:'Bölkamp',dortmund:'Dorbach',witberg:'Witberg',iceland:'Iceland',davos2:'Alps Epic',madeira:'Madeira',lombo:'Lombo da Velha',dyfi:'Dyfi Valley',tibet:'Tibet Trail',goldsee:'Goldsee Bimbam',hacklberg:'Hacklberg',basenato:'Basenato',halde:'MIWORU'};
     const RSTAT={tour2:['9,6',360],wuppertal2:['17,1',720],hagen:['11,1',560],hagen2:['23,9',1140],iserlohn:['12,2',450],iserlohn2:['31,4',1160],ibenstein:['22,0',970],deikamm:['36,7',1220],hemer:['20,4',790],buellberg:['16,3',500],dortmund:['17,8',650],witberg:['41,0',1000],iceland:['19,1',983],davos2:['47,5',1522],madeira:['45,8',1250],lombo:['4,9',120],dyfi:['35,1',760],tibet:['25,0',1321],goldsee:['28,7',1022],hacklberg:['16,8',1143],basenato:['21,5',900]};
     const VIDR={};
-    const RGN={tour2:'Ruhrgebiet',dortmund:'Ruhrgebiet',witberg:'Ruhrgebiet',buellberg:'Ruhrgebiet',wuppertal2:'Bergisches Land',hagen:'Sauerland',hagen2:'Sauerland',iserlohn:'Sauerland',iserlohn2:'Sauerland',hemer:'Sauerland',ibenstein:'Niedersachsen',deikamm:'Niedersachsen',iceland:'Island',davos2:'Schweiz',madeira:'Madeira',lombo:'Madeira',dyfi:'Wales',tibet:'Südtirol',goldsee:'Südtirol',hacklberg:'Salzburger Land',basenato:'Ligurien'};
+    const RGN={tour2:'Ruhrgebiet',dortmund:'Ruhrgebiet',witberg:'Ruhrgebiet',buellberg:'Ruhrgebiet',wuppertal2:'Bergisches Land',hagen:'Sauerland',hagen2:'Sauerland',iserlohn:'Sauerland',iserlohn2:'Sauerland',hemer:'Sauerland',ibenstein:'Niedersachsen',deikamm:'Niedersachsen',iceland:'Island',davos2:'Graubünden',madeira:'Madeira',lombo:'Madeira',dyfi:'Wales',tibet:'Südtirol',goldsee:'Südtirol',hacklberg:'Salzburger Land',basenato:'Ligurien'};
+    const RORD=RORD0.slice().sort((x,y)=>RGORD.indexOf(RGN[x])-RGORD.indexOf(RGN[y])||((RTYP[x]==='Downhill')-(RTYP[y]==='Downhill'))||RORD0.indexOf(x)-RORD0.indexOf(y));
     const CHR=k=>['tour2','dortmund','hagen','hagen2'].indexOf(k)>=0?'Wurzeln':k==='hemer'?'Steine':'Gemischt';
     const steps=['name','amb','hub','diff','route','dev'],L=steps.length-1;   // Geraete verbinden ist die letzte Tafel (mit Start); die frueher doppelte Abschluss-Tafel 'Bereit' entfaellt
     const connHtml=()=>{const nC=click.devs.filter(x=>!x.lost).length;   // Kopplungsstatus aller Geraete gesammelt (Schritt "Geraete" und Abschluss)
@@ -3262,7 +3266,7 @@ function menu(title,sub){
     const kk=i=>{i.onkeyup=i.onkeypress=e=>e.stopPropagation();};
     const T=(arr,sel,rows)=>'<div class="nl-list" style="--rows:'+(rows||(arr.length<=5?arr.length:Math.ceil(arr.length/2)))+'">'+arr.map(o=>'<button class="nl-o'+(String(o[0])===String(sel)?' sel':'')+'" data-k="'+o[0]+'"><b>'+o[2]+'</b>'+(o[3]?'<small>'+o[3]+'</small>':'')+'</button>').join('')+'</div>';
     const tilePick=fn=>document.querySelectorAll('.nl-o').forEach(b=>b.onclick=()=>{fn(b.getAttribute('data-k'));document.querySelectorAll('.nl-o').forEach(x=>x.classList.toggle('sel',x===b));setTimeout(adv,260);});
-    let q='',s='',body='',info='',bind=()=>{},nextOk=null;
+    let q='',s='',body='',info='',infoB='',bind=()=>{},nextOk=null;
     if(id==='name'){q='Wie heißt du';const grp=WIZ.grp||!!GRP_CODE;s=grp?'Alle aus deiner Crew geben denselben Crewnamen ein und wählen dieselbe Strecke.':'Ein Spitzname genügt. Er erscheint bei Crewfahrten.';
       body='<input id="wzn" class="nl-in" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dein Name" aria-label="Dein Name" value="'+NAME+'"><div class="nl-err" id="wzm"></div>'+
         '<div style="margin-top:4vh">'+T([['solo','','Allein'],['grp','','Crew']],grp?'grp':'solo',2)+'</div>'+(grp?'<input id="wzg" class="nl-in" style="font-size:min(5vh,3.2vw);margin-top:1.6vh" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Crewname" aria-label="Crewname" value="'+GRP_CODE+'"><div class="nl-err" id="wzm2"></div>':'');
@@ -3275,8 +3279,8 @@ function menu(title,sub){
         const gi=document.getElementById('wzg');if(!gi)return true;const c=gi.value.trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,24);if(!c){document.getElementById('wzm2').textContent='Bitte gib einen Crewnamen ein, nur Buchstaben und Zahlen';return false;}GRP_CODE=c;try{localStorage.setItem('miworu_group',c);}catch(_){}grpJoin();return true;};}
     else if(id==='route'){q='Wähle deine Strecke';const rk=WIZ.rk||cur,rs=RSTAT[rk];
       body='<div class="nl-list nl-rl" style="--rows:7">'+RORD.map(k=>{const lk=LOCKED.indexOf(k)>=0&&!hasPass();return '<button class="nl-o'+(k===rk?' sel':'')+(lk?' lock':'')+'" data-rk="'+k+'">'+(VIDR[k]?'<span class="nl-pi" data-video="'+VIDR[k]+'" role="button" aria-label="Video abspielen"></span>':'')+'<b>'+RNM[k]+'</b>'+(lk?'<small>gesperrt</small>':'')+'</button>';}).join('')+'</div>';
-      const infoOf=k=>{const r=RSTAT[k];return '<div>'+(r?'<span>'+r[0]+' km</span><span>'+r[1]+' hm</span>':'')+'</div><div><span>'+(RGN[k]||'')+'</span><span>'+CHR(k)+'</span></div>';};
-      info='<div class="nl-info" id="nlinfo">'+infoOf(rk)+'</div>';
+      const infoOf=k=>{const r=RSTAT[k];return '<div>'+(r?'<span>'+r[0]+' km</span><span>'+r[1]+' hm</span>':'')+'</div><div><span>'+(RLND[RGN[k]]||'')+'</span><span>'+(RGN[k]||'')+'</span></div><div><span>'+(RTYP[k]||'Enduro')+'</span><span>'+CHR(k)+'</span></div>';};
+      infoB='<div class="nl-info nl-ib" id="nlinfo">'+infoOf(rk)+'</div>';   // Rollover-Info steht unter der Linie: km, hm | Land, Region | Enduro oder Downhill, Untergrund
       bind=()=>{
         document.querySelectorAll('.nl-pi').forEach(pi=>{const go=e=>{e.stopPropagation();e.preventDefault();if(!document.querySelector('.vidmod'))openVideo(pi.getAttribute('data-video'));};pi.onclick=go;});   // Video startet erst beim Klick
         document.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-rk');if(LOCKED.indexOf(k)>=0&&!hasPass()){showUnlock(k);return;}WIZ.rk=k;R();});
@@ -3329,7 +3333,7 @@ function menu(title,sub){
     const extras=isGo?'<div class="nl-ex">'+(st&&st.done&&REC.length>1?'<button id="wzstv">Fahrt als Strava-Datei speichern</button>':'')+'<button id="wzc">Weitere Einstellungen: Grafik, Ton, Hilfe</button></div>':'';
     const copy=isGo?'<div class="nl-copy">© 2026 Lars Kröger. Alle Rechte vorbehalten. © OpenStreetMap-Mitwirkende · © Geobasis NRW · Datenquelle: Land Tirol - data.tirol.gv.at (CC BY 4.0) · <a href="/rechtliches.html" target="_blank" rel="noopener">Rechtliches</a></div>':'';
     ov.innerHTML='<div class="nl nl-'+id+'"><div class="nl-logo"><b>MI</b><b>WO</b><b>RU</b><i>SURFIN<br>TRAILS</i></div>'+
-      '<div class="nl-main"><div class="nl-line"></div><div class="nl-up">'+(sub?'<div class="nl-sub">'+sub+'</div>':'')+'<div class="nl-row"><div class="nl-q">'+q+'</div><div class="nl-a">'+body+'</div>'+info+'</div></div>'+
+      '<div class="nl-main"><div class="nl-line"></div><div class="nl-up">'+(sub?'<div class="nl-sub">'+sub+'</div>':'')+'<div class="nl-row"><div class="nl-q">'+q+'</div><div class="nl-a">'+body+'</div>'+info+'</div></div>'+infoB+
       '<div class="nl-foot"><div class="nl-prog">'+segs+'</div><div class="nl-nav">'+(WIZ.step>0?'<button id="wzb" class="nl-back">Zurück</button>':'')+'<button id="'+(isGo?'wzgo':'wzn2')+'" class="nl-next">'+(isGo?'Start':'Weiter')+'</button></div></div>'+
       (s?'<div class="nl-s">'+s+'</div>':'')+extras+'</div>'+copy+'</div>';
     const bb=document.getElementById('wzb');if(bb)bb.onclick=()=>{WIZ.ret=false;go(WIZ.step-1);};
