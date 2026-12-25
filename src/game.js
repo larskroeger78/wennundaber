@@ -1161,7 +1161,7 @@ if(FERN_RAW&&(RT.alp||RT.mad||RT.sco)){(function(){
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
   const fm=new THREE.MeshLambertMaterial({vertexColors:true});
-  fm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>','{float Lf=dot(gl_FragColor.rgb,vec3(.299,.587,.114));gl_FragColor.rgb=mix(vec3(Lf),gl_FragColor.rgb,0.42);}   // Fernberge: tiefe Sonne faerbt sie nicht mehr satt orange (Dunst entsaettigt)\n#include <tonemapping_fragment>');};
+  fm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>','{float Lf=dot(gl_FragColor.rgb,vec3(.299,.587,.114));gl_FragColor.rgb=mix(vec3(Lf),gl_FragColor.rgb,0.2)*vec3(0.94,0.99,1.1);}   // Fernberge: tiefe Sonne faerbt sie nicht mehr satt orange (Dunst entsaettigt)\n#include <tonemapping_fragment>');};
   const m=new THREE.Mesh(geo,fm);m.frustumCulled=false;scene.add(m);
 })();}
 // Umland: Felder, Kanal
