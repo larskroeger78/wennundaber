@@ -1145,8 +1145,8 @@ if(FERN_RAW&&(RT.alp||RT.mad||RT.sco)){(function(){
       else{r=0.33+n*0.03;gc=0.31+n*0.03;b=0.2;}
     }
     else if(el<2050&&sl<0.75){r=0.12+n*0.02;gc=0.2+n*0.03;b=0.1;}                           // Bergwald (Zirben/Fichten)
-    else if(el<2450){const t=Math.min(1,sl/0.8);r=0.30+t*0.12+n*0.03;gc=0.34+t*0.0+n*0.03;b=0.17+t*0.1;}   // Almwiese -> Geroell
-    else {const t=Math.min(1,sl/0.9);r=0.40+t*0.04+n*0.03;gc=0.38+n*0.03;b=0.35+n*0.02;}     // Fels
+    else if(el<2450){const t=Math.min(1,sl/0.8);r=0.30+t*0.06+n*0.03;gc=0.34-t*0.02+n*0.03;b=0.17+t*0.15;}   // Almwiese -> Geroell
+    else {const t=Math.min(1,sl/0.9);r=0.36+t*0.01+n*0.03;gc=0.37+n*0.03;b=0.39+n*0.02;}     // Fels: neutral bis kuehl grau (vorher rotstichig)
     const sn=Math.max(0,Math.min(1,(el-2750+n*120)/260))*Math.max(0,1-sl/1.1);           // Schnee/Gletscher: hoch und nicht zu steil
     r+=(0.93-r)*sn;gc+=(0.95-gc)*sn;b+=(0.98-b)*sn;
     col[k*3]=r;col[k*3+1]=gc;col[k*3+2]=b;
